@@ -349,6 +349,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
 - [ ] 🎯 Vorschau in der App mit Sprung zur Fundstelle
+- [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien finden, prüfen und als verschlüsseltes, geordnetes Paket exportieren
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
 - [ ] 🎨 App-Icon

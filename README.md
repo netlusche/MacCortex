@@ -349,6 +349,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 🔄 Extraction versioning — automatic re-processing after improvements
 - [x] 👁️ OCR for scanned PDFs (Vision)
 - [ ] 🎯 In-app preview that jumps to the matching passage
+- [ ] 🆘 Emergency folder — find important personal documents by category, review them and export an encrypted, organized package
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
 - [ ] 🎨 App icon
