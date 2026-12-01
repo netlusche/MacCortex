@@ -6,7 +6,9 @@
 #   scripts/build-app.sh --open     # bauen und danach starten
 #   scripts/build-app.sh --install  # bauen und nach ~/Applications installieren (für „Beim Anmelden starten“)
 #
-# Die App wird ad hoc signiert und OHNE Entitlements ausgeliefert, d. h. ohne App-Sandbox.
+# Signatur: mit der Identität „MacCortex Local Signing“ (siehe scripts/create-signing-identity.sh),
+# andernfalls ad hoc. Eine andere Identität (z. B. später die Developer ID) über MACCORTEX_SIGN_IDENTITY.
+# Die App wird OHNE Entitlements ausgeliefert, d. h. ohne App-Sandbox.
 
 set -euo pipefail
 
@@ -43,8 +45,15 @@ for bundle in "$BIN_DIR"/*.bundle(N); do
   cp -R "$bundle" "$APP_DIR/Contents/Resources/"
 done
 
-echo "▸ Ad-hoc-Signatur (ohne Sandbox) …"
-codesign --force --sign - --timestamp=none "$APP_DIR"
+SIGN_IDENTITY="${MACCORTEX_SIGN_IDENTITY:-MacCortex Local Signing}"
+if security find-identity -p codesigning 2>/dev/null | grep -qF "\"$SIGN_IDENTITY\""; then
+  echo "▸ Signieren mit „$SIGN_IDENTITY“ (ohne Sandbox) …"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP_DIR"
+else
+  echo "⚠︎ Identität „$SIGN_IDENTITY“ nicht gefunden – Ad-hoc-Signatur."
+  echo "  macOS fragt dann nach jedem Update erneut nach Ordnerzugriffen. Abhilfe: scripts/create-signing-identity.sh"
+  codesign --force --sign - --timestamp=none "$APP_DIR"
+fi
 
 echo "✓ Fertig: $APP_DIR"
 

@@ -27,6 +27,17 @@ scripts/build-app.sh --install --open
 
 Das Skript baut einen Release-Build, signiert ad hoc – **ohne App-Sandbox** – und verschiebt die App nach `~/Applications/MacCortex.app` (beendet vorher eine laufende Instanz). Ohne `--install` bleibt die App in `build/`.
 
+## Signatur
+
+Damit macOS MacCortex nach jedem Update als dieselbe App erkennt (Ordnerzugriffe und Anmeldeobjekt bleiben erhalten), einmalig eine lokale Signatur-Identität anlegen:
+
+```bash
+scripts/create-signing-identity.sh
+```
+
+`build-app.sh` signiert danach automatisch mit „MacCortex Local Signing“ (sonst ad hoc mit Warnung). Andere Identität, z. B. eine Developer ID: `MACCORTEX_SIGN_IDENTITY="Developer ID Application: …" scripts/build-app.sh --install`.
+Entfernen: `security delete-identity -c "MacCortex Local Signing"`.
+
 ## Tests
 
 ```bash
