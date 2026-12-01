@@ -22,7 +22,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.1.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
+> MacCortex ist in früher Entwicklung (**v0.2.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
 
 <!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
 
@@ -170,7 +170,7 @@ scripts/build-app.sh --install --open
 | Format | Endungen | Gelesen mit | Erhaltene Struktur |
 |---|---|---|---|
 | 📝 Text & Markdown | `.txt` `.md` | Foundation (UTF-8 / Windows-1252) | Markdown-Überschriften |
-| 📕 PDF | `.pdf` | PDFKit | Seiten |
+| 📕 PDF | `.pdf` | PDFKit · **Vision-OCR** für gescannte Seiten | Seiten |
 | 📘 Word | `.docx` `.doc` | AppKit / TextKit | Absätze |
 | 📄 Rich Text | `.rtf` | AppKit / TextKit | Absätze |
 | 📙 OpenDocument Text | `.odt` | AppKit / TextKit | Absätze |
@@ -180,7 +180,7 @@ scripts/build-app.sh --install --open
 | 🍏 Pages · Keynote · Numbers | `.pages` `.key` `.numbers` | Spotlight-Importer (`mdimport`) | Reiner Text |
 
 > [!IMPORTANT]
-> **Bekannte Grenzen:** Eingescannte PDFs ohne Textebene erscheinen als *„Kein Text“* – OCR ist geplant. Datumsangaben aus Excel erscheinen als Zahl. iWork-Dokumente werden ohne Folien-/Blattstruktur indexiert. Dateien über 50 MB (einstellbar) werden übersprungen.
+> **Bekannte Grenzen:** Gescannte Seiten werden mit Apple Vision direkt auf dem Mac erkannt (Deutsch & Englisch bevorzugt, bis zu 150 OCR-Seiten pro PDF) – Handschrift und schlechte Scans können Fehler enthalten. Datumsangaben aus Excel erscheinen als Zahl. iWork-Dokumente werden ohne Folien-/Blattstruktur indexiert. Dateien über 50 MB (einstellbar) werden übersprungen.
 
 ## ⚙️ So funktioniert es
 
@@ -303,7 +303,7 @@ Das sind nicht heruntergeladene Platzhalter aus iCloud Drive, Google Drive oder 
 <details>
 <summary><b>PDFs erscheinen als „Kein Text“</b></summary>
 
-Meist sind das Scans ohne Textebene. OCR ist geplant; bis dahin lässt sich mit Vorschau oder einem OCR-Werkzeug eine Textebene ergänzen.
+Seit v0.2 werden gescannte Seiten automatisch per OCR erkannt. Was hier noch steht, enthält keinen erkennbaren Text (z. B. Fotos, leere Seiten) oder hat mehr als 150 gescannte Seiten – erkannt werden dann die ersten 150.
 </details>
 
 <details>
@@ -347,7 +347,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 **Als Nächstes**
 - [x] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
-- [ ] 👁️ OCR für eingescannte PDFs (Vision)
+- [x] 👁️ OCR für eingescannte PDFs (Vision)
 - [ ] 🎯 Vorschau in der App mit Sprung zur Fundstelle
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
@@ -356,6 +356,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 **Später**
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
+- [ ] 🖼️ OCR für Bilddateien (`.jpg` `.png` `.heic` `.tiff`) – optional, abschaltbar
 
 ## 📦 Veröffentlichung (für Maintainer)
 

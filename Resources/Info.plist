@@ -4,6 +4,8 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
+	<key>CFBundleDisplayName</key>
+	<string>MacCortex</string>
 	<key>CFBundleExecutable</key>
 	<string>MacCortex</string>
 	<key>CFBundleIdentifier</key>
@@ -12,33 +14,31 @@
 	<string>6.0</string>
 	<key>CFBundleName</key>
 	<string>MacCortex</string>
-	<key>CFBundleDisplayName</key>
-	<string>MacCortex</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.1.0</string>
+	<string>0.2.0</string>
 	<key>CFBundleVersion</key>
-	<string>1</string>
-	<key>LSMinimumSystemVersion</key>
-	<string>14.0</string>
+	<string>2</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.productivity</string>
-	<key>NSHighResolutionCapable</key>
-	<true/>
-	<key>NSPrincipalClass</key>
-	<string>NSApplication</string>
-	<key>NSSupportsAutomaticTermination</key>
-	<false/>
-	<key>NSDocumentsFolderUsageDescription</key>
-	<string>MacCortex liest deine Dokumente, um sie lokal zu durchsuchen. Es werden keine Daten deinen Mac verlassen.</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
 	<key>NSDesktopFolderUsageDescription</key>
 	<string>MacCortex liest Dateien auf deinem Schreibtisch, wenn du diesen Ordner zur Indexierung auswählst. Alles bleibt lokal.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>MacCortex liest deine Dokumente, um sie lokal zu durchsuchen. Es werden keine Daten deinen Mac verlassen.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>MacCortex liest Dateien im Downloads-Ordner, wenn du diesen Ordner zur Indexierung auswählst. Alles bleibt lokal.</string>
 	<key>NSFileProviderDomainUsageDescription</key>
 	<string>MacCortex liest deine Dateien in iCloud Drive, um sie lokal zu durchsuchen. Nicht heruntergeladene Dateien werden übersprungen.</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
 	<key>NSRemovableVolumesUsageDescription</key>
 	<string>MacCortex liest Dateien auf externen Laufwerken, wenn du dort einen Ordner zur Indexierung auswählst.</string>
+	<key>NSSupportsAutomaticTermination</key>
+	<false/>
 </dict>
 </plist>

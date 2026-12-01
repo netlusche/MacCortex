@@ -64,20 +64,41 @@ struct PlainTextExtractor: DocumentExtractor {
 // MARK: - PDF
 
 struct PDFExtractor: DocumentExtractor {
+    /// Seiten mit weniger Text gelten als gescannt und laufen durch die Texterkennung.
+    static let minimumTextLength = 50
+    /// Schutz vor eingescannten Büchern: höchstens so viele OCR-Seiten pro PDF.
+    static let maxRecognizedPages = 150
+
+    var recognizeText = true
+
     func extract(from url: URL) throws -> ExtractedDocument {
         guard let document = PDFDocument(url: url) else { throw ExtractionError.corrupt("PDF konnte nicht geöffnet werden") }
-        return try Self.extract(document, method: "PDFKit")
+        return try Self.extract(document, method: "PDFKit", recognizeText: recognizeText)
     }
 
-    static func extract(_ document: PDFDocument, method: String) throws -> ExtractedDocument {
+    /// Text pro Seite aus der Textebene; Seiten ohne (nennenswerte) Textebene per OCR.
+    static func extract(_ document: PDFDocument, method: String, recognizeText: Bool = true) throws -> ExtractedDocument {
         if document.isLocked { throw ExtractionError.passwordProtected }
         var sections: [DocumentSection] = []
+        var recognizedPages = 0
         for index in 0..<document.pageCount {
             try Task.checkCancellation()
-            guard let text = document.page(at: index)?.string?.normalizedForIndexing, !text.isEmpty else { continue }
-            sections.append(.prose(location: "Seite \(index + 1)", text: text))
+            guard let page = document.page(at: index) else { continue }
+            var text = page.string?.normalizedForIndexing ?? ""
+
+            if recognizeText, text.count < minimumTextLength, recognizedPages < maxRecognizedPages {
+                recognizedPages += 1
+                let recognized = autoreleasepool {
+                    (try? TextRecognizer.recognizeText(in: page))?.normalizedForIndexing ?? ""
+                }
+                if recognized.count > text.count { text = recognized }
+            }
+
+            if !text.isEmpty {
+                sections.append(.prose(location: "Seite \(index + 1)", text: text))
+            }
         }
-        return ExtractedDocument(sections: sections, method: method)
+        return ExtractedDocument(sections: sections, method: recognizedPages > 0 ? method + " + OCR" : method)
     }
 }
 

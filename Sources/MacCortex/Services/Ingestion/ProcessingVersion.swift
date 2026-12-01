@@ -8,13 +8,16 @@ import Foundation
 ///
 /// Änderungsprotokoll
 /// - Chunking 1 / Extraktion 1: Ausgangsstand (inkl. Entfernen eingebetteter Daten und RTF-Erkennung).
+/// - PDF 2: Texterkennung (OCR, Vision) für Seiten ohne Textebene.
 enum ProcessingVersion {
     /// Gilt für alle Formate. Eine Änderung erzwingt praktisch eine vollständige Neueinbettung –
     /// nur nach Absprache erhöhen.
     static let chunking = 1
 
     /// Extraktion je Format; nicht aufgeführte Formate haben Version 1.
-    static let extraction: [DocumentKind: Int] = [:]
+    static let extraction: [DocumentKind: Int] = [
+        .pdf: 2
+    ]
 
     /// Stand, mit dem bestehende Einträge vor Einführung der Versionierung verarbeitet wurden.
     static let initial = 101

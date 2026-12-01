@@ -22,7 +22,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.1.0**). The user interface is currently **German**; an English UI that follows your system language (with an override in the settings) is on the [roadmap](#%EF%B8%8F-roadmap).
+> MacCortex is in early development (**v0.2.0**). The user interface is currently **German**; an English UI that follows your system language (with an override in the settings) is on the [roadmap](#%EF%B8%8F-roadmap).
 
 <!-- 📸 Screenshots will be added here (dashboard, search, chat). -->
 
@@ -170,7 +170,7 @@ scripts/build-app.sh --install --open
 | Format | Extensions | Extracted with | Structure kept |
 |---|---|---|---|
 | 📝 Text & Markdown | `.txt` `.md` | Foundation (UTF-8 / Windows-1252) | Markdown headings |
-| 📕 PDF | `.pdf` | PDFKit | Pages |
+| 📕 PDF | `.pdf` | PDFKit · **Vision OCR** for scanned pages | Pages |
 | 📘 Word | `.docx` `.doc` | AppKit / TextKit | Paragraphs |
 | 📄 Rich Text | `.rtf` | AppKit / TextKit | Paragraphs |
 | 📙 OpenDocument Text | `.odt` | AppKit / TextKit | Paragraphs |
@@ -180,7 +180,7 @@ scripts/build-app.sh --install --open
 | 🍏 Pages · Keynote · Numbers | `.pages` `.key` `.numbers` | Spotlight importers (`mdimport`) | Plain text |
 
 > [!IMPORTANT]
-> **Known limitations:** scanned PDFs without a text layer are listed as *“Kein Text”* (no text) — OCR is planned. Excel dates appear as serial numbers. iWork documents are indexed without slide/sheet structure. Files larger than 50 MB (configurable) are skipped.
+> **Known limitations:** scanned pages are recognised on-device with Apple Vision (German & English preferred, up to 150 OCR pages per PDF) — handwriting and poor scans may contain errors. Excel dates appear as serial numbers. iWork documents are indexed without slide/sheet structure. Files larger than 50 MB (configurable) are skipped.
 
 ## ⚙️ How it works
 
@@ -303,7 +303,7 @@ These are placeholders from iCloud Drive, Google Drive or OneDrive that are not 
 <details>
 <summary><b>PDFs are listed as “Kein Text” (no text)</b></summary>
 
-These are usually scans without a text layer. OCR support is planned; until then you can add a text layer with Preview or another OCR tool.
+Since v0.2 scanned pages are recognised with OCR automatically. Files still listed here contain no recognisable text (e.g. photos, empty pages) or exceed 150 scanned pages — only the first 150 are recognised.
 </details>
 
 <details>
@@ -347,7 +347,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 **Next**
 - [x] 🔀 Hybrid search (semantic + keyword, SQLite FTS5)
 - [x] 🔄 Extraction versioning — automatic re-processing after improvements
-- [ ] 👁️ OCR for scanned PDFs (Vision)
+- [x] 👁️ OCR for scanned PDFs (Vision)
 - [ ] 🎯 In-app preview that jumps to the matching passage
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
@@ -356,6 +356,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 **Later**
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes
+- [ ] 🖼️ OCR for image files (`.jpg` `.png` `.heic` `.tiff`) — optional, switchable
 
 ## 📦 Distribution (maintainers)
 

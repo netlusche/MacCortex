@@ -65,6 +65,52 @@ struct TemporaryDirectory {
         return output
     }
 
+    /// PDF, dessen Seiten entweder echten Text (`.text`) oder nur ein **Bild** des Textes (`.scan`) enthalten –
+    /// letztere haben keine Textebene, wie ein eingescanntes Dokument.
+    enum PDFPageContent { case text(String), scan(String) }
+
+    func makePDF(contents: [PDFPageContent], named name: String) throws -> URL {
+        let output = url.appending(path: name)
+        var box = CGRect(x: 0, y: 0, width: 595, height: 842)
+        guard let context = CGContext(output as CFURL, mediaBox: &box, nil) else { throw ExtractionError.unsupported }
+        for content in contents {
+            context.beginPDFPage(nil)
+            switch content {
+            case .text(let text):
+                Self.draw(text, in: context, rect: box.insetBy(dx: 50, dy: 50), fontSize: 14)
+            case .scan(let text):
+                if let image = Self.textImage(text, size: CGSize(width: 1_654, height: 2_339)) {
+                    context.draw(image, in: box)
+                }
+            }
+            context.endPDFPage()
+        }
+        context.closePDF()
+        return output
+    }
+
+    /// Text als Rastergrafik (≈ 200 dpi A4) – Grundlage für „gescannte“ Testseiten.
+    private static func textImage(_ text: String, size: CGSize) -> CGImage? {
+        guard let context = CGContext(
+            data: nil, width: Int(size.width), height: Int(size.height), bitsPerComponent: 8, bytesPerRow: 0,
+            space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue
+        ) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(origin: .zero, size: size))
+        draw(text, in: context, rect: CGRect(origin: .zero, size: size).insetBy(dx: 140, dy: 140), fontSize: 44)
+        return context.makeImage()
+    }
+
+    private static func draw(_ text: String, in context: CGContext, rect: CGRect, fontSize: CGFloat) {
+        let font = CTFontCreateWithName("Helvetica" as CFString, fontSize, nil)
+        let attributed = NSAttributedString(string: text, attributes: [
+            .font: font, .foregroundColor: CGColor(gray: 0, alpha: 1)
+        ])
+        let frameSetter = CTFramesetterCreateWithAttributedString(attributed)
+        let frame = CTFramesetterCreateFrame(frameSetter, CFRange(location: 0, length: 0), CGPath(rect: rect, transform: nil), nil)
+        CTFrameDraw(frame, context)
+    }
+
     private func run(_ executable: String, _ arguments: [String], in directory: URL) throws {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: executable)
