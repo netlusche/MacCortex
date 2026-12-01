@@ -1,0 +1,55 @@
+# MacCortex
+
+Persönliches, vollständig lokales „Second Brain“ für macOS (Apple Silicon, macOS 14+).
+Dokumente werden mit macOS-Bordmitteln gelesen, über [Ollama](https://ollama.com) lokal vektorisiert und sind per semantischer Suche und RAG-Chat durchsuchbar. Es verlassen keine Daten den Mac.
+
+## Status
+
+| Etappe | Inhalt | Stand |
+|---|---|---|
+| 1 | Grundgerüst, Ollama-Service, Ollama-Autostart, Dashboard-Shell | ✅ |
+| 2 | Vektorspeicher, Scanner, Extraktion, Chunking, Indexierung | – |
+| 3 | Semantische Suche, „Im Finder anzeigen“ | – |
+| 4 | RAG-Chat, globaler Hotkey (⌥⌘Space), Menüleiste, Start bei Anmeldung | – |
+
+## Voraussetzungen
+
+- Xcode bzw. Command Line Tools mit Swift 6
+- Ollama-App (`brew install --cask ollama-app`)
+- Embedding-Modell: `ollama pull bge-m3`
+
+## Bauen & Starten
+
+```bash
+scripts/build-app.sh --open
+```
+
+Das Skript baut einen Release-Build, setzt `build/MacCortex.app` zusammen und signiert ad hoc – **ohne App-Sandbox**.
+
+## Tests
+
+```bash
+swift test
+```
+
+Integrationstests gegen die lokale Ollama-Instanz:
+
+```bash
+MACCORTEX_INTEGRATION=1 swift test --filter Integration
+```
+
+## Ollama-Verhalten
+
+- MacCortex spricht nur per HTTP mit `http://localhost:11434` (änderbar in den Einstellungen).
+- Läuft Ollama nicht, startet MacCortex die Ollama-App beim Öffnen bzw. bei einer Nutzeraktion – nie im Hintergrund.
+- MacCortex beendet Ollama nie.
+
+## Architektur
+
+```
+Sources/MacCortex/
+├─ App/                 App-Einstieg, Einstellungen
+├─ Services/Ollama/     HTTP-Client, DTOs, Launcher
+├─ ViewModels/          Observable-Controller
+└─ Views/               SwiftUI-Oberfläche
+```
