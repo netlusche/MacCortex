@@ -11,7 +11,7 @@ Dokumente werden mit macOS-Bordmitteln gelesen, über [Ollama](https://ollama.co
 | 2 | Vektorspeicher, Scanner, Extraktion, Chunking, Indexierung | ✅ |
 | 3 | Semantische Suche, „Im Finder anzeigen“ | ✅ |
 | 4a | RAG-Chat mit Quellenangaben | ✅ |
-| 4b | Globaler Hotkey (⌥Space), Menüleiste, Start bei Anmeldung | – |
+| 4b | Globaler Hotkey (⌥Space), Menüleiste, Start bei Anmeldung | ✅ |
 
 ## Voraussetzungen
 
@@ -22,10 +22,10 @@ Dokumente werden mit macOS-Bordmitteln gelesen, über [Ollama](https://ollama.co
 ## Bauen & Starten
 
 ```bash
-scripts/build-app.sh --open
+scripts/build-app.sh --install --open
 ```
 
-Das Skript baut einen Release-Build, setzt `build/MacCortex.app` zusammen und signiert ad hoc – **ohne App-Sandbox**.
+Das Skript baut einen Release-Build, signiert ad hoc – **ohne App-Sandbox** – und verschiebt die App nach `~/Applications/MacCortex.app` (beendet vorher eine laufende Instanz). Ohne `--install` bleibt die App in `build/`.
 
 ## Tests
 
@@ -66,6 +66,13 @@ MACCORTEX_REPORT_FOLDER=~/_TestOrdner_MacCortex swift test --filter ExtractionRe
 - Ohne passende Quellen: direkte Antwort „Dazu finde ich nichts in deinen Dokumenten.“ – ohne Modell-Aufruf
 - Verweise `[n]` im Text sind klickbar (zeigen die Datei im Finder); Verlauf gilt nur für die Sitzung
 - Modelle ohne eigene Kontextlänge bekommen `num_ctx` 16384; „thinking“-Modelle laufen mit `think: false`
+
+## Systemintegration
+
+- Globaler Hotkey (Standard **⌥Space**, wählbar in den Einstellungen): holt die Suche nach vorne bzw. blendet MacCortex wieder aus
+- Menüleisten-Symbol mit Status, Suche, Chat, Sync und Einstellungen; Fenster schließen beendet die App nicht
+- „Beim Anmelden starten“ (`SMAppService`): kein Fenster, Ollama wird nicht gestartet, Sync nur wenn Ollama schon läuft
+- Für den Start bei Anmeldung installieren: `scripts/build-app.sh --install` (→ `~/Applications/MacCortex.app`)
 
 ## Ollama-Verhalten
 

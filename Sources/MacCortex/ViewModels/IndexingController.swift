@@ -68,11 +68,21 @@ final class IndexingController {
     // MARK: Lebenszyklus
 
     /// Beim App-Start: Statistik laden und – falls Ordner aktiv sind – synchronisieren.
-    func start() async {
+    /// `allowOllamaLaunch: false` (Start per Anmeldung): nur synchronisieren, wenn Ollama bereits läuft.
+    func start(allowOllamaLaunch: Bool = true) async {
         guard !started else { return }
         started = true
         await refresh()
-        if settings.hasEnabledFolders { sync() }
+        guard Self.shouldSyncOnStart(
+            hasEnabledFolders: settings.hasEnabledFolders,
+            allowOllamaLaunch: allowOllamaLaunch,
+            ollamaConnected: ollama.state.isConnected
+        ) else { return }
+        sync(allowOllamaLaunch: allowOllamaLaunch)
+    }
+
+    static func shouldSyncOnStart(hasEnabledFolders: Bool, allowOllamaLaunch: Bool, ollamaConnected: Bool) -> Bool {
+        hasEnabledFolders && (allowOllamaLaunch || ollamaConnected)
     }
 
     func refresh() async {
@@ -93,16 +103,18 @@ final class IndexingController {
     // MARK: Sync
 
     /// Startet einen Sync. Läuft bereits einer, folgt direkt danach ein weiterer.
-    func sync() {
+    func sync(allowOllamaLaunch: Bool = true) {
         guard syncTask == nil else {
             resyncRequested = true
             return
         }
         syncTask = Task { [weak self] in
             guard let self else { return }
+            var allowLaunch = allowOllamaLaunch
             repeat {
                 self.resyncRequested = false
-                await self.performSync()
+                await self.performSync(allowOllamaLaunch: allowLaunch)
+                allowLaunch = true // Folge-Syncs stammen aus Nutzeraktionen.
             } while self.resyncRequested && !self.cancelRequested
             self.cancelRequested = false
             self.syncTask = nil
@@ -129,14 +141,16 @@ final class IndexingController {
         Task { await gate.resume() }
     }
 
-    private func performSync() async {
+    private func performSync(allowOllamaLaunch: Bool) async {
         guard let store else { return }
         notice = nil
         activity = .scanning
 
-        // Nutzeraktion bzw. App-Start: Ollama darf gestartet werden.
+        // Nutzeraktion bzw. normaler App-Start: Ollama darf gestartet werden.
         // Ohne Ollama läuft der Sync trotzdem (Löschungen, Vermerke) und hält beim ersten Embedding an.
-        _ = await ollama.ensureRunning()
+        if allowOllamaLaunch {
+            _ = await ollama.ensureRunning()
+        }
 
         let pipeline = IndexingPipeline(store: store, gate: gate)
         let configuration = settings.scanConfiguration

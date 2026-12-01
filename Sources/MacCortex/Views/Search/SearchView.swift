@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(SearchController.self) private var search
+    @Environment(AppCoordinator.self) private var coordinator
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
 
@@ -20,11 +21,20 @@ struct SearchView: View {
             content
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .onAppear { focus = .field }
+        .onAppear { focusSearchField() }
+        .onChange(of: coordinator.searchFocusRequest) { focusSearchField() }
         .onChange(of: search.results) { _, results in
             if let selection, !results.contains(where: { $0.id == selection }) {
                 self.selection = nil
             }
+        }
+    }
+
+    /// Fokus ins Suchfeld und vorhandenen Text markieren – so kann man nach ⌥Space sofort lostippen.
+    private func focusSearchField() {
+        focus = .field
+        DispatchQueue.main.async {
+            NSApp.sendAction(#selector(NSText.selectAll(_:)), to: nil, from: nil)
         }
     }
 

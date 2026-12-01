@@ -4,6 +4,7 @@
 #   scripts/build-app.sh            # Release-Build nach build/MacCortex.app
 #   scripts/build-app.sh debug      # Debug-Build
 #   scripts/build-app.sh --open     # bauen und danach starten
+#   scripts/build-app.sh --install  # bauen und nach ~/Applications installieren (für „Beim Anmelden starten“)
 #
 # Die App wird ad hoc signiert und OHNE Entitlements ausgeliefert, d. h. ohne App-Sandbox.
 
@@ -13,10 +14,12 @@ cd "${0:A:h}/.."
 
 CONFIG="release"
 OPEN_AFTER_BUILD=0
+INSTALL=0
 for arg in "$@"; do
   case "$arg" in
     debug|release) CONFIG="$arg" ;;
     --open) OPEN_AFTER_BUILD=1 ;;
+    --install) INSTALL=1 ;;
     *) echo "Unbekanntes Argument: $arg" >&2; exit 1 ;;
   esac
 done
@@ -44,6 +47,21 @@ echo "▸ Ad-hoc-Signatur (ohne Sandbox) …"
 codesign --force --sign - --timestamp=none "$APP_DIR"
 
 echo "✓ Fertig: $APP_DIR"
+
+if [[ $INSTALL -eq 1 ]]; then
+  TARGET_DIR="$HOME/Applications"
+  TARGET="$TARGET_DIR/${APP_NAME}.app"
+  # Laufende Instanz beenden, damit die neue Version übernommen wird.
+  osascript -e "tell application id \"com.netlusche.MacCortex\" to quit" >/dev/null 2>&1 || true
+  sleep 1
+  mkdir -p "$TARGET_DIR"
+  # Nur die eigene, zuvor installierte App wird ersetzt. Verschieben statt kopieren,
+  # damit macOS nicht zwei Kopien derselben App kennt (doppelte Spotlight-Treffer).
+  rm -rf "$TARGET"
+  mv "$APP_DIR" "$TARGET"
+  echo "✓ Installiert: $TARGET"
+  APP_DIR="$TARGET"
+fi
 
 if [[ $OPEN_AFTER_BUILD -eq 1 ]]; then
   open "$APP_DIR"

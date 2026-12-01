@@ -64,9 +64,14 @@ final class OllamaController {
     // MARK: Lebenszyklus
 
     /// Beim App-Start: einmal prüfen, ggf. starten, danach Status im Hintergrund beobachten.
-    func start() async {
+    /// `allowLaunch: false` beim Start per Anmeldung – dann wird Ollama nur geprüft, nicht gestartet.
+    func start(allowLaunch: Bool = true) async {
         guard monitorTask == nil else { return }
-        _ = await ensureRunning()
+        if allowLaunch {
+            _ = await ensureRunning()
+        } else {
+            await refreshStatus()
+        }
         monitorTask = Task { [weak self] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: self?.pollInterval ?? .seconds(5))

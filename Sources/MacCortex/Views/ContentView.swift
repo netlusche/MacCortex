@@ -23,11 +23,16 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 }
 
 struct ContentView: View {
-    @State private var selection: SidebarItem? = .dashboard
+    @Environment(AppCoordinator.self) private var coordinator
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
 
     var body: some View {
+        @Bindable var coordinator = coordinator
+        let selection = coordinator.selection
+
         NavigationSplitView {
-            List(SidebarItem.allCases, selection: $selection) { item in
+            List(SidebarItem.allCases, selection: $coordinator.selection) { item in
                 Label(item.title, systemImage: item.systemImage)
                     .tag(item)
             }
@@ -37,9 +42,9 @@ struct ContentView: View {
             case .dashboard:
                 DashboardView()
             case .search:
-                SearchView(onShowDashboard: { selection = .dashboard })
+                SearchView(onShowDashboard: { coordinator.selection = .dashboard })
             case .chat:
-                ChatView(onShowDashboard: { selection = .dashboard })
+                ChatView(onShowDashboard: { coordinator.selection = .dashboard })
             }
         }
         .toolbar {
@@ -49,5 +54,12 @@ struct ContentView: View {
             }
         }
         .navigationTitle(selection?.title ?? "MacCortex")
+        .onAppear {
+            coordinator.mainWindowAppeared(
+                open: { openWindow(id: "main") },
+                dismiss: { dismissWindow(id: "main") }
+            )
+            coordinator.startServices()
+        }
     }
 }

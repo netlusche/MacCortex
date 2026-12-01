@@ -44,6 +44,8 @@ final class AppSettings {
         static let folders = "indexedFolders"
         static let excludedFolderNames = "excludedFolderNames"
         static let maxFileSizeMB = "maxFileSizeMB"
+        static let hotKey = "hotKey"
+        static let showInDock = "showInDock"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -76,6 +78,14 @@ final class AppSettings {
         didSet { defaults.set(maxFileSizeMB, forKey: Key.maxFileSizeMB) }
     }
 
+    var hotKey: HotKeyShortcut {
+        didSet { defaults.set(hotKey.rawValue, forKey: Key.hotKey) }
+    }
+
+    var showInDock: Bool {
+        didSet { defaults.set(showInDock, forKey: Key.showInDock) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         ollamaBaseURLString = defaults.string(forKey: Key.ollamaBaseURL) ?? OllamaService.defaultBaseURL.absoluteString
@@ -88,6 +98,8 @@ final class AppSettings {
             ?? ScanConfiguration.defaultExcludedFolderNames.sorted()
         let storedSize = defaults.integer(forKey: Key.maxFileSizeMB)
         maxFileSizeMB = storedSize > 0 ? storedSize : Int(ScanConfiguration.defaultMaxFileSize / 1_048_576)
+        hotKey = defaults.string(forKey: Key.hotKey).flatMap(HotKeyShortcut.init(rawValue:)) ?? .default
+        showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.
