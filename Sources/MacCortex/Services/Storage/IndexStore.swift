@@ -1,0 +1,230 @@
+import Foundation
+
+/// Persistenter Wissensindex (SQLite). Alle Zugriffe laufen über diesen Actor.
+actor IndexStore {
+    static let schemaVersion = 1
+
+    private let database: SQLiteDatabase
+    let url: URL
+
+    /// `~/Library/Application Support/MacCortex/index.sqlite`
+    static func defaultURL() throws -> URL {
+        let support = try FileManager.default.url(
+            for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true
+        )
+        return support.appending(path: "MacCortex", directoryHint: .isDirectory).appending(path: "index.sqlite")
+    }
+
+    init(url: URL) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        self.url = url
+        database = try SQLiteDatabase(path: url.path)
+        try Self.migrate(database)
+    }
+
+    private static func migrate(_ database: SQLiteDatabase) throws {
+        try database.execute("""
+            PRAGMA journal_mode = WAL;
+            PRAGMA synchronous = NORMAL;
+            PRAGMA foreign_keys = ON;
+
+            CREATE TABLE IF NOT EXISTS meta (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS files (
+                id          INTEGER PRIMARY KEY,
+                path        TEXT    NOT NULL UNIQUE,
+                size        INTEGER NOT NULL,
+                mtime       REAL    NOT NULL,
+                hash        TEXT,
+                status      TEXT    NOT NULL,
+                error       TEXT,
+                chunk_count INTEGER NOT NULL DEFAULT 0,
+                indexed_at  REAL    NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS chunks (
+                id        INTEGER PRIMARY KEY,
+                file_id   INTEGER NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+                ordinal   INTEGER NOT NULL,
+                location  TEXT,
+                text      TEXT    NOT NULL,
+                embedding BLOB    NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_chunks_file ON chunks(file_id);
+            """)
+        try database.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)")
+            .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(String(schemaVersion))])
+    }
+
+    // MARK: Meta
+
+    func meta(_ key: IndexMetaKey) throws -> String? {
+        let statement = try database.prepare("SELECT value FROM meta WHERE key = ?")
+        try statement.bind([.text(key.rawValue)])
+        return try statement.step() ? statement.text(0) : nil
+    }
+
+    func setMeta(_ key: IndexMetaKey, _ value: String?) throws {
+        if let value {
+            try database.prepare("INSERT INTO meta(key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+                .run([.text(key.rawValue), .text(value)])
+        } else {
+            try database.prepare("DELETE FROM meta WHERE key = ?").run([.text(key.rawValue)])
+        }
+    }
+
+    // MARK: Dateien
+
+    /// Alle bekannten Dateien, nach Pfad.
+    func allFiles() throws -> [String: FileRecord] {
+        let statement = try database.prepare(
+            "SELECT path, size, mtime, hash, status, error, chunk_count, indexed_at FROM files"
+        )
+        try statement.bind([])
+        var result: [String: FileRecord] = [:]
+        while try statement.step() {
+            guard let path = statement.text(0) else { continue }
+            result[path] = FileRecord(
+                path: path,
+                size: statement.int64(1),
+                mtime: statement.double(2),
+                hash: statement.text(3),
+                status: FileStatus(rawValue: statement.text(4) ?? "") ?? .failed,
+                error: statement.text(5),
+                chunkCount: statement.int(6),
+                indexedAt: statement.double(7)
+            )
+        }
+        return result
+    }
+
+    func files(withStatus status: FileStatus) throws -> [FileRecord] {
+        try allFiles().values.filter { $0.status == status }.sorted { $0.path < $1.path }
+    }
+
+    /// Schreibt eine Datei samt Chunks atomar: alte Chunks werden ersetzt.
+    func save(_ record: FileRecord, chunks: [StoredChunk]) throws {
+        try database.transaction {
+            let upsert = try database.prepare("""
+                INSERT INTO files(path, size, mtime, hash, status, error, chunk_count, indexed_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(path) DO UPDATE SET
+                    size = excluded.size, mtime = excluded.mtime, hash = excluded.hash,
+                    status = excluded.status, error = excluded.error,
+                    chunk_count = excluded.chunk_count, indexed_at = excluded.indexed_at
+                """)
+            try upsert.run([
+                .text(record.path), .int(record.size), .double(record.mtime), .optionalText(record.hash),
+                .text(record.status.rawValue), .optionalText(record.error),
+                .int(Int64(chunks.count)), .double(record.indexedAt)
+            ])
+
+            let fileID = try self.fileID(for: record.path)
+            try database.prepare("DELETE FROM chunks WHERE file_id = ?").run([.int(fileID)])
+
+            let insert = try database.prepare(
+                "INSERT INTO chunks(file_id, ordinal, location, text, embedding) VALUES (?, ?, ?, ?, ?)"
+            )
+            for chunk in chunks {
+                try insert.run([
+                    .int(fileID), .int(Int64(chunk.ordinal)), .optionalText(chunk.location),
+                    .text(chunk.text), .blob(Self.encode(chunk.embedding))
+                ])
+            }
+        }
+    }
+
+    /// Nur Größe/Änderungsdatum aktualisieren (Inhalt unverändert, Hash gleich).
+    func touch(path: String, size: Int64, mtime: Double) throws {
+        try database.prepare("UPDATE files SET size = ?, mtime = ? WHERE path = ?")
+            .run([.int(size), .double(mtime), .text(path)])
+    }
+
+    func delete(paths: [String]) throws {
+        guard !paths.isEmpty else { return }
+        try database.transaction {
+            let statement = try database.prepare("DELETE FROM files WHERE path = ?")
+            for path in paths {
+                try statement.run([.text(path)])
+            }
+        }
+    }
+
+    func chunks(forPath path: String) throws -> [StoredChunk] {
+        let statement = try database.prepare("""
+            SELECT c.ordinal, c.location, c.text, c.embedding
+            FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE f.path = ? ORDER BY c.ordinal
+            """)
+        try statement.bind([.text(path)])
+        var result: [StoredChunk] = []
+        while try statement.step() {
+            result.append(StoredChunk(
+                ordinal: statement.int(0),
+                location: statement.text(1),
+                text: statement.text(2) ?? "",
+                embedding: Self.decode(statement.blob(3) ?? Data())
+            ))
+        }
+        return result
+    }
+
+    // MARK: Statistik & Reset
+
+    func stats() throws -> IndexStats {
+        var stats = IndexStats()
+        let byStatus = try database.prepare("SELECT status, COUNT(*) FROM files GROUP BY status")
+        try byStatus.bind([])
+        while try byStatus.step() {
+            if let status = FileStatus(rawValue: byStatus.text(0) ?? "") {
+                stats.filesByStatus[status] = byStatus.int(1)
+            }
+        }
+        let chunks = try database.prepare("SELECT COUNT(*) FROM chunks")
+        try chunks.bind([])
+        if try chunks.step() { stats.chunkCount = chunks.int(0) }
+
+        stats.databaseBytes = ["", "-wal", "-shm"].reduce(into: Int64(0)) { total, suffix in
+            let attributes = try? FileManager.default.attributesOfItem(atPath: url.path + suffix)
+            total += (attributes?[.size] as? NSNumber)?.int64Value ?? 0
+        }
+        if let value = try meta(.lastSync), let seconds = Double(value) {
+            stats.lastSync = Date(timeIntervalSince1970: seconds)
+        }
+        return stats
+    }
+
+    /// Löscht alle Dateien, Chunks und Modell-Informationen.
+    func reset() throws {
+        try database.transaction {
+            try database.execute("DELETE FROM chunks; DELETE FROM files;")
+            try database.prepare("DELETE FROM meta WHERE key <> ?").run([.text(IndexMetaKey.schemaVersion.rawValue)])
+        }
+        try database.execute("VACUUM")
+    }
+
+    // MARK: Hilfsfunktionen
+
+    private func fileID(for path: String) throws -> Int64 {
+        let statement = try database.prepare("SELECT id FROM files WHERE path = ?")
+        try statement.bind([.text(path)])
+        guard try statement.step() else { throw SQLiteError.step("Datei-ID nicht gefunden") }
+        return statement.int64(0)
+    }
+
+    static func encode(_ vector: [Float]) -> Data {
+        vector.withUnsafeBufferPointer { Data(buffer: $0) }
+    }
+
+    static func decode(_ data: Data) -> [Float] {
+        let count = data.count / MemoryLayout<Float>.stride
+        return [Float](unsafeUninitializedCapacity: count) { buffer, initialized in
+            _ = data.copyBytes(to: buffer)
+            initialized = count
+        }
+    }
+}

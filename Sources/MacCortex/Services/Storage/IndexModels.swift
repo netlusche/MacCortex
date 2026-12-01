@@ -1,0 +1,57 @@
+import Foundation
+
+/// Ergebnis der Verarbeitung einer Datei.
+enum FileStatus: String, Sendable, CaseIterable {
+    case indexed
+    case noText = "no_text"
+    case failed
+    case cloudOnly = "cloud_only"
+    case tooLarge = "too_large"
+
+    var title: String {
+        switch self {
+        case .indexed: "Indexiert"
+        case .noText: "Kein Text"
+        case .failed: "Fehler"
+        case .cloudOnly: "Nur in der Cloud"
+        case .tooLarge: "Zu groß"
+        }
+    }
+}
+
+/// Eine Zeile der Tabelle `files`.
+struct FileRecord: Sendable, Equatable {
+    var path: String
+    var size: Int64
+    var mtime: Double
+    var hash: String?
+    var status: FileStatus
+    var error: String?
+    var chunkCount: Int
+    var indexedAt: Double
+}
+
+/// Ein Chunk, wie er gespeichert wird (Embedding als Float32).
+struct StoredChunk: Sendable, Equatable {
+    var ordinal: Int
+    var location: String?
+    var text: String
+    var embedding: [Float]
+}
+
+struct IndexStats: Sendable, Equatable {
+    var filesByStatus: [FileStatus: Int] = [:]
+    var chunkCount = 0
+    var databaseBytes: Int64 = 0
+    var lastSync: Date?
+
+    var indexedFiles: Int { filesByStatus[.indexed] ?? 0 }
+    var totalFiles: Int { filesByStatus.values.reduce(0, +) }
+}
+
+enum IndexMetaKey: String {
+    case schemaVersion = "schema_version"
+    case embeddingModel = "embedding_model"
+    case embeddingDimensions = "embedding_dimensions"
+    case lastSync = "last_sync"
+}

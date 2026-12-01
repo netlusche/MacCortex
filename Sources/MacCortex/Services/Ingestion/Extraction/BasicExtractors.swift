@@ -1,0 +1,114 @@
+import AppKit
+import PDFKit
+
+// MARK: - Text & Markdown
+
+struct PlainTextExtractor: DocumentExtractor {
+    let isMarkdown: Bool
+
+    func extract(from url: URL) throws -> ExtractedDocument {
+        let text = try Self.readText(url).normalizedForIndexing
+        guard isMarkdown else {
+            return ExtractedDocument(sections: [.prose(location: nil, text: text)], method: "Text")
+        }
+        return ExtractedDocument(sections: Self.markdownSections(text), method: "Markdown")
+    }
+
+    static func readText(_ url: URL) throws -> String {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url, options: .mappedIfSafe)
+        } catch {
+            throw ExtractionError.unreadable(error.localizedDescription)
+        }
+        if let utf8 = String(data: data, encoding: .utf8) { return utf8 }
+        if let utf16 = String(data: data, encoding: .utf16), data.starts(with: [0xFF, 0xFE]) || data.starts(with: [0xFE, 0xFF]) {
+            return utf16
+        }
+        return String(data: data, encoding: .windowsCP1252) ?? String(decoding: data, as: UTF8.self)
+    }
+
+    /// Teilt Markdown an Überschriften (`#` … `######`) in Abschnitte.
+    static func markdownSections(_ text: String) -> [DocumentSection] {
+        var sections: [DocumentSection] = []
+        var heading: String?
+        var lines: [Substring] = []
+        var inCodeBlock = false
+
+        func flush() {
+            let body = lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+            if !body.isEmpty { sections.append(.prose(location: heading, text: body)) }
+            lines.removeAll()
+        }
+
+        for line in text.split(separator: "\n", omittingEmptySubsequences: false) {
+            if line.hasPrefix("```") { inCodeBlock.toggle() }
+            if !inCodeBlock, let title = headingTitle(line) {
+                flush()
+                heading = title
+            }
+            lines.append(line)
+        }
+        flush()
+        return sections
+    }
+
+    private static func headingTitle(_ line: Substring) -> String? {
+        let hashes = line.prefix { $0 == "#" }.count
+        guard (1...6).contains(hashes), line.dropFirst(hashes).first == " " else { return nil }
+        let title = line.dropFirst(hashes).trimmingCharacters(in: .whitespaces)
+        return title.isEmpty ? nil : title
+    }
+}
+
+// MARK: - PDF
+
+struct PDFExtractor: DocumentExtractor {
+    func extract(from url: URL) throws -> ExtractedDocument {
+        guard let document = PDFDocument(url: url) else { throw ExtractionError.corrupt("PDF konnte nicht geöffnet werden") }
+        return try Self.extract(document, method: "PDFKit")
+    }
+
+    static func extract(_ document: PDFDocument, method: String) throws -> ExtractedDocument {
+        if document.isLocked { throw ExtractionError.passwordProtected }
+        var sections: [DocumentSection] = []
+        for index in 0..<document.pageCount {
+            try Task.checkCancellation()
+            guard let text = document.page(at: index)?.string?.normalizedForIndexing, !text.isEmpty else { continue }
+            sections.append(.prose(location: "Seite \(index + 1)", text: text))
+        }
+        return ExtractedDocument(sections: sections, method: method)
+    }
+}
+
+// MARK: - Word, RTF, OpenDocument Text
+
+/// Nutzt die Dokument-Importer von AppKit (dieselben wie TextEdit).
+struct AttributedStringExtractor: DocumentExtractor {
+    let documentType: NSAttributedString.DocumentType
+
+    init?(kind: DocumentKind) {
+        switch kind {
+        case .docx: documentType = .officeOpenXML
+        case .doc: documentType = .docFormat
+        case .rtf: documentType = .rtf
+        case .odt: documentType = .openDocument
+        default: return nil
+        }
+    }
+
+    func extract(from url: URL) throws -> ExtractedDocument {
+        let text: String
+        do {
+            let attributed = try NSAttributedString(
+                url: url,
+                options: [.documentType: documentType],
+                documentAttributes: nil
+            )
+            text = attributed.string.normalizedForIndexing
+        } catch {
+            throw ExtractionError.corrupt(error.localizedDescription)
+        }
+        return ExtractedDocument(sections: [.prose(location: nil, text: text)], method: "TextKit")
+    }
+}

@@ -1,0 +1,52 @@
+import Foundation
+
+/// Unterstützte Dokumenttypen, erkannt über die Dateiendung.
+enum DocumentKind: String, Sendable, CaseIterable {
+    case plainText, markdown, pdf
+    case docx, doc, rtf, odt
+    case pptx, xlsx, ods
+    case pages, keynote, numbers
+
+    init?(fileExtension: String) {
+        switch fileExtension.lowercased() {
+        case "txt", "text": self = .plainText
+        case "md", "markdown": self = .markdown
+        case "pdf": self = .pdf
+        case "docx": self = .docx
+        case "doc": self = .doc
+        case "rtf": self = .rtf
+        case "odt": self = .odt
+        case "pptx": self = .pptx
+        case "xlsx": self = .xlsx
+        case "ods": self = .ods
+        case "pages": self = .pages
+        case "key": self = .keynote
+        case "numbers": self = .numbers
+        default: return nil
+        }
+    }
+
+    init?(url: URL) {
+        self.init(fileExtension: url.pathExtension)
+    }
+
+    var isIWork: Bool { [.pages, .keynote, .numbers].contains(self) }
+
+    var displayName: String {
+        switch self {
+        case .plainText: "Text"
+        case .markdown: "Markdown"
+        case .pdf: "PDF"
+        case .docx: "Word"
+        case .doc: "Word (alt)"
+        case .rtf: "RTF"
+        case .odt: "OpenDocument Text"
+        case .pptx: "PowerPoint"
+        case .xlsx: "Excel"
+        case .ods: "OpenDocument Tabelle"
+        case .pages: "Pages"
+        case .keynote: "Keynote"
+        case .numbers: "Numbers"
+        }
+    }
+}
