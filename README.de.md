@@ -35,6 +35,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
 | ⚡ **Inkrementeller Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
+| 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
 | 🤖 **Freie Modellwahl** | Jedes lokal installierte Ollama-Chat-Modell, per Dropdown. MacCortex startet Ollama bei Bedarf selbst. |
@@ -146,16 +147,25 @@ scripts/build-app.sh --install --open
 |---|---|
 | <kbd>⌥</kbd> <kbd>Leertaste</kbd> *(einstellbar)* | Suche aus jeder App aufrufen / MacCortex ausblenden |
 | <kbd>↓</kbd> <kbd>↑</kbd> | Vom Suchfeld in die Treffer / zwischen Treffern wechseln |
+| <kbd>Leertaste</kbd> | Vorschau des ausgewählten Treffers ein-/ausblenden |
 | <kbd>↩</kbd> oder Doppelklick | Dokument öffnen |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Dokument im Finder zeigen |
 | <kbd>esc</kbd> | Suche leeren |
 | <kbd>↩</kbd> / <kbd>⇧</kbd> <kbd>↩</kbd> | Chat: senden / neue Zeile |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Einstellungen |
 
+### Vorschau
+
+- Ein Treffer in der Suche oder eine Quelle im Chat öffnet rechts die **Vorschau** – ohne die App zu verlassen.
+- **PDF:** Sprung zur Seite der Fundstelle, Suchbegriffe gelb markiert. Bei Seiten, die überwiegend Bild oder Scan sind, wird die Seite angezeigt, Begriffe lassen sich dort aber nicht markieren.
+- **Text, Markdown, Word, RTF, ODT:** das Dokument wie auf Papier, gescrollt zur hellblau hinterlegten Passage.
+- **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look ab Dokumentanfang – ein Sprung zur Folie bzw. Zeile ist dort technisch nicht möglich; Fundstelle und Auszug stehen darüber.
+- In der Suche zeigt ein Klick auf eine der „weiteren Stellen“ genau diese Stelle.
+
 ### Chat
 
 - Antworten stützen sich **ausschließlich** auf bis zu 8 passende Stellen aus deinen Dokumenten.
-- Jede Aussage trägt einen Verweis wie `[1]` – ein Klick zeigt die Datei im Finder.
+- Jede Aussage trägt einen Verweis wie `[1]` – ein Klick zeigt die Stelle in der Vorschau-Seitenleiste; „Öffnen“ und „Im Finder anzeigen“ gibt es im Kontextmenü der Quelle.
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 
@@ -348,7 +358,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
-- [ ] 🎯 Vorschau in der App mit Sprung zur Fundstelle
+- [x] 🎯 Vorschau in der App mit Sprung zur Fundstelle
 - [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien finden, prüfen und als verschlüsseltes, geordnetes Paket exportieren
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen

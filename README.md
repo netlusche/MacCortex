@@ -35,6 +35,7 @@ Index your documents, search them by meaning and chat with them — without a si
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
 | ⚡ **Incremental sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. Cloud placeholders are skipped, never downloaded. |
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *“wörtlich”* (verbatim) badge and **Show in Finder**. |
+| 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. |
 | ⌨️ **Global hotkey & menu bar** | Bring up the search from any app (default <kbd>⌥</kbd> <kbd>Space</kbd>), menu bar icon, optional launch at login without a window. |
 | 🤖 **Model choice** | Any locally installed Ollama chat model, picked from a dropdown. MacCortex starts Ollama on demand. |
@@ -146,16 +147,25 @@ scripts/build-app.sh --install --open
 |---|---|
 | <kbd>⌥</kbd> <kbd>Space</kbd> *(configurable)* | Show search from any app / hide MacCortex |
 | <kbd>↓</kbd> <kbd>↑</kbd> | Move from the search field into the results / between results |
+| <kbd>Space</kbd> | Show/hide the preview of the selected result |
 | <kbd>↩</kbd> or double-click | Open the document |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Show the document in Finder |
 | <kbd>esc</kbd> | Clear the search |
 | <kbd>↩</kbd> / <kbd>⇧</kbd> <kbd>↩</kbd> | Chat: send / new line |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
+### Preview
+
+- Selecting a search result or clicking a chat source opens the **preview** on the right — without leaving the app.
+- **PDF:** jumps to the page of the passage, search terms highlighted in yellow. Pages that are mostly an image or a scan are shown, but terms can’t be highlighted there.
+- **Text, Markdown, Word, RTF, ODT:** the document as on paper, scrolled to the passage highlighted in light blue.
+- **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look from the start of the document — jumping to a slide or row isn’t technically possible there; location and excerpt are shown above.
+- In search, clicking one of the “weitere Stellen” (further passages) shows exactly that passage.
+
 ### Chat
 
 - Answers are based **only** on up to 8 matching passages from your documents.
-- Every statement carries a citation like `[1]` — click it to reveal the file in Finder.
+- Every statement carries a citation like `[1]` — click it to see the passage in the preview sidebar; “Open” and “Show in Finder” are in the source’s context menu.
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 
@@ -348,7 +358,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 🔀 Hybrid search (semantic + keyword, SQLite FTS5)
 - [x] 🔄 Extraction versioning — automatic re-processing after improvements
 - [x] 👁️ OCR for scanned PDFs (Vision)
-- [ ] 🎯 In-app preview that jumps to the matching passage
+- [x] 🎯 In-app preview that jumps to the matching passage
 - [ ] 🆘 Emergency folder — find important personal documents by category, review them and export an encrypted, organized package
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
