@@ -5,6 +5,9 @@ struct SearchView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
+    /// Eine der „weiteren Stellen“ des ausgewählten Treffers; nil = beste Stelle.
+    @State private var previewPassageID: SearchPassage.ID?
+    @AppStorage("searchPreviewVisible") private var previewVisible = true
 
     var onShowDashboard: () -> Void
 
@@ -28,6 +31,50 @@ struct SearchView: View {
                 self.selection = nil
             }
         }
+        .onChange(of: selection) { previewPassageID = nil }
+        .inspector(isPresented: inspectorBinding) {
+            DocumentPreview(target: previewTarget)
+                .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
+        }
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    withAnimation { previewVisible.toggle() }
+                } label: {
+                    Label("Vorschau", systemImage: "sidebar.trailing")
+                }
+                .help(previewVisible ? "Vorschau ausblenden (Leertaste)" : "Vorschau einblenden (Leertaste)")
+                .disabled(!showsResultList)
+            }
+        }
+    }
+
+    // MARK: Vorschau
+
+    /// Die Vorschau erscheint nur neben einer Trefferliste.
+    private var showsResultList: Bool {
+        guard !search.modelMismatch, search.hasIndex || search.isLoadingIndex else { return false }
+        switch search.phase {
+        case .results: return true
+        case .searching: return !search.results.isEmpty
+        default: return false
+        }
+    }
+
+    private var inspectorBinding: Binding<Bool> {
+        Binding(
+            get: { previewVisible && showsResultList },
+            set: { visible in
+                // Nur echte Nutzeraktionen merken, nicht das Ausblenden mangels Treffern.
+                if showsResultList { previewVisible = visible }
+            }
+        )
+    }
+
+    private var previewTarget: PreviewTarget? {
+        guard let result = result(for: selection) else { return nil }
+        let passage = result.more.first { $0.id == previewPassageID } ?? result.best
+        return PreviewTarget(path: result.path, location: passage.location, passageText: passage.text, terms: search.terms)
     }
 
     /// Fokus ins Suchfeld und vorhandenen Text markieren – so kann man nach ⌥Space sofort lostippen.
@@ -110,7 +157,7 @@ struct SearchView: View {
                 ContentUnavailableView(
                     "Frag dein Second Brain",
                     systemImage: "sparkle.magnifyingglass",
-                    description: Text("Beschreibe, was du suchst – gern als ganze Frage.\n↓ wählt einen Treffer · ⏎ öffnet · ⌘⏎ zeigt im Finder")
+                    description: Text("Beschreibe, was du suchst – gern als ganze Frage.\n↓ wählt einen Treffer · Leertaste zeigt die Vorschau · ⏎ öffnet · ⌘⏎ zeigt im Finder")
                 )
             case .noResults:
                 ContentUnavailableView(
@@ -143,8 +190,17 @@ struct SearchView: View {
                 .padding(.vertical, 8)
 
             List(search.results, selection: $selection) { result in
-                SearchResultRow(result: result, terms: search.terms)
-                    .tag(result.id)
+                SearchResultRow(
+                    result: result,
+                    terms: search.terms,
+                    previewedPassageID: selection == result.id && previewVisible ? (previewPassageID ?? result.best.id) : nil,
+                    onPreviewPassage: { passage in
+                        selection = result.id
+                        previewPassageID = passage.id
+                        previewVisible = true
+                    }
+                )
+                .tag(result.id)
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
@@ -163,6 +219,10 @@ struct SearchView: View {
             .onKeyPress(keys: [.return]) { press in
                 guard press.modifiers.contains(.command), let result = result(for: selection) else { return .ignored }
                 search.revealInFinder(result)
+                return .handled
+            }
+            .onKeyPress(.space) {
+                withAnimation { previewVisible.toggle() }
                 return .handled
             }
             .onKeyPress(.upArrow) {

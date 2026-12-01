@@ -57,6 +57,23 @@ struct ChatPromptTests {
         #expect(ChatPrompt.linkifiedMarkdown("Text [1", validNumbers: [1]) == "Text [1")
     }
 
+    @Test func linksCarryTurnAndCanBeReadBack() throws {
+        let turn = UUID()
+        let linked = ChatPrompt.linkifiedMarkdown("Siehe [3].", validNumbers: [3], turnID: turn)
+        #expect(linked == "Siehe [[3]](maccortex-source://3?turn=\(turn.uuidString)).")
+
+        let link = try #require(ChatPrompt.sourceLink(from: URL(string: "maccortex-source://3?turn=\(turn.uuidString)")!))
+        #expect(link.number == 3)
+        #expect(link.turnID == turn)
+
+        let withoutTurn = try #require(ChatPrompt.sourceLink(from: URL(string: "maccortex-source://7")!))
+        #expect(withoutTurn.number == 7)
+        #expect(withoutTurn.turnID == nil)
+
+        #expect(ChatPrompt.sourceLink(from: URL(string: "https://example.com/3")!) == nil)
+        #expect(ChatPrompt.sourceLink(from: URL(string: "maccortex-source://abc")!) == nil)
+    }
+
     @Test func preparesBlockMarkdownForInlineDisplay() {
         let text = "## Überblick\n* **Punkt A** [1]\n  - Unterpunkt\nNormaler Text mit 5 * 3"
         #expect(ChatPrompt.displayMarkdown(text) == "**Überblick**\n• **Punkt A** [1]\n  • Unterpunkt\nNormaler Text mit 5 * 3")

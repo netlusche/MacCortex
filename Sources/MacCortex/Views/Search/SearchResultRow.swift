@@ -7,6 +7,9 @@ struct SearchResultRow: View {
 
     let result: DocumentResult
     let terms: [String]
+    /// Stelle, die gerade in der Vorschau zu sehen ist (nur beim ausgewählten Treffer).
+    var previewedPassageID: SearchPassage.ID?
+    var onPreviewPassage: (SearchPassage) -> Void = { _ in }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -33,7 +36,7 @@ struct SearchResultRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                PassageView(passage: result.best, terms: terms, lineLimit: 3)
+                PassageView(passage: result.best, terms: terms, lineLimit: 3, isPreviewed: previewedPassageID == result.best.id)
                     .padding(.top, 2)
 
                 if !result.more.isEmpty {
@@ -53,7 +56,18 @@ struct SearchResultRow: View {
                     if showMore {
                         VStack(alignment: .leading, spacing: 8) {
                             ForEach(result.more) { passage in
-                                PassageView(passage: passage, terms: terms, lineLimit: 2, showsScore: true)
+                                // Klick zeigt genau diese Stelle in der Vorschau.
+                                Button {
+                                    onPreviewPassage(passage)
+                                } label: {
+                                    PassageView(
+                                        passage: passage, terms: terms, lineLimit: 2, showsScore: true,
+                                        isPreviewed: previewedPassageID == passage.id
+                                    )
+                                    .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .help("In der Vorschau zeigen")
                             }
                         }
                         .padding(.leading, 14)
@@ -86,6 +100,7 @@ private struct PassageView: View {
     let terms: [String]
     let lineLimit: Int
     var showsScore = false
+    var isPreviewed = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 3) {
@@ -95,7 +110,10 @@ private struct PassageView: View {
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(.quaternary, in: Capsule())
+                        .background(
+                            Capsule().fill(isPreviewed ? AnyShapeStyle(Color.accentColor.opacity(0.18)) : AnyShapeStyle(.quaternary))
+                        )
+                        .foregroundStyle(isPreviewed ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.primary))
                 }
                 if showsScore {
                     Text("\(RelevanceBadge.percent(passage.score)) %")

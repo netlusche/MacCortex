@@ -30,6 +30,16 @@ final class ChatController {
     private(set) var turns: [ChatTurn] = []
     var input = ""
 
+    /// Quelle, die in der Vorschau-Seitenleiste zu sehen ist.
+    private(set) var preview: PreviewTarget?
+    private(set) var previewedSource: PreviewedSource?
+    var isPreviewVisible = false
+
+    struct PreviewedSource: Equatable {
+        let turnID: ChatTurn.ID
+        let number: Int
+    }
+
     var isResponding: Bool { responseTask != nil }
     var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isResponding }
 
@@ -78,6 +88,26 @@ final class ChatController {
         stop()
         turns = []
         input = ""
+        preview = nil
+        previewedSource = nil
+        isPreviewVisible = false
+    }
+
+    /// Zeigt eine Quelle in der Vorschau; markiert werden die Begriffe der zugehörigen Frage.
+    func showPreview(_ source: ChatSource, in turnID: ChatTurn.ID) {
+        preview = PreviewTarget(
+            path: source.path,
+            location: source.location,
+            passageText: source.text,
+            terms: SnippetBuilder.terms(in: question(answeredBy: turnID) ?? "")
+        )
+        previewedSource = PreviewedSource(turnID: turnID, number: source.number)
+        isPreviewVisible = true
+    }
+
+    private func question(answeredBy turnID: ChatTurn.ID) -> String? {
+        guard let index = turns.firstIndex(where: { $0.id == turnID }) else { return nil }
+        return turns[..<index].last(where: { $0.role == .user })?.text
     }
 
     func revealSource(_ source: ChatSource) {
@@ -90,11 +120,25 @@ final class ChatController {
 
     /// Klick auf einen `[n]`-Verweis im Antworttext.
     func handleSourceLink(_ url: URL, in turnID: ChatTurn.ID) -> Bool {
-        guard url.scheme == ChatPrompt.sourceScheme,
-              let number = Int(url.host() ?? ""),
-              let source = turns.first(where: { $0.id == turnID })?.sources.first(where: { $0.number == number })
-        else { return false }
-        revealSource(source)
+        guard let link = ChatPrompt.sourceLink(from: url) else { return false }
+        return showSource(number: link.number, in: turnID)
+    }
+
+    /// Verweis, der über macOS ankommt (VoiceOver, Tastatur-Bedienung). Ohne Antwort-ID gilt
+    /// die jüngste Antwort, die diese Quelle enthält.
+    func handleOpenedURL(_ url: URL) -> Bool {
+        guard let link = ChatPrompt.sourceLink(from: url) else { return false }
+        let turnID = link.turnID
+            ?? turns.last(where: { $0.role == .assistant && $0.sources.contains { $0.number == link.number } })?.id
+        guard let turnID else { return false }
+        return showSource(number: link.number, in: turnID)
+    }
+
+    private func showSource(number: Int, in turnID: ChatTurn.ID) -> Bool {
+        guard let source = turns.first(where: { $0.id == turnID })?.sources.first(where: { $0.number == number }) else {
+            return false
+        }
+        showPreview(source, in: turnID)
         return true
     }
 

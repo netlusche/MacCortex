@@ -47,7 +47,7 @@ struct ChatTurnView: View {
                         .foregroundStyle(.secondary)
                 }
                 if !turn.sources.isEmpty && turn.state != .retrieving {
-                    SourceList(sources: turn.sources, cited: ChatPrompt.citedNumbers(in: turn.text), isFinal: !turn.isInProgress)
+                    SourceList(turnID: turn.id, sources: turn.sources, cited: ChatPrompt.citedNumbers(in: turn.text), isFinal: !turn.isInProgress)
                 }
             }
             Spacer(minLength: 40)
@@ -76,7 +76,7 @@ struct ChatTurnView: View {
     /// Markdown (inline) mit klickbaren Quellenverweisen; während des Streamings mit Schreibmarke.
     private var renderedAnswer: AttributedString {
         let valid = Set(turn.sources.map(\.number))
-        var markdown = ChatPrompt.linkifiedMarkdown(ChatPrompt.displayMarkdown(turn.text), validNumbers: valid)
+        var markdown = ChatPrompt.linkifiedMarkdown(ChatPrompt.displayMarkdown(turn.text), validNumbers: valid, turnID: turn.id)
         if turn.state == .generating { markdown += " ▍" }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(turn.text)
@@ -84,7 +84,7 @@ struct ChatTurnView: View {
 }
 
 private struct SourceList: View {
-    @Environment(ChatController.self) private var chat
+    let turnID: ChatTurn.ID
     let sources: [ChatSource]
     let cited: Set<Int>
     let isFinal: Bool
@@ -95,7 +95,7 @@ private struct SourceList: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(groups, id: \.path) { group in
-                SourceFileGroup(sources: group.sources, cited: cited, isFinal: isFinal)
+                SourceFileGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
             }
         }
         .padding(10)
@@ -118,6 +118,7 @@ private struct SourceList: View {
 /// Eine Datei mit ihren Fundstellen als Plaketten.
 private struct SourceFileGroup: View {
     @Environment(ChatController.self) private var chat
+    let turnID: ChatTurn.ID
     let sources: [ChatSource]
     let cited: Set<Int>
     let isFinal: Bool
@@ -128,7 +129,7 @@ private struct SourceFileGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Button {
-                chat.revealSource(first)
+                chat.showPreview(first, in: turnID)
             } label: {
                 HStack(spacing: 6) {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: first.path))
@@ -142,17 +143,18 @@ private struct SourceFileGroup: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("Im Finder anzeigen")
+            .help("In der Vorschau zeigen")
             .opacity(isFinal && !anyCited ? 0.55 : 1)
 
             FlowLayout(spacing: 4, lineSpacing: 4) {
                 ForEach(sources) { source in
-                    SourceChip(source: source, isCited: cited.contains(source.number), isFinal: isFinal)
+                    SourceChip(turnID: turnID, source: source, isCited: cited.contains(source.number), isFinal: isFinal)
                 }
             }
             .padding(.leading, 20)
         }
         .contextMenu {
+            Button("In der Vorschau zeigen") { chat.showPreview(first, in: turnID) }
             Button("Öffnen") { chat.openSource(first) }
             Button("Im Finder anzeigen") { chat.revealSource(first) }
         }
@@ -161,13 +163,14 @@ private struct SourceFileGroup: View {
 
 private struct SourceChip: View {
     @Environment(ChatController.self) private var chat
+    let turnID: ChatTurn.ID
     let source: ChatSource
     let isCited: Bool
     let isFinal: Bool
 
     var body: some View {
         Button {
-            chat.revealSource(source)
+            chat.showPreview(source, in: turnID)
         } label: {
             HStack(spacing: 3) {
                 Text("[\(source.number)]")
@@ -185,10 +188,15 @@ private struct SourceChip: View {
                 Capsule().fill(isCited ? AnyShapeStyle(Color.accentColor.opacity(0.15)) : AnyShapeStyle(.quaternary))
             )
             .foregroundStyle(isCited ? AnyShapeStyle(Color.accentColor) : AnyShapeStyle(.secondary))
+            .overlay(Capsule().strokeBorder(Color.accentColor, lineWidth: isPreviewed ? 1 : 0))
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .opacity(isFinal && !isCited ? 0.6 : 1)
+        .opacity(isFinal && !isCited && !isPreviewed ? 0.6 : 1)
         .help(String(source.text.prefix(300)))
+    }
+
+    private var isPreviewed: Bool {
+        chat.isPreviewVisible && chat.previewedSource == .init(turnID: turnID, number: source.number)
     }
 }

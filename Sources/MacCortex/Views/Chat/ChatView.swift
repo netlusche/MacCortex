@@ -14,6 +14,8 @@ struct ChatView: View {
     ]
 
     var body: some View {
+        @Bindable var chat = chat
+
         VStack(spacing: 0) {
             if chat.modelMismatch {
                 ContentUnavailableView {
@@ -40,7 +42,20 @@ struct ChatView: View {
             Divider()
             inputBar
         }
+        .inspector(isPresented: $chat.isPreviewVisible) {
+            DocumentPreview(target: chat.preview, placeholder: "Klicke auf eine Quelle, um sie hier anzusehen.")
+                .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
+        }
         .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    withAnimation { chat.isPreviewVisible.toggle() }
+                } label: {
+                    Label("Vorschau", systemImage: "sidebar.trailing")
+                }
+                .help(chat.isPreviewVisible ? "Vorschau ausblenden" : "Vorschau einblenden")
+                .disabled(chat.preview == nil)
+            }
             ToolbarItem(placement: .navigation) {
                 Button("Neuer Chat", systemImage: "square.and.pencil") {
                     chat.newChat()

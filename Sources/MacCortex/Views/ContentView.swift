@@ -24,6 +24,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(AppCoordinator.self) private var coordinator
+    @Environment(ChatController.self) private var chat
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
@@ -54,6 +55,10 @@ struct ContentView: View {
             }
         }
         .navigationTitle(selection?.title ?? "MacCortex")
+        .onOpenURL { url in
+            // Quellenverweise aus dem Chat, die über macOS ankommen (z. B. per VoiceOver aktiviert).
+            if chat.handleOpenedURL(url) { coordinator.selection = .chat }
+        }
         .onAppear {
             coordinator.mainWindowAppeared(
                 open: { openWindow(id: "main") },

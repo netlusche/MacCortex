@@ -154,8 +154,11 @@ enum ChatPrompt {
         return numbers
     }
 
-    /// Macht Verweise auf vorhandene Quellen zu Markdown-Links (`maccortex-source://n`).
-    static func linkifiedMarkdown(_ text: String, validNumbers: Set<Int>) -> String {
+    /// Macht Verweise auf vorhandene Quellen zu Markdown-Links (`maccortex-source://n?turn=…`).
+    ///
+    /// Die Antwort-ID im Link sorgt dafür, dass die App den Verweis auch dann der richtigen Antwort
+    /// zuordnet, wenn er nicht per Mausklick, sondern über macOS ankommt (VoiceOver, Tastatur).
+    static func linkifiedMarkdown(_ text: String, validNumbers: Set<Int>, turnID: UUID? = nil) -> String {
         let nsText = text as NSString
         var result = ""
         var last = 0
@@ -164,7 +167,8 @@ enum ChatPrompt {
             let inner = nsText.substring(with: match.range(at: 1))
             let numbers = inner.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
             if numbers.allSatisfy(validNumbers.contains) {
-                result += numbers.map { "[[\($0)]](\(sourceScheme)://\($0))" }.joined()
+                let query = turnID.map { "?turn=\($0.uuidString)" } ?? ""
+                result += numbers.map { "[[\($0)]](\(sourceScheme)://\($0)\(query))" }.joined()
             } else {
                 result += nsText.substring(with: match.range)
             }
@@ -172,5 +176,13 @@ enum ChatPrompt {
         }
         result += nsText.substring(from: last)
         return result
+    }
+
+    /// Liest einen Quellenverweis-Link: Nummer der Quelle und – falls vorhanden – die Antwort-ID.
+    static func sourceLink(from url: URL) -> (number: Int, turnID: UUID?)? {
+        guard url.scheme == sourceScheme, let number = Int(url.host() ?? "") else { return nil }
+        let turn = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+            .queryItems?.first { $0.name == "turn" }?.value
+        return (number, turn.flatMap(UUID.init(uuidString:)))
     }
 }
