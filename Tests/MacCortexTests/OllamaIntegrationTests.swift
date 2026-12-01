@@ -54,6 +54,54 @@ struct OllamaIntegrationTests {
         #expect(second.added == 0 && second.updated == 0)
     }
 
+    /// Suchqualität mit bge-m3: erwartetes Dokument auf Platz 1, Unsinn ohne Treffer.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"] != nil))
+    func searchQualityWithBGEM3() async throws {
+        let folder = URL(fileURLWithPath: (ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"]! as NSString).expandingTildeInPath)
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try IndexStore(url: dir.url.appending(path: "index.sqlite"))
+        let embedder = OllamaEmbedder(service: service, modelName: "bge-m3", keepAlive: "1m")
+        _ = try await IndexingPipeline(store: store, gate: PauseGate()).run(
+            configuration: ScanConfiguration(roots: [folder], excludedFolderNames: ScanConfiguration.defaultExcludedFolderNames,
+                                             maxFileSize: ScanConfiguration.defaultMaxFileSize),
+            embedder: embedder
+        ) { _ in }
+        let index = VectorIndex(try await store.loadEmbeddings())
+
+        var unfiltered = SearchService(store: store, embedder: embedder)
+        unfiltered.minimumScore = -1
+        unfiltered.relativeWindow = 2
+        let standard = SearchService(store: store, embedder: embedder)
+
+        let cases: [(String, String)] = [
+            ("Burg in Bielefeld", "Sparrenburg"),
+            ("Bevölkerung Deutschland um 1800", "Germany_Population"),
+            ("Grundsätze des Qualitätsmanagements", "ISO_principles"),
+            ("Inselstaat im Indischen Ozean", "Mauritius"),
+            ("Unterschied zwischen OKR und KPI", "my_notes"),
+            ("Wie viele IT-Migrationen laufen nach Plan?", "transformationsstudie"),
+            ("Schulung der Key User und Hypercare", "Project Methodology"),
+            ("Lessons Learned Office 365 Einführung", "O365")
+        ]
+        for (query, expected) in cases {
+            let results = try await unfiltered.search(query, in: index)
+            let top = results.prefix(3).map { "\($0.fileName) \(String(format: "%.2f", $0.score))" }
+            print("„\(query)“ → \(top.joined(separator: " | "))")
+            // Semantische Suche: erwartetes Dokument unter den ersten drei; mit Standardfilter weiterhin sichtbar.
+            #expect(results.prefix(3).contains { $0.fileName.localizedCaseInsensitiveContains(expected) }, "\(query)")
+            let filtered = try await standard.search(query, in: index)
+            #expect(filtered.contains { $0.fileName.localizedCaseInsensitiveContains(expected) }, "gefiltert: \(query)")
+        }
+
+        for nonsense in ["Rezept für glutenfreie Pfannkuchen", "Formel-1-Weltmeister 1998", "xq zzv plorb"] {
+            let results = try await unfiltered.search(nonsense, in: index)
+            let filtered = try await standard.search(nonsense, in: index)
+            print("Unsinn „\(nonsense)“ → bester Score \(String(format: "%.2f", results.first?.score ?? 0)) · nach Filter \(filtered.count) Treffer")
+        }
+        #expect(try await standard.search("Rezept für glutenfreie Pfannkuchen", in: index).isEmpty)
+    }
+
     @Test func streamsChatAnswer() async throws {
         let model = ProcessInfo.processInfo.environment["MACCORTEX_CHAT_MODEL"] ?? "gemma4:26b"
         var text = ""

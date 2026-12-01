@@ -39,6 +39,21 @@ struct StoredChunk: Sendable, Equatable {
     var embedding: [Float]
 }
 
+/// Alle Embeddings zeilenweise hintereinander (`chunkIDs.count × dimensions`).
+struct EmbeddingMatrix: Sendable {
+    var chunkIDs: [Int64]
+    var dimensions: Int
+    var values: [Float]
+}
+
+struct ChunkDetail: Sendable, Equatable {
+    var id: Int64
+    var path: String
+    var ordinal: Int
+    var location: String?
+    var text: String
+}
+
 struct IndexStats: Sendable, Equatable {
     var filesByStatus: [FileStatus: Int] = [:]
     var chunkCount = 0

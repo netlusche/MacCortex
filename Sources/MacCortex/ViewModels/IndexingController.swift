@@ -41,7 +41,9 @@ final class IndexingController {
 
     @ObservationIgnored let settings: AppSettings
     @ObservationIgnored private let ollama: OllamaController
-    @ObservationIgnored private let store: IndexStore?
+    @ObservationIgnored let store: IndexStore?
+    /// Wird aufgerufen, wenn sich der Index (möglicherweise) geändert hat – z. B. um den Suchindex neu zu laden.
+    @ObservationIgnored var onIndexChanged: (@MainActor () -> Void)?
     @ObservationIgnored private let gate = PauseGate()
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var workTask: Task<SyncSummary, Error>?
@@ -164,6 +166,9 @@ final class IndexingController {
         isPaused = false
         activity = .idle
         await refresh()
+        if lastSummary?.changedAnything != false || notice != nil {
+            onIndexChanged?()
+        }
     }
 
     private func apply(_ progress: SyncProgress) {
@@ -184,6 +189,7 @@ final class IndexingController {
             lastSummary = nil
             notice = nil
             await refresh()
+            onIndexChanged?()
             if thenSync && settings.hasEnabledFolders { sync() }
         } catch {
             notice = .failed(error.localizedDescription)

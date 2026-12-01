@@ -1,0 +1,83 @@
+import Accelerate
+import Foundation
+
+/// Exakte Cosine-Suche im Arbeitsspeicher.
+/// Alle Vektoren werden beim Aufbau normiert; eine Suche ist dann eine einzige
+/// Matrix-Vektor-Multiplikation (Accelerate) plus Top-k-Auswahl.
+struct VectorIndex: Sendable {
+    struct Match: Sendable, Equatable {
+        let chunkID: Int64
+        let score: Float
+    }
+
+    static let empty = VectorIndex(EmbeddingMatrix(chunkIDs: [], dimensions: 0, values: []))
+
+    let chunkIDs: [Int64]
+    let dimensions: Int
+    private let matrix: [Float]
+
+    var count: Int { chunkIDs.count }
+    var isEmpty: Bool { chunkIDs.isEmpty }
+
+    init(_ embeddings: EmbeddingMatrix) {
+        chunkIDs = embeddings.chunkIDs
+        dimensions = embeddings.dimensions
+        var matrix = embeddings.values
+        let dimensions = embeddings.dimensions
+        if dimensions > 0 {
+            matrix.withUnsafeMutableBufferPointer { buffer in
+                for row in 0..<(buffer.count / dimensions) {
+                    Self.normalize(buffer.baseAddress! + row * dimensions, count: dimensions)
+                }
+            }
+        }
+        self.matrix = matrix
+    }
+
+    /// Die `limit` ähnlichsten Chunks, absteigend nach Score (Cosine, −1…1).
+    func search(_ query: [Float], limit: Int) -> [Match] {
+        guard !isEmpty, limit > 0, query.count == dimensions else { return [] }
+
+        var normalizedQuery = query
+        normalizedQuery.withUnsafeMutableBufferPointer { Self.normalize($0.baseAddress!, count: dimensions) }
+
+        var scores = [Float](repeating: 0, count: count)
+        matrix.withUnsafeBufferPointer { matrixBuffer in
+            normalizedQuery.withUnsafeBufferPointer { queryBuffer in
+                scores.withUnsafeMutableBufferPointer { scoreBuffer in
+                    // (count × dimensions) · (dimensions × 1) = (count × 1)
+                    vDSP_mmul(
+                        matrixBuffer.baseAddress!, 1,
+                        queryBuffer.baseAddress!, 1,
+                        scoreBuffer.baseAddress!, 1,
+                        vDSP_Length(count), 1, vDSP_Length(dimensions)
+                    )
+                }
+            }
+        }
+        return Self.topMatches(scores: scores, ids: chunkIDs, limit: limit)
+    }
+
+    /// Top-k ohne vollständiges Sortieren: kleine, sortierte Bestenliste.
+    static func topMatches(scores: [Float], ids: [Int64], limit: Int) -> [Match] {
+        var best: [Match] = []
+        best.reserveCapacity(limit + 1)
+        for (index, score) in scores.enumerated() {
+            guard score.isFinite else { continue }
+            if best.count == limit, let last = best.last, score <= last.score { continue }
+            let match = Match(chunkID: ids[index], score: score)
+            let position = best.firstIndex { $0.score < score } ?? best.count
+            best.insert(match, at: position)
+            if best.count > limit { best.removeLast() }
+        }
+        return best
+    }
+
+    private static func normalize(_ pointer: UnsafeMutablePointer<Float>, count: Int) {
+        var sumOfSquares: Float = 0
+        vDSP_svesq(pointer, 1, &sumOfSquares, vDSP_Length(count))
+        guard sumOfSquares > 0 else { return }
+        var scale = 1 / sqrt(sumOfSquares)
+        vDSP_vsmul(pointer, 1, &scale, pointer, 1, vDSP_Length(count))
+    }
+}

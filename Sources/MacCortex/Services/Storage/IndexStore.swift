@@ -173,6 +173,56 @@ actor IndexStore {
         return result
     }
 
+    // MARK: Suche
+
+    /// Alle Embeddings als zusammenhängende Matrix (Zeile = Chunk), für den Vektorindex.
+    func loadEmbeddings() throws -> EmbeddingMatrix {
+        let statement = try database.prepare("SELECT id, embedding FROM chunks ORDER BY id")
+        try statement.bind([])
+        var ids: [Int64] = []
+        var values: [Float] = []
+        var dimensions = 0
+        while try statement.step() {
+            guard let blob = statement.blob(1) else { continue }
+            let vector = Self.decode(blob)
+            if dimensions == 0 {
+                dimensions = vector.count
+            }
+            guard vector.count == dimensions, dimensions > 0 else { continue }
+            ids.append(statement.int64(0))
+            values.append(contentsOf: vector)
+        }
+        return EmbeddingMatrix(chunkIDs: ids, dimensions: dimensions, values: values)
+    }
+
+    /// Text, Fundstelle und Datei zu den angegebenen Chunks.
+    func chunkDetails(ids: [Int64]) throws -> [Int64: ChunkDetail] {
+        guard !ids.isEmpty else { return [:] }
+        var result: [Int64: ChunkDetail] = [:]
+        // SQLite begrenzt die Anzahl der Parameter – in Blöcken abfragen.
+        for start in stride(from: 0, to: ids.count, by: 500) {
+            let block = Array(ids[start..<min(start + 500, ids.count)])
+            let placeholders = Array(repeating: "?", count: block.count).joined(separator: ",")
+            let statement = try database.prepare("""
+                SELECT c.id, f.path, c.ordinal, c.location, c.text
+                FROM chunks c JOIN files f ON f.id = c.file_id
+                WHERE c.id IN (\(placeholders))
+                """)
+            try statement.bind(block.map { .int($0) })
+            while try statement.step() {
+                let id = statement.int64(0)
+                result[id] = ChunkDetail(
+                    id: id,
+                    path: statement.text(1) ?? "",
+                    ordinal: statement.int(2),
+                    location: statement.text(3),
+                    text: statement.text(4) ?? ""
+                )
+            }
+        }
+        return result
+    }
+
     // MARK: Statistik & Reset
 
     func stats() throws -> IndexStats {

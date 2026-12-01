@@ -9,7 +9,7 @@ Dokumente werden mit macOS-Bordmitteln gelesen, über [Ollama](https://ollama.co
 |---|---|---|
 | 1 | Grundgerüst, Ollama-Service, Ollama-Autostart, Dashboard-Shell | ✅ |
 | 2 | Vektorspeicher, Scanner, Extraktion, Chunking, Indexierung | ✅ |
-| 3 | Semantische Suche, „Im Finder anzeigen“ | – |
+| 3 | Semantische Suche, „Im Finder anzeigen“ | ✅ |
 | 4 | RAG-Chat, globaler Hotkey (⌥⌘Space), Menüleiste, Start bei Anmeldung | – |
 
 ## Voraussetzungen
@@ -51,6 +51,13 @@ MACCORTEX_REPORT_FOLDER=~/_TestOrdner_MacCortex swift test --filter ExtractionRe
 - Inkrementell: Änderungsdatum/Größe → SHA-256 → nur geänderte Inhalte werden neu eingebettet
 - Cloud-Platzhalter (iCloud, Google Drive, OneDrive) werden nicht heruntergeladen, sondern übersprungen
 - Ausgeschaltete Ordner werden beim nächsten Sync aus dem Index entfernt
+
+## Suche
+
+- Exakte Cosine-Suche im Arbeitsspeicher (Accelerate), Treffer pro Dokument gruppiert
+- Live-Suche ~400 ms nach dem Tippen; ↓ wählt Treffer, ⏎/Doppelklick öffnet, ⌘⏎ zeigt im Finder
+- Relevanzfilter: mindestens 40 % und höchstens 20 Punkte unter dem besten Treffer
+- Qualitätstest mit bge-m3: `MACCORTEX_INTEGRATION=1 MACCORTEX_REPORT_FOLDER=~/_TestOrdner_MacCortex swift test --filter searchQuality`
 
 ## Ollama-Verhalten
 

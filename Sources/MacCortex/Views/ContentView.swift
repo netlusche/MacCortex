@@ -37,11 +37,7 @@ struct ContentView: View {
             case .dashboard:
                 DashboardView()
             case .search:
-                ContentUnavailableView(
-                    "Semantische Suche",
-                    systemImage: "magnifyingglass",
-                    description: Text("Folgt in Etappe 3, sobald die ersten Dokumente indexiert sind.")
-                )
+                SearchView(onShowDashboard: { selection = .dashboard })
             case .chat:
                 ContentUnavailableView(
                     "Chat mit deinen Dokumenten",
