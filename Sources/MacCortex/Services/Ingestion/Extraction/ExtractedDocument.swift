@@ -55,9 +55,13 @@ protocol DocumentExtractor: Sendable {
 }
 
 extension String {
-    /// Vereinheitlicht Zeilenumbrüche und entfernt Steuer-/Platzhalterzeichen.
+    /// Ab dieser Länge gilt eine Zeichenkette ohne Leerraum als Datenmüll (Base64, minifizierter Code, Hashes).
+    static let maxUnbrokenTokenLength = 200
+
+    /// Vereinheitlicht Zeilenumbrüche, entfernt Steuer-/Platzhalterzeichen sowie eingebettete Binärdaten.
     var normalizedForIndexing: String {
-        var text = replacingOccurrences(of: "\r\n", with: "\n")
+        var text = removingEmbeddedData
+            .replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n")
             .replacingOccurrences(of: "\u{2028}", with: "\n")
             .replacingOccurrences(of: "\u{2029}", with: "\n")
@@ -67,5 +71,21 @@ extension String {
         text = text.replacingOccurrences(of: "[ \\t]+\\n", with: "\n", options: .regularExpression)
         text = text.replacingOccurrences(of: "\\n{3,}", with: "\n\n", options: .regularExpression)
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Ersetzt eingebettete Daten-URLs (z. B. Bilder in Markdown) durch einen Platzhalter
+    /// und entfernt sehr lange Zeichenketten ohne Leerraum – beides ist für die Suche wertlos
+    /// und würde sonst Tausende sinnlose Chunks erzeugen.
+    var removingEmbeddedData: String {
+        guard count > Self.maxUnbrokenTokenLength else { return self }
+        var text = replacingOccurrences(
+            of: #"data:image/[\w.+-]+;base64,[A-Za-z0-9+/=]+"#, with: "[Bild]", options: .regularExpression
+        )
+        text = text.replacingOccurrences(
+            of: #"data:[\w.+-]+/[\w.+-]+;base64,[A-Za-z0-9+/=]+"#, with: "[Daten]", options: .regularExpression
+        )
+        return text.replacingOccurrences(
+            of: "\\S{\(Self.maxUnbrokenTokenLength),}", with: "", options: .regularExpression
+        )
     }
 }

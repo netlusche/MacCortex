@@ -102,7 +102,7 @@ struct AttributedStringExtractor: DocumentExtractor {
         do {
             let attributed = try NSAttributedString(
                 url: url,
-                options: [.documentType: documentType],
+                options: [.documentType: Self.sniffedType(at: url) ?? documentType],
                 documentAttributes: nil
             )
             text = attributed.string.normalizedForIndexing
@@ -110,5 +110,14 @@ struct AttributedStringExtractor: DocumentExtractor {
             throw ExtractionError.corrupt(error.localizedDescription)
         }
         return ExtractedDocument(sections: [.prose(location: nil, text: text)], method: "TextKit")
+    }
+
+    /// Erkennt den tatsächlichen Typ am Dateianfang – z. B. RTF-Dateien mit der Endung `.doc`,
+    /// die als Word gelesen nur rohen RTF-Quelltext liefern würden.
+    static func sniffedType(at url: URL) -> NSAttributedString.DocumentType? {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        guard let header = try? handle.read(upToCount: 5), header == Data("{\\rtf".utf8) else { return nil }
+        return .rtf
     }
 }

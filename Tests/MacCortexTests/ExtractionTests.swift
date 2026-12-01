@@ -196,6 +196,35 @@ struct NativeExtractionTests {
         #expect(sections[2] == .prose(location: "Kapitel B", text: "## Kapitel B\nText B"))
     }
 
+    @Test func readsRTFDisguisedAsDoc() throws {
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let rtf = try dir.makeDocument("Übergabeprotokoll für die Wohnung.", format: "rtf", named: "echt.rtf")
+        let disguised = dir.url.appending(path: "getarnt.doc")
+        try FileManager.default.copyItem(at: rtf, to: disguised)
+
+        let text = try DocumentExtraction().extract(url: disguised, kind: .doc).allText
+        #expect(text.contains("Übergabeprotokoll für die Wohnung."))
+        #expect(!text.contains("\\rtf"))
+    }
+
+    @Test func replacesEmbeddedImagesAndDropsLongBlobs() {
+        let base64 = String(repeating: "iVBORw0KGgoAAAANSUhEUgAAB", count: 400)
+        let markdown = "# Titel\n![Image](data:image/png;base64,\(base64)=)\nText danach.\n"
+            + "Anhang: data:application/pdf;base64,\(base64)\n"
+            + "Hash: " + String(repeating: "a1b2c3d4", count: 40) + " Ende"
+        let cleaned = markdown.normalizedForIndexing
+        #expect(cleaned.contains("![Image]([Bild])"))
+        #expect(cleaned.contains("Anhang: [Daten]"))
+        #expect(cleaned.contains("Hash:  Ende"))
+        #expect(cleaned.count < 120)
+    }
+
+    @Test func keepsNormalTextAndShortURLs() {
+        let text = "Siehe https://example.com/pfad?x=1 und den Abschnitt „Qualitätsmanagement“. " + String(repeating: "Wort ", count: 100)
+        #expect(text.normalizedForIndexing == text.trimmingCharacters(in: .whitespaces))
+    }
+
     @Test func readsWindows1252Text() throws {
         let dir = try TemporaryDirectory()
         defer { dir.remove() }
