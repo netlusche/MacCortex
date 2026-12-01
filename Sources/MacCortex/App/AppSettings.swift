@@ -1,17 +1,49 @@
 import Foundation
 import Observation
 
+/// Ein zu indexierender Ordner.
+struct IndexedFolder: Codable, Hashable, Identifiable, Sendable {
+    var path: String
+    var isEnabled: Bool
+
+    var id: String { path }
+    var url: URL { URL(fileURLWithPath: path, isDirectory: true) }
+
+    var displayName: String {
+        path.hasSuffix("com~apple~CloudDocs") ? "iCloud Drive" : url.lastPathComponent
+    }
+
+    var abbreviatedPath: String { (path as NSString).abbreviatingWithTildeInPath }
+
+    var isReachable: Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+}
+
 /// Persistente Einstellungen (UserDefaults).
 @MainActor
 @Observable
 final class AppSettings {
     static let preferredEmbeddingModels = ["bge-m3", "nomic-embed-text", "mxbai-embed-large"]
 
+    /// `~/Documents` und iCloud Drive – anfangs ausgeschaltet, damit kein riesiger Erst-Sync startet.
+    static var defaultFolders: [IndexedFolder] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [
+            IndexedFolder(path: home.appending(path: "Documents").path, isEnabled: false),
+            IndexedFolder(path: home.appending(path: "Library/Mobile Documents/com~apple~CloudDocs").path, isEnabled: false)
+        ]
+    }
+
     private enum Key {
         static let ollamaBaseURL = "ollamaBaseURL"
         static let autoStartOllama = "autoStartOllama"
         static let chatModel = "chatModel"
         static let embeddingModel = "embeddingModel"
+        static let folders = "indexedFolders"
+        static let excludedFolderNames = "excludedFolderNames"
+        static let maxFileSizeMB = "maxFileSizeMB"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -32,12 +64,30 @@ final class AppSettings {
         didSet { defaults.set(embeddingModel, forKey: Key.embeddingModel) }
     }
 
+    var folders: [IndexedFolder] {
+        didSet { defaults.set(try? JSONEncoder().encode(folders), forKey: Key.folders) }
+    }
+
+    var excludedFolderNames: [String] {
+        didSet { defaults.set(excludedFolderNames, forKey: Key.excludedFolderNames) }
+    }
+
+    var maxFileSizeMB: Int {
+        didSet { defaults.set(maxFileSizeMB, forKey: Key.maxFileSizeMB) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         ollamaBaseURLString = defaults.string(forKey: Key.ollamaBaseURL) ?? OllamaService.defaultBaseURL.absoluteString
         autoStartOllama = defaults.object(forKey: Key.autoStartOllama) as? Bool ?? true
         chatModel = defaults.string(forKey: Key.chatModel) ?? ""
         embeddingModel = defaults.string(forKey: Key.embeddingModel) ?? Self.preferredEmbeddingModels[0]
+        folders = defaults.data(forKey: Key.folders).flatMap { try? JSONDecoder().decode([IndexedFolder].self, from: $0) }
+            ?? Self.defaultFolders
+        excludedFolderNames = defaults.stringArray(forKey: Key.excludedFolderNames)
+            ?? ScanConfiguration.defaultExcludedFolderNames.sorted()
+        let storedSize = defaults.integer(forKey: Key.maxFileSizeMB)
+        maxFileSizeMB = storedSize > 0 ? storedSize : Int(ScanConfiguration.defaultMaxFileSize / 1_048_576)
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.
@@ -48,5 +98,39 @@ final class AppSettings {
               url.host() != nil
         else { return OllamaService.defaultBaseURL }
         return url
+    }
+
+    var hasEnabledFolders: Bool { folders.contains(where: \.isEnabled) }
+
+    var scanConfiguration: ScanConfiguration {
+        ScanConfiguration(
+            roots: folders.filter(\.isEnabled).map(\.url),
+            excludedFolderNames: Set(excludedFolderNames),
+            maxFileSize: Int64(maxFileSizeMB) * 1_048_576
+        )
+    }
+
+    // MARK: Ordner
+
+    /// Fügt einen Ordner hinzu bzw. schaltet einen vorhandenen ein. Gibt `true` zurück, wenn sich etwas geändert hat.
+    @discardableResult
+    func addFolder(_ url: URL) -> Bool {
+        let path = url.standardizedFileURL.path
+        if let index = folders.firstIndex(where: { $0.path == path }) {
+            guard !folders[index].isEnabled else { return false }
+            folders[index].isEnabled = true
+        } else {
+            folders.append(IndexedFolder(path: path, isEnabled: true))
+        }
+        return true
+    }
+
+    func setFolder(_ folder: IndexedFolder, enabled: Bool) {
+        guard let index = folders.firstIndex(where: { $0.path == folder.path }) else { return }
+        folders[index].isEnabled = enabled
+    }
+
+    func removeFolder(_ folder: IndexedFolder) {
+        folders.removeAll { $0.path == folder.path }
     }
 }

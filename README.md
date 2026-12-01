@@ -8,7 +8,7 @@ Dokumente werden mit macOS-Bordmitteln gelesen, über [Ollama](https://ollama.co
 | Etappe | Inhalt | Stand |
 |---|---|---|
 | 1 | Grundgerüst, Ollama-Service, Ollama-Autostart, Dashboard-Shell | ✅ |
-| 2 | Vektorspeicher, Scanner, Extraktion, Chunking, Indexierung | – |
+| 2 | Vektorspeicher, Scanner, Extraktion, Chunking, Indexierung | ✅ |
 | 3 | Semantische Suche, „Im Finder anzeigen“ | – |
 | 4 | RAG-Chat, globaler Hotkey (⌥⌘Space), Menüleiste, Start bei Anmeldung | – |
 
@@ -37,6 +37,20 @@ Integrationstests gegen die lokale Ollama-Instanz:
 ```bash
 MACCORTEX_INTEGRATION=1 swift test --filter Integration
 ```
+
+Extraktions-Report für einen echten Ordner (landet in `build/extraction-report.md`):
+
+```bash
+MACCORTEX_REPORT_FOLDER=~/_TestOrdner_MacCortex swift test --filter ExtractionReport
+```
+
+## Indexierung
+
+- Index: `~/Library/Application Support/MacCortex/index.sqlite` (SQLite, Embeddings als Float32)
+- Formate: `.txt` `.md` `.pdf` `.docx` `.doc` `.rtf` `.odt` `.pptx` (inkl. Notizen) `.xlsx` `.ods` `.pages` `.key` `.numbers`
+- Inkrementell: Änderungsdatum/Größe → SHA-256 → nur geänderte Inhalte werden neu eingebettet
+- Cloud-Platzhalter (iCloud, Google Drive, OneDrive) werden nicht heruntergeladen, sondern übersprungen
+- Ausgeschaltete Ordner werden beim nächsten Sync aus dem Index entfernt
 
 ## Ollama-Verhalten
 

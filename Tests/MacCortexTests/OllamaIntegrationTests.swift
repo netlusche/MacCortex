@@ -28,6 +28,32 @@ struct OllamaIntegrationTests {
         }
     }
 
+    /// Ende-zu-Ende: echter Ordner + bge-m3, temporäre Datenbank.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"] != nil))
+    func indexesRealFolderWithBGEM3() async throws {
+        let folder = URL(fileURLWithPath: (ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"]! as NSString).expandingTildeInPath)
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try IndexStore(url: dir.url.appending(path: "index.sqlite"))
+        let pipeline = IndexingPipeline(store: store, gate: PauseGate())
+        let configuration = ScanConfiguration(
+            roots: [folder],
+            excludedFolderNames: ScanConfiguration.defaultExcludedFolderNames,
+            maxFileSize: ScanConfiguration.defaultMaxFileSize
+        )
+        let embedder = OllamaEmbedder(service: service, modelName: "bge-m3", keepAlive: "1m")
+
+        let first = try await pipeline.run(configuration: configuration, embedder: embedder) { _ in }
+        let stats = try await store.stats()
+        print("Erster Sync: \(first) · \(stats.chunkCount) Chunks · \(stats.databaseBytes / 1024) KB")
+        #expect(first.added > 10)
+        #expect(stats.chunkCount > 0)
+
+        let second = try await pipeline.run(configuration: configuration, embedder: embedder) { _ in }
+        print("Zweiter Sync: \(second)")
+        #expect(second.added == 0 && second.updated == 0)
+    }
+
     @Test func streamsChatAnswer() async throws {
         let model = ProcessInfo.processInfo.environment["MACCORTEX_CHAT_MODEL"] ?? "gemma4:26b"
         var text = ""

@@ -5,14 +5,17 @@ import SwiftUI
 struct MacCortexApp: App {
     @State private var settings: AppSettings
     @State private var ollama: OllamaController
+    @State private var indexing: IndexingController
 
     init() {
         // Sorgt auch bei `swift run` (ohne App-Bundle) für ein normales Fenster mit Dock-Icon.
         NSApplication.shared.setActivationPolicy(.regular)
 
         let settings = AppSettings()
+        let ollama = OllamaController(settings: settings)
         _settings = State(initialValue: settings)
-        _ollama = State(initialValue: OllamaController(settings: settings))
+        _ollama = State(initialValue: ollama)
+        _indexing = State(initialValue: IndexingController(settings: settings, ollama: ollama))
     }
 
     var body: some Scene {
@@ -20,15 +23,20 @@ struct MacCortexApp: App {
             ContentView()
                 .environment(settings)
                 .environment(ollama)
-                .task { await ollama.start() }
+                .environment(indexing)
+                .task {
+                    await ollama.start()
+                    await indexing.start()
+                }
         }
-        .defaultSize(width: 980, height: 660)
+        .defaultSize(width: 980, height: 700)
         .windowToolbarStyle(.unified)
 
         Settings {
             SettingsView()
                 .environment(settings)
                 .environment(ollama)
+                .environment(indexing)
         }
     }
 }
