@@ -122,7 +122,8 @@ struct KeywordIndexTests {
         #expect(try await store.keywordSearch(#""hypercare""#, limit: 10).isEmpty)
         #expect(try await store.prepareKeywordIndex())
         #expect(try await store.keywordSearch(#""hypercare""#, limit: 10).count == 1)
-        #expect(try await store.meta(.schemaVersion) == "2")
+        try await store.prepareContentHashes()
+        #expect(try await store.meta(.schemaVersion) == String(IndexStore.schemaVersion))
         #expect(try await store.prepareKeywordIndex() == false)
     }
 }

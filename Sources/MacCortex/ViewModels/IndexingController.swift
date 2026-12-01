@@ -82,13 +82,15 @@ final class IndexingController {
         sync(allowOllamaLaunch: allowOllamaLaunch)
     }
 
-    /// Einmalig nach dem Update: Volltextindex aus den vorhandenen Chunks aufbauen (ohne neue Embeddings).
+    /// Einmalig nach einem Update: Volltextindex und Inhalts-Prüfwerte aus den vorhandenen Chunks
+    /// aufbauen (ohne neue Embeddings).
     private func prepareKeywordIndex() async {
         guard let store else { return }
         do {
             try await store.prepareKeywordIndex()
+            try await store.prepareContentHashes()
         } catch {
-            notice = .failed("Stichwortsuche konnte nicht vorbereitet werden: \(error.localizedDescription)")
+            notice = .failed("Index-Aktualisierung fehlgeschlagen: \(error.localizedDescription)")
         }
     }
 

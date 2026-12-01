@@ -198,6 +198,7 @@ flowchart TB
 
 - **Scanner** — walks the enabled folders, skips hidden files, Office lock files, excluded folders (`node_modules`, `DerivedData`, `.Trash` …) and cloud placeholders (iCloud, Google Drive, OneDrive).
 - **Change detection** — unchanged date and size → skipped; changed → hash check; same hash → only metadata updated.
+- **Versioned processing** — every format has a processing version. When extraction improves (e.g. OCR), affected files are re-extracted automatically; they are only re-embedded if their extracted content actually changed.
 - **Index** — one SQLite file with files, chunks and Float32 embeddings; each file is written atomically.
 - **Search** — exact cosine similarity in memory (Accelerate) **plus** SQLite FTS5 keyword search, merged with Reciprocal Rank Fusion. Semantic-only hits need a minimum relevance; hits that contain the search terms verbatim are always kept. Tip: put exact phrases in quotes.
 - **Chat** — the best passages become numbered sources in a strict system prompt; answers stream from Ollama.
@@ -345,7 +346,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 
 **Next**
 - [x] 🔀 Hybrid search (semantic + keyword, SQLite FTS5)
-- [ ] 🔄 Extraction versioning — automatic re-processing after improvements
+- [x] 🔄 Extraction versioning — automatic re-processing after improvements
 - [ ] 👁️ OCR for scanned PDFs (Vision)
 - [ ] 🎯 In-app preview that jumps to the matching passage
 - [ ] 🗂️ Persistent chat history

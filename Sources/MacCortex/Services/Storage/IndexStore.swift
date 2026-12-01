@@ -3,7 +3,8 @@ import Foundation
 /// Persistenter Wissensindex (SQLite). Alle Zugriffe laufen über diesen Actor.
 actor IndexStore {
     /// 1 = Dateien/Chunks/Embeddings · 2 = zusätzlich Volltextindex `chunks_fts` (FTS5)
-    static let schemaVersion = 2
+    /// · 3 = Versionsstand der Verarbeitung + Inhalts-Prüfwert je Datei
+    static let schemaVersion = 3
 
     private let database: SQLiteDatabase
     let url: URL
@@ -74,8 +75,81 @@ actor IndexStore {
                 DELETE FROM chunks_fts WHERE rowid = old.id;
             END;
             """)
+        // Schema 3: Versionsstand der Verarbeitung und Prüfwert des extrahierten Inhalts je Datei.
+        let columns = try columnNames(of: "files", in: database)
+        if !columns.contains("processing_version") {
+            try database.execute(
+                "ALTER TABLE files ADD COLUMN processing_version INTEGER NOT NULL DEFAULT \(ProcessingVersion.initial)"
+            )
+        }
+        if !columns.contains("content_hash") {
+            try database.execute("ALTER TABLE files ADD COLUMN content_hash TEXT")
+        }
+
         try database.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)")
             .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(String(schemaVersion))])
+    }
+
+    private static func columnNames(of table: String, in database: SQLiteDatabase) throws -> Set<String> {
+        let statement = try database.prepare("PRAGMA table_info(\(table))")
+        try statement.bind([])
+        var names = Set<String>()
+        while try statement.step() {
+            if let name = statement.text(1) { names.insert(name) }
+        }
+        return names
+    }
+
+    /// Schema-Version erst hochsetzen, wenn alle einmaligen Upgrade-Schritte erledigt sind.
+    private func finalizeSchemaVersionIfReady() throws {
+        guard try meta(.keywordIndexReady) != nil, try meta(.contentHashesReady) != nil else { return }
+        try setMeta(.schemaVersion, String(Self.schemaVersion))
+    }
+
+    /// Berechnet einmalig den Inhalts-Prüfwert bestehender Dateien aus ihren gespeicherten Chunks
+    /// (Upgrade auf Schema 3) – ohne neue Extraktion oder Embeddings.
+    /// - Returns: Anzahl der Dateien, deren Prüfwert berechnet wurde.
+    @discardableResult
+    func prepareContentHashes() throws -> Int {
+        guard try meta(.contentHashesReady) == nil else { return 0 }
+
+        let statement = try database.prepare("""
+            SELECT c.file_id, c.location, c.text FROM chunks c
+            JOIN files f ON f.id = c.file_id
+            WHERE f.content_hash IS NULL
+            ORDER BY c.file_id, c.ordinal
+            """)
+        try statement.bind([])
+        var hashes: [Int64: String] = [:]
+        var currentFile: Int64?
+        var currentChunks: [(location: String?, text: String)] = []
+
+        func flush() {
+            if let currentFile { hashes[currentFile] = ProcessingVersion.contentHash(of: currentChunks) }
+            currentChunks.removeAll(keepingCapacity: true)
+        }
+        while try statement.step() {
+            let fileID = statement.int64(0)
+            if fileID != currentFile {
+                flush()
+                currentFile = fileID
+            }
+            currentChunks.append((location: statement.text(1), text: statement.text(2) ?? ""))
+        }
+        flush()
+
+        try database.transaction {
+            let update = try database.prepare("UPDATE files SET content_hash = ? WHERE id = ?")
+            for (fileID, hash) in hashes {
+                try update.run([.text(hash), .int(fileID)])
+            }
+            // Dateien ohne Chunks (kein Text, Fehler …) haben den Prüfwert eines leeren Inhalts.
+            try database.prepare("UPDATE files SET content_hash = ? WHERE content_hash IS NULL AND chunk_count = 0")
+                .run([.text(ProcessingVersion.contentHash(of: [TextChunk]()))])
+            try setMeta(.contentHashesReady, "1")
+            try finalizeSchemaVersionIfReady()
+        }
+        return hashes.count
     }
 
     /// Füllt den Volltextindex einmalig aus den vorhandenen Chunks (Upgrade von Schema 1) – ohne neue Embeddings.
@@ -92,7 +166,7 @@ actor IndexStore {
                 FROM chunks c JOIN files f ON f.id = c.file_id;
                 """)
             try setMeta(.keywordIndexReady, "1")
-            try setMeta(.schemaVersion, String(Self.schemaVersion))
+            try finalizeSchemaVersionIfReady()
         }
         return true
     }
@@ -136,7 +210,7 @@ actor IndexStore {
     /// Alle bekannten Dateien, nach Pfad.
     func allFiles() throws -> [String: FileRecord] {
         let statement = try database.prepare(
-            "SELECT path, size, mtime, hash, status, error, chunk_count, indexed_at FROM files"
+            "SELECT path, size, mtime, hash, status, error, chunk_count, indexed_at, processing_version, content_hash FROM files"
         )
         try statement.bind([])
         var result: [String: FileRecord] = [:]
@@ -150,7 +224,9 @@ actor IndexStore {
                 status: FileStatus(rawValue: statement.text(4) ?? "") ?? .failed,
                 error: statement.text(5),
                 chunkCount: statement.int(6),
-                indexedAt: statement.double(7)
+                indexedAt: statement.double(7),
+                processingVersion: statement.int(8),
+                contentHash: statement.text(9)
             )
         }
         return result
@@ -164,17 +240,19 @@ actor IndexStore {
     func save(_ record: FileRecord, chunks: [StoredChunk]) throws {
         try database.transaction {
             let upsert = try database.prepare("""
-                INSERT INTO files(path, size, mtime, hash, status, error, chunk_count, indexed_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO files(path, size, mtime, hash, status, error, chunk_count, indexed_at, processing_version, content_hash)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(path) DO UPDATE SET
                     size = excluded.size, mtime = excluded.mtime, hash = excluded.hash,
                     status = excluded.status, error = excluded.error,
-                    chunk_count = excluded.chunk_count, indexed_at = excluded.indexed_at
+                    chunk_count = excluded.chunk_count, indexed_at = excluded.indexed_at,
+                    processing_version = excluded.processing_version, content_hash = excluded.content_hash
                 """)
             try upsert.run([
                 .text(record.path), .int(record.size), .double(record.mtime), .optionalText(record.hash),
                 .text(record.status.rawValue), .optionalText(record.error),
-                .int(Int64(chunks.count)), .double(record.indexedAt)
+                .int(Int64(chunks.count)), .double(record.indexedAt),
+                .int(Int64(record.processingVersion)), .optionalText(record.contentHash)
             ])
 
             let fileID = try self.fileID(for: record.path)
@@ -196,6 +274,12 @@ actor IndexStore {
     func touch(path: String, size: Int64, mtime: Double) throws {
         try database.prepare("UPDATE files SET size = ?, mtime = ? WHERE path = ?")
             .run([.int(size), .double(mtime), .text(path)])
+    }
+
+    /// Nach einem Versionssprung mit unverändertem Inhalt: nur Versionsstand (und Datei-Metadaten) aktualisieren.
+    func markProcessed(path: String, version: Int, size: Int64, mtime: Double) throws {
+        try database.prepare("UPDATE files SET processing_version = ?, size = ?, mtime = ? WHERE path = ?")
+            .run([.int(Int64(version)), .int(size), .double(mtime), .text(path)])
     }
 
     func delete(paths: [String]) throws {
@@ -306,8 +390,11 @@ actor IndexStore {
     func reset() throws {
         try database.transaction {
             try database.execute("DELETE FROM chunks; DELETE FROM files; DELETE FROM chunks_fts;")
-            try database.prepare("DELETE FROM meta WHERE key NOT IN (?, ?)")
-                .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(IndexMetaKey.keywordIndexReady.rawValue)])
+            try database.prepare("DELETE FROM meta WHERE key NOT IN (?, ?, ?)").run([
+                .text(IndexMetaKey.schemaVersion.rawValue),
+                .text(IndexMetaKey.keywordIndexReady.rawValue),
+                .text(IndexMetaKey.contentHashesReady.rawValue)
+            ])
         }
         try database.execute("VACUUM")
     }

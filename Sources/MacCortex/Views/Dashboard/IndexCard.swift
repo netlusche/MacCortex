@@ -158,6 +158,8 @@ struct IndexCard: View {
         if summary.added > 0 { parts.append("\(summary.added) neu") }
         if summary.updated > 0 { parts.append("\(summary.updated) aktualisiert") }
         if summary.deleted > 0 { parts.append("\(summary.deleted) entfernt") }
+        let afterUpdate = summary.reprocessed + summary.refreshed
+        if afterUpdate > 0 { parts.append("\(afterUpdate) nach Update neu geprüft (\(summary.reprocessed) neu eingebettet)") }
         let problems = summary.failed + summary.noText + summary.skipped
         if problems > 0 { parts.append("\(problems) mit Hinweis") }
         return "Zuletzt: " + parts.joined(separator: ", ")

@@ -21,9 +21,13 @@ struct SyncSummary: Sendable, Equatable {
     var failed = 0
     /// Nur in der Cloud oder zu groß.
     var skipped = 0
+    /// Nach einem Versionssprung neu extrahiert, Inhalt geändert → neu eingebettet.
+    var reprocessed = 0
+    /// Nach einem Versionssprung neu extrahiert, Inhalt gleich → nur Versionsstand aktualisiert.
+    var refreshed = 0
     var duration: TimeInterval = 0
 
-    var changedAnything: Bool { added + updated + deleted + noText + failed + skipped > 0 }
+    var changedAnything: Bool { added + updated + deleted + noText + failed + skipped + reprocessed + refreshed > 0 }
 }
 
 enum SyncError: LocalizedError, Equatable {
@@ -75,6 +79,8 @@ struct IndexingPipeline: Sendable {
     var extraction = DocumentExtraction()
     var chunker = Chunker()
     var batchSize = 16
+    /// Aktueller Verarbeitungsstand je Format (in Tests überschreibbar).
+    var processingVersion: @Sendable (DocumentKind) -> Int = { ProcessingVersion.current(for: $0) }
 
     func run(
         configuration: ScanConfiguration,
@@ -97,7 +103,7 @@ struct IndexingPipeline: Sendable {
         await progress(SyncProgress(phase: .scanning))
         let scan = try scanner.scan(configuration)
         let existing = try await store.allFiles()
-        let changes = ChangeDetector.diff(scan: scan, existing: existing)
+        let changes = ChangeDetector.diff(scan: scan, existing: existing, currentVersion: processingVersion)
         summary.unchanged = changes.unchangedCount
 
         // 3. Entfernte Dateien und reine Status-Vermerke.
@@ -117,23 +123,29 @@ struct IndexingPipeline: Sendable {
             await progress(SyncProgress(phase: .indexing, processed: index, total: total, currentFile: file.url.lastPathComponent))
 
             let previous = existing[file.path]
+            let version = processingVersion(file.kind)
             let hash: String
             do {
                 hash = try FileHasher.sha256(of: file.url, isPackage: file.isPackage)
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                try await store.save(record(for: file, hash: nil, status: .failed, error: error.localizedDescription), chunks: [])
+                try await store.save(record(for: file, hash: nil, status: .failed, version: version, error: error.localizedDescription), chunks: [])
                 summary.failed += 1
                 continue
             }
 
-            // Nur Zeitstempel geändert, Inhalt identisch.
+            // Datei unverändert (gleicher Hash): nur Zeitstempel – es sei denn, die Verarbeitung ist veraltet.
+            var isUpgrade = false
             if let previous, previous.hash == hash, previous.status != .cloudOnly, previous.status != .tooLarge {
-                try await store.touch(path: file.path, size: file.size, mtime: file.mtime)
-                summary.unchanged += 1
-                continue
+                if previous.processingVersion >= version {
+                    try await store.touch(path: file.path, size: file.size, mtime: file.mtime)
+                    summary.unchanged += 1
+                    continue
+                }
+                isUpgrade = true
             }
+            let wasIndexed = isUpgrade && previous?.status == .indexed
 
             let document: ExtractedDocument
             do {
@@ -141,14 +153,29 @@ struct IndexingPipeline: Sendable {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                try await store.save(record(for: file, hash: hash, status: .failed, error: error.localizedDescription), chunks: [])
-                summary.failed += 1
+                if wasIndexed {
+                    // Neue Extraktion scheitert, alte Inhalte waren gut → behalten statt verlieren.
+                    try await store.markProcessed(path: file.path, version: version, size: file.size, mtime: file.mtime)
+                    summary.refreshed += 1
+                } else {
+                    try await store.save(record(for: file, hash: hash, status: .failed, version: version, error: error.localizedDescription), chunks: [])
+                    summary.failed += 1
+                }
                 continue
             }
 
             let chunks = chunker.chunks(for: document)
+            let contentHash = ProcessingVersion.contentHash(of: chunks)
+
+            // Versionssprung ohne inhaltliche Änderung: keine neuen Embeddings nötig.
+            if isUpgrade, let previous, previous.contentHash == contentHash {
+                try await store.markProcessed(path: file.path, version: version, size: file.size, mtime: file.mtime)
+                summary.refreshed += 1
+                continue
+            }
+
             guard !chunks.isEmpty else {
-                try await store.save(record(for: file, hash: hash, status: .noText), chunks: [])
+                try await store.save(record(for: file, hash: hash, status: .noText, version: version, contentHash: contentHash), chunks: [])
                 summary.noText += 1
                 continue
             }
@@ -161,7 +188,7 @@ struct IndexingPipeline: Sendable {
             } catch is CancellationError {
                 throw CancellationError()
             } catch {
-                try await store.save(record(for: file, hash: hash, status: .failed, error: error.localizedDescription), chunks: [])
+                try await store.save(record(for: file, hash: hash, status: .failed, version: version, error: error.localizedDescription), chunks: [])
                 summary.failed += 1
                 continue
             }
@@ -180,8 +207,14 @@ struct IndexingPipeline: Sendable {
             let stored = zip(chunks, vectors).enumerated().map { ordinal, pair in
                 StoredChunk(ordinal: ordinal, location: pair.0.location, text: pair.0.text, embedding: pair.1)
             }
-            try await store.save(record(for: file, hash: hash, status: .indexed), chunks: stored)
-            if previous == nil { summary.added += 1 } else { summary.updated += 1 }
+            try await store.save(record(for: file, hash: hash, status: .indexed, version: version, contentHash: contentHash), chunks: stored)
+            if previous == nil {
+                summary.added += 1
+            } else if isUpgrade {
+                summary.reprocessed += 1
+            } else {
+                summary.updated += 1
+            }
         }
 
         await progress(SyncProgress(phase: .indexing, processed: total, total: total))
@@ -211,10 +244,18 @@ struct IndexingPipeline: Sendable {
         return vectors
     }
 
-    private func record(for file: ScannedFile, hash: String?, status: FileStatus, error: String? = nil) -> FileRecord {
+    private func record(
+        for file: ScannedFile,
+        hash: String?,
+        status: FileStatus,
+        version: Int? = nil,
+        contentHash: String? = nil,
+        error: String? = nil
+    ) -> FileRecord {
         FileRecord(
             path: file.path, size: file.size, mtime: file.mtime, hash: hash,
-            status: status, error: error, chunkCount: 0, indexedAt: Date().timeIntervalSince1970
+            status: status, error: error, chunkCount: 0, indexedAt: Date().timeIntervalSince1970,
+            processingVersion: version ?? processingVersion(file.kind), contentHash: contentHash
         )
     }
 }

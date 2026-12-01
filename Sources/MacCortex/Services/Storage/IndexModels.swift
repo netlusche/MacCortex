@@ -29,6 +29,10 @@ struct FileRecord: Sendable, Equatable {
     var error: String?
     var chunkCount: Int
     var indexedAt: Double
+    /// Mit welcher `ProcessingVersion` die Datei verarbeitet wurde.
+    var processingVersion: Int = ProcessingVersion.initial
+    /// Prüfwert des extrahierten Inhalts – entscheidet nach einem Versionssprung, ob neu eingebettet wird.
+    var contentHash: String? = nil
 }
 
 /// Ein Chunk, wie er gespeichert wird (Embedding als Float32).
@@ -70,4 +74,5 @@ enum IndexMetaKey: String {
     case embeddingDimensions = "embedding_dimensions"
     case lastSync = "last_sync"
     case keywordIndexReady = "keyword_index_ready"
+    case contentHashesReady = "content_hashes_ready"
 }

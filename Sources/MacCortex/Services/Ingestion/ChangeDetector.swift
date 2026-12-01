@@ -13,7 +13,12 @@ struct ChangeSet: Sendable {
 
 enum ChangeDetector {
     /// Vergleicht Scan und Index. Reine Funktion, ohne Dateizugriffe.
-    static func diff(scan: ScanResult, existing: [String: FileRecord]) -> ChangeSet {
+    /// Dateien mit veraltetem Verarbeitungsstand werden – auch wenn sie unverändert sind – neu verarbeitet.
+    static func diff(
+        scan: ScanResult,
+        existing: [String: FileRecord],
+        currentVersion: (DocumentKind) -> Int = ProcessingVersion.current
+    ) -> ChangeSet {
         var changes = ChangeSet()
         var seen = Set<String>()
 
@@ -36,7 +41,8 @@ enum ChangeDetector {
                     changes.toMark.append(file)
                 }
             case .local:
-                if let record, record.status != .cloudOnly, record.status != .tooLarge, isSameVersion(file, record) {
+                if let record, record.status != .cloudOnly, record.status != .tooLarge, isSameVersion(file, record),
+                   record.processingVersion >= currentVersion(file.kind) {
                     changes.unchangedCount += 1
                 } else {
                     changes.toProcess.append(file)
