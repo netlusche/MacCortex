@@ -1,0 +1,369 @@
+<div align="center">
+
+# 🧠 MacCortex
+
+**Dein privates, vollständig lokales Second Brain für macOS.**<br>
+Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne dass ein einziges Byte deinen Mac verlässt.
+
+[![macOS 14+](https://img.shields.io/badge/macOS-14%2B-000000?logo=apple&logoColor=white)](#-voraussetzungen)
+[![Apple Silicon](https://img.shields.io/badge/Apple-Silicon-555555?logo=apple&logoColor=white)](#-voraussetzungen)
+[![Swift 6](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)](https://www.swift.org)
+[![SwiftUI](https://img.shields.io/badge/UI-SwiftUI-0A84FF?logo=swift&logoColor=white)](https://developer.apple.com/xcode/swiftui/)
+[![Ollama](https://img.shields.io/badge/LLM-Ollama-111111?logo=ollama&logoColor=white)](https://ollama.com)
+[![100 % lokal](https://img.shields.io/badge/Datenschutz-100%25%20lokal-2EA44F?logo=lock&logoColor=white)](#-daten--datenschutz)
+[![Lizenz: MIT](https://img.shields.io/badge/Lizenz-MIT-yellow.svg)](LICENSE)
+
+[Funktionen](#-funktionen) · [Installation](#-installation) · [Benutzung](#-benutzung) · [So funktioniert es](#%EF%B8%8F-so-funktioniert-es) · [Fehlerbehebung](#-fehlerbehebung) · [Roadmap](#%EF%B8%8F-roadmap)
+
+🇬🇧 [English version](README.md)
+
+</div>
+
+---
+
+> [!NOTE]
+> MacCortex ist in früher Entwicklung (**v0.1.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
+
+<!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
+
+## ✨ Funktionen
+
+| | |
+|---|---|
+| 🔒 **100 % lokal** | Embeddings und Antworten kommen von deiner eigenen [Ollama](https://ollama.com)-Instanz. Keine Cloud, kein Konto, kein Tracking. |
+| 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
+| 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
+| ⚡ **Inkrementeller Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
+| 🔍 **Semantische Suche** | Dokumente nach Bedeutung finden, auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug und **Im Finder anzeigen**. |
+| 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
+| ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
+| 🤖 **Freie Modellwahl** | Jedes lokal installierte Ollama-Chat-Modell, per Dropdown. MacCortex startet Ollama bei Bedarf selbst. |
+
+## 📋 Voraussetzungen
+
+| | Minimum | Empfohlen |
+|---|---|---|
+| 💻 Mac | Apple Silicon (M1 oder neuer) | M2 Pro/Max oder neuer |
+| 🍎 macOS | 14 Sonoma | aktuelle Version |
+| 🧠 Arbeitsspeicher | 16 GB (mit kleinem Chat-Modell, ~8B) | 32 GB+ für 26B–27B-Chat-Modelle |
+| 💾 Speicherplatz | ~2 GB (Embedding-Modell + App) | ~20 GB+ für ein großes Chat-Modell, plus ~4 KB je indexiertem Chunk |
+| 🛠️ Werkzeuge | Xcode Command Line Tools (Swift 6) | Xcode |
+
+## 🚀 Installation
+
+> [!TIP]
+> Alle Schritte laufen im **Terminal**. Die Befehle lassen sich einzeln kopieren.
+
+### 1 · Entwicklerwerkzeuge
+
+```bash
+xcode-select --install
+```
+
+> Xcode ist bereits installiert? Dann diesen Schritt überspringen. Prüfen mit `swift --version` (Swift 6 oder neuer).
+
+### 2 · Homebrew
+
+Falls [Homebrew](https://brew.sh) noch fehlt:
+
+```bash
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+```
+
+### 3 · Ollama
+
+Die Ollama-App installieren und einmal starten:
+
+```bash
+brew install --cask ollama-app
+```
+
+```bash
+open -a Ollama
+```
+
+> Alternativ Download über [ollama.com/download](https://ollama.com/download). MacCortex spricht Ollama über `http://localhost:11434` an und startet die Ollama-App bei Bedarf selbst.
+
+### 4 · Modelle
+
+Das **Embedding-Modell** (erforderlich – mehrsprachig, sehr gut für Deutsch und Englisch):
+
+```bash
+ollama pull bge-m3
+```
+
+Ein **Chat-Modell** deiner Wahl, zum Beispiel:
+
+```bash
+ollama pull gemma4:26b
+```
+
+> 💡 Große Modelle antworten besser, brauchen aber mehr Arbeitsspeicher. Mit 16 GB RAM lieber ein kleineres Modell aus der [Ollama-Bibliothek](https://ollama.com/library) wählen.
+
+### 5 · MacCortex bauen & installieren
+
+```bash
+git clone https://github.com/netlusche/MacCortex.git
+```
+
+```bash
+cd MacCortex
+```
+
+Einmalig eine lokale Signatur-Identität anlegen – damit bleiben Ordnerzugriffe und Anmeldeobjekt über Updates hinweg erhalten:
+
+```bash
+scripts/create-signing-identity.sh
+```
+
+Bauen, nach `~/Applications` installieren und starten:
+
+```bash
+scripts/build-app.sh --install --open
+```
+
+### 6 · Erster Start
+
+1. 📁 **Übersicht → Ordner → „Ordner hinzufügen …“** – am besten mit einem kleinen Testordner beginnen.
+2. ✅ Die Zugriffsabfrage von macOS für *Dokumente* / *iCloud Drive* bestätigen, falls sie erscheint.
+3. ⏳ Die Indexierung startet automatisch; der Fortschritt steht in der Übersicht.
+4. ⌨️ Den Kurzbefehl unter **Einstellungen → Allgemein** wählen.
+
+## 🧭 Benutzung
+
+### Übersicht
+
+| Karte | Inhalt |
+|---|---|
+| 🖥️ **Ollama** | Verbindungsstatus, Version, Embedding-Modell, installierte Modelle |
+| 📚 **Wissensindex** | Dateien, Chunks, letzter Sync, Größe der Datenbank, Fortschritt mit Pause/Abbruch, Index zurücksetzen |
+| 📁 **Ordner** | Ordner ein-/ausschalten, hinzufügen oder entfernen (ausgeschaltete Ordner werden aus dem Index genommen) |
+| ⚠️ **Hinweise** | Dateien mit Fehlern, ohne Text (z. B. Scans), nur in der Cloud oder zu groß |
+
+### Tastenkürzel
+
+| Kürzel | Aktion |
+|---|---|
+| <kbd>⌥</kbd> <kbd>Leertaste</kbd> *(einstellbar)* | Suche aus jeder App aufrufen / MacCortex ausblenden |
+| <kbd>↓</kbd> <kbd>↑</kbd> | Vom Suchfeld in die Treffer / zwischen Treffern wechseln |
+| <kbd>↩</kbd> oder Doppelklick | Dokument öffnen |
+| <kbd>⌘</kbd> <kbd>↩</kbd> | Dokument im Finder zeigen |
+| <kbd>esc</kbd> | Suche leeren |
+| <kbd>↩</kbd> / <kbd>⇧</kbd> <kbd>↩</kbd> | Chat: senden / neue Zeile |
+| <kbd>⌘</kbd> <kbd>,</kbd> | Einstellungen |
+
+### Chat
+
+- Antworten stützen sich **ausschließlich** auf bis zu 8 passende Stellen aus deinen Dokumenten.
+- Jede Aussage trägt einen Verweis wie `[1]` – ein Klick zeigt die Datei im Finder.
+- Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
+- Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
+
+### Menüleiste & Start bei Anmeldung
+
+- 🧠 Das Menüleisten-Symbol bietet Status, Suche, Chat, Sync und Einstellungen. Fenster schließen beendet MacCortex nicht.
+- 🔁 **Beim Anmelden starten** (Einstellungen → Allgemein): MacCortex startet still – **kein Fenster, kein Ollama-Start**. Synchronisiert wird nur, wenn Ollama schon läuft; gestartet wird es erst, wenn du suchst oder chattest.
+- 🧷 Das Dock-Symbol lässt sich in den Einstellungen ausblenden.
+
+## 📄 Unterstützte Formate
+
+| Format | Endungen | Gelesen mit | Erhaltene Struktur |
+|---|---|---|---|
+| 📝 Text & Markdown | `.txt` `.md` | Foundation (UTF-8 / Windows-1252) | Markdown-Überschriften |
+| 📕 PDF | `.pdf` | PDFKit | Seiten |
+| 📘 Word | `.docx` `.doc` | AppKit / TextKit | Absätze |
+| 📄 Rich Text | `.rtf` | AppKit / TextKit | Absätze |
+| 📙 OpenDocument Text | `.odt` | AppKit / TextKit | Absätze |
+| 📊 PowerPoint | `.pptx` | Eigener ZIP- + XML-Leser | Folien & Sprechernotizen |
+| 📈 Excel | `.xlsx` | Eigener ZIP- + XML-Leser | Blätter, Zeilen, Kopfzeile |
+| 📈 OpenDocument Tabelle | `.ods` | Eigener ZIP- + XML-Leser | Blätter, Zeilen, Kopfzeile |
+| 🍏 Pages · Keynote · Numbers | `.pages` `.key` `.numbers` | Spotlight-Importer (`mdimport`) | Reiner Text |
+
+> [!IMPORTANT]
+> **Bekannte Grenzen:** Eingescannte PDFs ohne Textebene erscheinen als *„Kein Text“* – OCR ist geplant. Datumsangaben aus Excel erscheinen als Zahl. iWork-Dokumente werden ohne Folien-/Blattstruktur indexiert. Dateien über 50 MB (einstellbar) werden übersprungen.
+
+## ⚙️ So funktioniert es
+
+```mermaid
+flowchart LR
+    A["📁 Ordner"] --> B["🔎 Scanner<br/>Datum · Größe · SHA-256"]
+    B --> C["📄 Extraktion<br/>PDFKit · TextKit · XML · Spotlight"]
+    C --> D["✂️ Chunking<br/>~1.000 Zeichen · Überlappung"]
+    D --> E["🧮 Embeddings<br/>bge-m3 über Ollama"]
+    E --> F[("🗄️ SQLite-Index")]
+    F --> G["⚡ Vektorsuche<br/>Accelerate · Cosinus"]
+    G --> H["🔍 Suchtreffer"]
+    G --> I["💬 RAG-Chat<br/>Ollama-Chat-Modell"]
+```
+
+- **Scanner** – durchläuft die aktiven Ordner und überspringt versteckte Dateien, Office-Sperrdateien, ausgeschlossene Ordner (`node_modules`, `DerivedData`, `.Trash` …) sowie Cloud-Platzhalter (iCloud, Google Drive, OneDrive).
+- **Änderungserkennung** – Datum und Größe unverändert → übersprungen; geändert → Hash-Prüfung; gleicher Hash → nur Metadaten aktualisiert.
+- **Index** – eine SQLite-Datei mit Dateien, Chunks und Float32-Embeddings; jede Datei wird atomar geschrieben.
+- **Suche** – exakte Cosinus-Ähnlichkeit im Arbeitsspeicher (Accelerate), Treffer pro Dokument gruppiert und nach Mindestrelevanz gefiltert.
+- **Chat** – die besten Stellen werden zu nummerierten Quellen in einem strengen System-Prompt; die Antwort wird von Ollama gestreamt.
+
+<details>
+<summary>📁 Projektstruktur</summary>
+
+```
+MacCortex/
+├─ Package.swift                 Swift Package (macOS 14+, keine externen Abhängigkeiten)
+├─ Resources/Info.plist          Bundle-Infos & Texte der Zugriffsabfragen
+├─ scripts/
+│  ├─ build-app.sh               Bauen, signieren, installieren
+│  └─ create-signing-identity.sh Lokale Signatur-Identität
+├─ Sources/MacCortex/
+│  ├─ App/                       Einstieg, Einstellungen, Hotkey, Menüleiste, Anmeldeobjekt
+│  ├─ Services/
+│  │  ├─ Ollama/                 HTTP-Client, Modelle, Launcher
+│  │  ├─ Ingestion/              Scanner, Änderungserkennung, Chunker, Pipeline
+│  │  │  └─ Extraction/          PDF-, TextKit-, ZIP/XML-, Spotlight-Extraktoren
+│  │  ├─ Storage/                SQLite-Wrapper & Index
+│  │  ├─ Search/                 Vektorindex & Suche
+│  │  └─ Chat/                   Quellenauswahl & Prompt
+│  ├─ ViewModels/                Beobachtbare Controller
+│  └─ Views/                     SwiftUI (Übersicht, Suche, Chat, Einstellungen)
+└─ Tests/MacCortexTests/         Unit- & optionale Integrationstests
+```
+
+</details>
+
+## 🔐 Daten & Datenschutz
+
+| Was | Wo |
+|---|---|
+| 🗄️ Index (Texte & Embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
+| ⚙️ Einstellungen | macOS-Benutzereinstellungen (`com.netlusche.MacCortex`) |
+| 🤖 Modelle | verwaltet von Ollama (`~/.ollama`) |
+
+- Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`).
+- MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
+- Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
+
+## 🧹 Deinstallieren
+
+<details>
+<summary>MacCortex vollständig entfernen</summary>
+
+1. **Einstellungen → Allgemein → Beim Anmelden starten** ausschalten und MacCortex beenden.
+2. App löschen:
+   ```bash
+   rm -rf ~/Applications/MacCortex.app
+   ```
+3. Index löschen:
+   ```bash
+   rm -rf ~/Library/Application\ Support/MacCortex
+   ```
+4. Einstellungen löschen:
+   ```bash
+   defaults delete com.netlusche.MacCortex
+   ```
+5. Lokale Signatur-Identität entfernen:
+   ```bash
+   security delete-identity -c "MacCortex Local Signing"
+   ```
+6. Optional – erteilte Ordnerzugriffe zurücksetzen:
+   ```bash
+   tccutil reset All com.netlusche.MacCortex
+   ```
+7. Optional – Embedding-Modell entfernen:
+   ```bash
+   ollama rm bge-m3
+   ```
+
+</details>
+
+## 🩺 Fehlerbehebung
+
+<details>
+<summary><b>„Ollama nicht erreichbar“</b></summary>
+
+Ollama starten (`open -a Ollama`) oder in der Übersicht auf **Ollama starten** klicken. Mit aktiviertem *Autostart* (Einstellungen → Ollama) startet MacCortex Ollama, sobald du suchst, chattest oder synchronisierst. Die Adresse in den Einstellungen prüfen (Standard `http://localhost:11434`).
+</details>
+
+<details>
+<summary><b>Der Hotkey reagiert nicht</b></summary>
+
+Eine andere App nutzt eventuell dasselbe Kürzel – die **Gemini**-App etwa <kbd>⌥</kbd> <kbd>Leertaste</kbd>, macOS selbst <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>Leertaste</kbd> für das Finder-Suchfenster. Unter **Einstellungen → Allgemein** ein anderes Kürzel wählen. Außerdem prüfen, ob MacCortex läuft (Menüleisten-Symbol).
+</details>
+
+<details>
+<summary><b>macOS fragt nach Updates immer wieder nach Ordnerzugriff</b></summary>
+
+Die App ist vermutlich nur ad hoc signiert. Einmalig `scripts/create-signing-identity.sh` ausführen und mit `scripts/build-app.sh --install --open` neu installieren. Danach erkennt macOS MacCortex über Updates hinweg als dieselbe App.
+</details>
+
+<details>
+<summary><b>Dateien erscheinen als „Nur in der Cloud“</b></summary>
+
+Das sind nicht heruntergeladene Platzhalter aus iCloud Drive, Google Drive oder OneDrive. MacCortex löst bewusst keine Downloads aus. Die Dateien im Finder herunterladen (oder *Mac-Speicher optimieren* ausschalten) und erneut synchronisieren.
+</details>
+
+<details>
+<summary><b>PDFs erscheinen als „Kein Text“</b></summary>
+
+Meist sind das Scans ohne Textebene. OCR ist geplant; bis dahin lässt sich mit Vorschau oder einem OCR-Werkzeug eine Textebene ergänzen.
+</details>
+
+<details>
+<summary><b>„Index passt nicht zum Embedding-Modell“</b></summary>
+
+Der Index wurde mit einem anderen Embedding-Modell erstellt. Vektoren verschiedener Modelle sind nicht vergleichbar – in der Übersicht **Neu aufbauen** wählen (oder zum vorherigen Modell zurückwechseln).
+</details>
+
+## 🛠️ Entwicklung
+
+```bash
+swift test
+```
+
+```bash
+MACCORTEX_INTEGRATION=1 swift test --filter Integration
+```
+
+```bash
+MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionReport
+```
+
+| Befehl / Variable | Zweck |
+|---|---|
+| `swift test` | Unit-Tests (ohne Ollama) |
+| `MACCORTEX_INTEGRATION=1` | Tests gegen dein lokales Ollama |
+| `MACCORTEX_REPORT_FOLDER=…` | Extraktions-Report → `build/extraction-report.md`, dazu Ende-zu-Ende-Tests für Indexierung, Suchqualität und Chat |
+| `MACCORTEX_CHAT_MODEL=…` | Chat-Modell für den Integrationstest (Standard `gemma4-64k`) |
+| `scripts/build-app.sh [debug] [--install] [--open]` | App bauen (ohne `--install` bleibt sie in `build/`) |
+| `MACCORTEX_SIGN_IDENTITY=…` | Mit anderer Identität signieren (z. B. Developer ID) |
+
+## 🗺️ Roadmap
+
+**v0.1 – MVP** ✅
+- [x] Ollama-Anbindung mit Start bei Bedarf
+- [x] Multi-Format-Indexierung mit inkrementellem Sync
+- [x] Semantische Suche mit Finder-Anbindung
+- [x] RAG-Chat mit Quellenangaben
+- [x] Globaler Hotkey, Menüleiste, Start bei Anmeldung
+
+**Als Nächstes**
+- [ ] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
+- [ ] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
+- [ ] 👁️ OCR für eingescannte PDFs (Vision)
+- [ ] 🎯 Vorschau in der App mit Sprung zur Fundstelle
+- [ ] 🗂️ Dauerhafter Chat-Verlauf
+- [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
+- [ ] 🎨 App-Icon
+
+**Später**
+- [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
+- [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
+
+## 📦 Veröffentlichung (für Maintainer)
+
+Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY`; Hardened Runtime, Notarisierung und DMG-Erstellung folgen noch.
+
+## 📜 Lizenz
+
+MacCortex steht unter der [MIT-Lizenz](LICENSE).
+
+<div align="center">
+<sub>Gebaut mit Swift, SwiftUI und ❤️ für Local-First-Software.</sub>
+</div>
