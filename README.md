@@ -365,6 +365,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
 - [ ] 🎨 App icon
+- [ ] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
 
 **Later**
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
