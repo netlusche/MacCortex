@@ -15,6 +15,7 @@ struct VectorIndex: Sendable {
     let chunkIDs: [Int64]
     let dimensions: Int
     private let matrix: [Float]
+    private let rowByChunkID: [Int64: Int]
 
     var count: Int { chunkIDs.count }
     var isEmpty: Bool { chunkIDs.isEmpty }
@@ -32,6 +33,24 @@ struct VectorIndex: Sendable {
             }
         }
         self.matrix = matrix
+        rowByChunkID = Dictionary(embeddings.chunkIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Cosine-Ähnlichkeit einzelner Chunks zur Anfrage (z. B. für reine Stichworttreffer).
+    func similarity(of ids: [Int64], to query: [Float]) -> [Int64: Float] {
+        guard !isEmpty, query.count == dimensions else { return [:] }
+        var normalizedQuery = query
+        normalizedQuery.withUnsafeMutableBufferPointer { Self.normalize($0.baseAddress!, count: dimensions) }
+        var result: [Int64: Float] = [:]
+        matrix.withUnsafeBufferPointer { matrixBuffer in
+            for id in ids {
+                guard let row = rowByChunkID[id] else { continue }
+                var dot: Float = 0
+                vDSP_dotpr(matrixBuffer.baseAddress! + row * dimensions, 1, normalizedQuery, 1, &dot, vDSP_Length(dimensions))
+                result[id] = dot
+            }
+        }
+        return result
     }
 
     /// Die `limit` ähnlichsten Chunks, absteigend nach Score (Cosine, −1…1).

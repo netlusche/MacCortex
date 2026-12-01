@@ -35,20 +35,13 @@ struct ChatService: Sendable {
         guard !index.isEmpty else { return [] }
         let query = ChatPrompt.retrievalQuery(question: question, previousQuestions: previousQuestions)
 
-        let vector: [Float]
-        do {
-            guard let first = try await embedder.embed([query]).first else { return [] }
-            vector = first
-        } catch OllamaError.notReachable {
-            throw SearchError.ollamaUnavailable
-        } catch OllamaError.modelNotFound {
-            throw SearchError.embeddingModelMissing(embedder.modelName)
-        }
-        try Task.checkCancellation()
-
-        let candidates = index.search(vector, limit: candidateChunks)
-        let floor = max(minimumScore, (candidates.first?.score ?? 0) - relativeWindow)
-        let matches = candidates.filter { $0.score >= floor }
+        // Bedeutung: Frage (ggf. mit Vorfrage) · Stichwörter: nur die aktuelle Frage
+        let retriever = HybridRetriever(
+            store: store, embedder: embedder,
+            minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
+        )
+        let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: question, index: index)
+        let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
         return ChatPrompt.selectSources(matches: matches, details: details, maxSources: maxSources, characterBudget: characterBudget)
     }

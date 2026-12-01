@@ -2,7 +2,8 @@ import Foundation
 
 /// Persistenter Wissensindex (SQLite). Alle Zugriffe laufen über diesen Actor.
 actor IndexStore {
-    static let schemaVersion = 1
+    /// 1 = Dateien/Chunks/Embeddings · 2 = zusätzlich Volltextindex `chunks_fts` (FTS5)
+    static let schemaVersion = 2
 
     private let database: SQLiteDatabase
     let url: URL
@@ -55,9 +56,62 @@ actor IndexStore {
             );
 
             CREATE INDEX IF NOT EXISTS idx_chunks_file ON chunks(file_id);
+
+            -- Volltextindex für die Stichwortsuche (Umlaute/Akzente werden ignoriert).
+            -- `title` = Dateiname; wird bei der Bewertung stärker gewichtet.
+            CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
+                text, title, tokenize = 'unicode61 remove_diacritics 2'
+            );
+
+            -- Hält den Volltextindex automatisch synchron (auch bei kaskadierendem Löschen).
+            CREATE TRIGGER IF NOT EXISTS chunks_fts_insert AFTER INSERT ON chunks BEGIN
+                INSERT INTO chunks_fts(rowid, text, title)
+                VALUES (new.id, new.text,
+                        (SELECT replace(path, rtrim(path, replace(path, '/', '')), '') FROM files WHERE id = new.file_id));
+            END;
+
+            CREATE TRIGGER IF NOT EXISTS chunks_fts_delete AFTER DELETE ON chunks BEGIN
+                DELETE FROM chunks_fts WHERE rowid = old.id;
+            END;
             """)
         try database.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)")
             .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(String(schemaVersion))])
+    }
+
+    /// Füllt den Volltextindex einmalig aus den vorhandenen Chunks (Upgrade von Schema 1) – ohne neue Embeddings.
+    /// Läuft im Hintergrund; bis dahin liefert die Stichwortsuche ggf. unvollständige Treffer.
+    /// - Returns: `true`, wenn der Index (neu) aufgebaut wurde.
+    @discardableResult
+    func prepareKeywordIndex() throws -> Bool {
+        guard try meta(.keywordIndexReady) == nil else { return false }
+        try database.transaction {
+            try database.execute("""
+                DELETE FROM chunks_fts;
+                INSERT INTO chunks_fts(rowid, text, title)
+                SELECT c.id, c.text, replace(f.path, rtrim(f.path, replace(f.path, '/', '')), '')
+                FROM chunks c JOIN files f ON f.id = c.file_id;
+                """)
+            try setMeta(.keywordIndexReady, "1")
+            try setMeta(.schemaVersion, String(Self.schemaVersion))
+        }
+        return true
+    }
+
+    /// Chunk-IDs zur Volltextanfrage, beste zuerst (BM25; Treffer im Dateinamen zählen doppelt).
+    /// Eine ungültige Anfrage ergibt keine Treffer statt eines Fehlers.
+    func keywordSearch(_ matchExpression: String, limit: Int) throws -> [Int64] {
+        let statement = try database.prepare("""
+            SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?
+            ORDER BY bm25(chunks_fts, 1.0, 2.0) LIMIT ?
+            """)
+        try statement.bind([.text(matchExpression), .int(Int64(limit))])
+        var ids: [Int64] = []
+        do {
+            while try statement.step() { ids.append(statement.int64(0)) }
+        } catch {
+            return ids
+        }
+        return ids
     }
 
     // MARK: Meta
@@ -251,8 +305,9 @@ actor IndexStore {
     /// Löscht alle Dateien, Chunks und Modell-Informationen.
     func reset() throws {
         try database.transaction {
-            try database.execute("DELETE FROM chunks; DELETE FROM files;")
-            try database.prepare("DELETE FROM meta WHERE key <> ?").run([.text(IndexMetaKey.schemaVersion.rawValue)])
+            try database.execute("DELETE FROM chunks; DELETE FROM files; DELETE FROM chunks_fts;")
+            try database.prepare("DELETE FROM meta WHERE key NOT IN (?, ?)")
+                .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(IndexMetaKey.keywordIndexReady.rawValue)])
         }
         try database.execute("VACUUM")
     }

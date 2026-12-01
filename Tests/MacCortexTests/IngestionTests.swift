@@ -178,7 +178,7 @@ struct IndexStoreTests {
         #expect(try await store.meta(.embeddingModel) == "bge-m3")
         try await store.reset()
         #expect(try await store.meta(.embeddingModel) == nil)
-        #expect(try await store.meta(.schemaVersion) == "1")
+        #expect(try await store.meta(.schemaVersion) == String(IndexStore.schemaVersion))
         #expect(try await store.stats().totalFiles == 0)
     }
 }

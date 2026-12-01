@@ -53,7 +53,8 @@ struct SearchResultTests {
             1: detail(1, "/a.pdf"), 2: detail(2, "/b.md"), 3: detail(3, "/a.pdf"),
             4: detail(4, "/a.pdf"), 5: detail(5, "/a.pdf"), 6: detail(6, "/c.txt")
         ]
-        let results = SearchService.group(matches: matches, details: details, maxDocuments: 2, extraPassages: 2)
+        let ranked = matches.map { RetrievedChunk(id: $0.chunkID, similarity: $0.score, isKeywordMatch: false, fusedScore: Double($0.score)) }
+        let results = SearchService.group(ranked: ranked, details: details, maxDocuments: 2, extraPassages: 2)
 
         #expect(results.map(\.path) == ["/a.pdf", "/b.md"])
         #expect(results[0].best.id == 1)

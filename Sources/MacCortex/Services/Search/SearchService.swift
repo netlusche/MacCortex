@@ -6,6 +6,8 @@ struct SearchPassage: Sendable, Identifiable, Equatable {
     let location: String?
     let text: String
     let score: Float
+    /// Die Stelle enthält die Suchbegriffe wörtlich.
+    var isKeywordMatch = false
 }
 
 /// Ein Dokument mit seiner besten Fundstelle und weiteren Stellen.
@@ -35,13 +37,13 @@ enum SearchError: LocalizedError, Equatable {
     }
 }
 
-/// Semantische Suche: Anfrage einbetten → Vektorindex → Details laden → pro Dokument gruppieren.
+/// Hybride Suche: `HybridRetriever` (Bedeutung + Stichwörter) → Details laden → pro Dokument gruppieren.
 struct SearchService: Sendable {
     let store: IndexStore
     let embedder: TextEmbedder
 
-    /// Treffer darunter gelten als zufällig ähnlich und werden ausgeblendet (per Qualitätstest mit bge-m3 bestimmt:
-    /// echte Treffer ≈ 0,41–0,67, themenfremde Anfragen ≈ 0,32–0,42).
+    /// Semantische Treffer darunter gelten als zufällig ähnlich (per Qualitätstest mit bge-m3 bestimmt:
+    /// echte Treffer ≈ 0,41–0,67, themenfremde Anfragen ≈ 0,32–0,42). Wörtliche Treffer sind ausgenommen.
     var minimumScore: Float = 0.40
     /// Treffer, die mehr als diesen Abstand unter dem besten liegen, werden ebenfalls ausgeblendet.
     var relativeWindow: Float = 0.20
@@ -53,45 +55,41 @@ struct SearchService: Sendable {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !index.isEmpty else { return [] }
 
-        let vector: [Float]
-        do {
-            guard let first = try await embedder.embed([trimmed]).first else { return [] }
-            vector = first
-        } catch OllamaError.notReachable {
-            throw SearchError.ollamaUnavailable
-        } catch OllamaError.modelNotFound {
-            throw SearchError.embeddingModelMissing(embedder.modelName)
-        }
-        try Task.checkCancellation()
-
-        let candidates = index.search(vector, limit: candidateChunks)
-        let floor = max(minimumScore, (candidates.first?.score ?? 0) - relativeWindow)
-        let matches = candidates.filter { $0.score >= floor }
-        let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
+        let retriever = HybridRetriever(
+            store: store, embedder: embedder,
+            minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
+        )
+        let ranked = try await retriever.retrieve(semanticQuery: trimmed, index: index)
+        let details = try await store.chunkDetails(ids: ranked.map(\.id))
         return Self.group(
-            matches: matches, details: details,
-            maxDocuments: maxDocuments, extraPassages: extraPassagesPerDocument
+            ranked: ranked, details: details,
+            maxDocuments: maxDocuments, extraPassages: extraPassagesPerDocument,
+            keywords: KeywordQuery(trimmed)
         )
     }
 
-    /// Gruppiert nach Datei; Reihenfolge = bester Score je Datei.
+    /// Gruppiert nach Datei; Reihenfolge = beste Stelle je Datei (laut Rang-Fusion).
     static func group(
-        matches: [VectorIndex.Match],
+        ranked: [RetrievedChunk],
         details: [Int64: ChunkDetail],
         maxDocuments: Int,
-        extraPassages: Int
+        extraPassages: Int,
+        keywords: KeywordQuery? = nil
     ) -> [DocumentResult] {
         var order: [String] = []
         var passages: [String: [SearchPassage]] = [:]
-        for match in matches {
-            guard let detail = details[match.chunkID] else { continue }
+        for chunk in ranked {
+            guard let detail = details[chunk.id] else { continue }
             if passages[detail.path] == nil {
                 guard order.count < maxDocuments else { continue }
                 order.append(detail.path)
             }
-            passages[detail.path, default: []].append(
-                SearchPassage(id: match.chunkID, location: detail.location, text: detail.text, score: match.score)
-            )
+            passages[detail.path, default: []].append(SearchPassage(
+                id: chunk.id, location: detail.location, text: detail.text,
+                score: chunk.similarity,
+                // Auch semantisch gefundene Stellen bekommen die Plakette, wenn sie die Begriffe enthalten.
+                isKeywordMatch: chunk.isKeywordMatch || (keywords?.isStrongMatch(detail.text) ?? false)
+            ))
         }
         return order.compactMap { path in
             guard let list = passages[path], let best = list.first else { return nil }

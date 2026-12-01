@@ -34,7 +34,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
 | ⚡ **Inkrementeller Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
-| 🔍 **Semantische Suche** | Dokumente nach Bedeutung finden, auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug und **Im Finder anzeigen**. |
+| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
 | 🤖 **Freie Modellwahl** | Jedes lokal installierte Ollama-Chat-Modell, per Dropdown. MacCortex startet Ollama bei Bedarf selbst. |
@@ -191,7 +191,7 @@ flowchart TB
     C --> D["✂️ Chunking<br/>~1.000 Zeichen · Überlappung"]
     D --> E["🧮 Embeddings<br/>bge-m3 über Ollama"]
     E --> F[("🗄️ SQLite-Index")]
-    F --> G["⚡ Vektorsuche<br/>Accelerate · Cosinus"]
+    F --> G["⚡ Hybride Suche<br/>Vektoren + FTS5-Stichwörter"]
     G --> H["🔍 Suchtreffer"]
     G --> I["💬 RAG-Chat<br/>Ollama-Chat-Modell"]
 ```
@@ -199,7 +199,7 @@ flowchart TB
 - **Scanner** – durchläuft die aktiven Ordner und überspringt versteckte Dateien, Office-Sperrdateien, ausgeschlossene Ordner (`node_modules`, `DerivedData`, `.Trash` …) sowie Cloud-Platzhalter (iCloud, Google Drive, OneDrive).
 - **Änderungserkennung** – Datum und Größe unverändert → übersprungen; geändert → Hash-Prüfung; gleicher Hash → nur Metadaten aktualisiert.
 - **Index** – eine SQLite-Datei mit Dateien, Chunks und Float32-Embeddings; jede Datei wird atomar geschrieben.
-- **Suche** – exakte Cosinus-Ähnlichkeit im Arbeitsspeicher (Accelerate), Treffer pro Dokument gruppiert und nach Mindestrelevanz gefiltert.
+- **Suche** – exakte Cosinus-Ähnlichkeit im Arbeitsspeicher (Accelerate) **plus** SQLite-FTS5-Stichwortsuche, zusammengeführt per Reciprocal Rank Fusion. Rein semantische Treffer brauchen eine Mindestrelevanz; Treffer, die die Suchbegriffe wörtlich enthalten, bleiben immer erhalten. Tipp: Exakte Wortfolgen in Anführungszeichen setzen.
 - **Chat** – die besten Stellen werden zu nummerierten Quellen in einem strengen System-Prompt; die Antwort wird von Ollama gestreamt.
 
 <details>
@@ -344,7 +344,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] Globaler Hotkey, Menüleiste, Start bei Anmeldung
 
 **Als Nächstes**
-- [ ] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
+- [x] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
 - [ ] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [ ] 👁️ OCR für eingescannte PDFs (Vision)
 - [ ] 🎯 Vorschau in der App mit Sprung zur Fundstelle

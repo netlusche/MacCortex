@@ -21,6 +21,9 @@ struct SearchResultRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 8)
+                    if result.best.isKeywordMatch {
+                        KeywordBadge()
+                    }
                     RelevanceBadge(score: result.score)
                 }
 
@@ -107,6 +110,19 @@ private struct PassageView: View {
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+}
+
+/// Kennzeichnet Treffer, die die Suchbegriffe wörtlich enthalten.
+struct KeywordBadge: View {
+    var body: some View {
+        Text("wörtlich")
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .foregroundStyle(.secondary)
+            .overlay(Capsule().strokeBorder(.tertiary))
+            .help("Enthält die Suchbegriffe wörtlich – deshalb weit oben, auch bei niedrigerer Bedeutungs-Ähnlichkeit.")
     }
 }
 

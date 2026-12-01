@@ -82,7 +82,12 @@ struct OllamaIntegrationTests {
             ("Unterschied zwischen OKR und KPI", "my_notes"),
             ("Wie viele IT-Migrationen laufen nach Plan?", "transformationsstudie"),
             ("Schulung der Key User und Hypercare", "Project Methodology"),
-            ("Lessons Learned Office 365 Einführung", "O365")
+            ("Lessons Learned Office 365 Einführung", "O365"),
+            // Exakte Begriffe – hier hilft die Stichwortsuche
+            ("ISO 9004", "ISO_principles"),
+            ("1850", "Germany_Population"),
+            ("Hypercare", "Project Methodology"),
+            ("O365 Lessons Learned", "O365")
         ]
         for (query, expected) in cases {
             let results = try await unfiltered.search(query, in: index)

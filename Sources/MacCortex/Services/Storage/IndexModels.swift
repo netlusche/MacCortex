@@ -69,4 +69,5 @@ enum IndexMetaKey: String {
     case embeddingModel = "embedding_model"
     case embeddingDimensions = "embedding_dimensions"
     case lastSync = "last_sync"
+    case keywordIndexReady = "keyword_index_ready"
 }

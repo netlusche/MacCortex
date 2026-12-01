@@ -73,12 +73,23 @@ final class IndexingController {
         guard !started else { return }
         started = true
         await refresh()
+        await prepareKeywordIndex()
         guard Self.shouldSyncOnStart(
             hasEnabledFolders: settings.hasEnabledFolders,
             allowOllamaLaunch: allowOllamaLaunch,
             ollamaConnected: ollama.state.isConnected
         ) else { return }
         sync(allowOllamaLaunch: allowOllamaLaunch)
+    }
+
+    /// Einmalig nach dem Update: Volltextindex aus den vorhandenen Chunks aufbauen (ohne neue Embeddings).
+    private func prepareKeywordIndex() async {
+        guard let store else { return }
+        do {
+            try await store.prepareKeywordIndex()
+        } catch {
+            notice = .failed("Stichwortsuche konnte nicht vorbereitet werden: \(error.localizedDescription)")
+        }
     }
 
     static func shouldSyncOnStart(hasEnabledFolders: Bool, allowOllamaLaunch: Bool, ollamaConnected: Bool) -> Bool {
