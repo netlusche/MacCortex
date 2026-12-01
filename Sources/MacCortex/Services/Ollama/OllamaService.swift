@@ -32,6 +32,14 @@ struct OllamaService: Sendable {
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }
 
+    /// Im Modell hinterlegte Kontextlänge (`num_ctx`), `nil` wenn das Modell keine festlegt.
+    func contextLength(of model: String) async throws -> Int? {
+        struct Body: Encodable { let model: String }
+        let request = try makeRequest(path: "api/show", method: "POST", body: Body(model: model), timeout: 10)
+        let data = try await send(request, model: model)
+        return try decode(OllamaShowResponse.self, from: data).contextLength
+    }
+
     // MARK: Embeddings
 
     /// Erzeugt Embeddings für mehrere Texte in einem Aufruf.

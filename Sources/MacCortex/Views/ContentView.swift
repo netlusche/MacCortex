@@ -39,11 +39,7 @@ struct ContentView: View {
             case .search:
                 SearchView(onShowDashboard: { selection = .dashboard })
             case .chat:
-                ContentUnavailableView(
-                    "Chat mit deinen Dokumenten",
-                    systemImage: "bubble.left.and.text.bubble.right",
-                    description: Text("Folgt in Etappe 4.")
-                )
+                ChatView(onShowDashboard: { selection = .dashboard })
             }
         }
         .toolbar {

@@ -7,6 +7,7 @@ struct MacCortexApp: App {
     @State private var ollama: OllamaController
     @State private var indexing: IndexingController
     @State private var search: SearchController
+    @State private var chat: ChatController
 
     init() {
         // Sorgt auch bei `swift run` (ohne App-Bundle) für ein normales Fenster mit Dock-Icon.
@@ -22,6 +23,7 @@ struct MacCortexApp: App {
         _ollama = State(initialValue: ollama)
         _indexing = State(initialValue: indexing)
         _search = State(initialValue: search)
+        _chat = State(initialValue: ChatController(settings: settings, ollama: ollama, indexing: indexing, search: search))
     }
 
     var body: some Scene {
@@ -31,6 +33,7 @@ struct MacCortexApp: App {
                 .environment(ollama)
                 .environment(indexing)
                 .environment(search)
+                .environment(chat)
                 .task {
                     search.reloadIndex()
                     await ollama.start()

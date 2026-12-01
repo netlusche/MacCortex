@@ -61,6 +61,21 @@ struct OllamaVersionResponse: Decodable, Sendable {
     let version: String
 }
 
+/// Ausschnitt aus `/api/show`.
+struct OllamaShowResponse: Decodable, Sendable {
+    let parameters: String?
+
+    /// `num_ctx` aus den Modell-Parametern (Modelfile), falls gesetzt.
+    var contextLength: Int? {
+        guard let parameters else { return nil }
+        for line in parameters.split(separator: "\n") {
+            let parts = line.split(whereSeparator: \.isWhitespace)
+            if parts.count >= 2, parts[0] == "num_ctx", let value = Int(parts[1]) { return value }
+        }
+        return nil
+    }
+}
+
 // MARK: - Embeddings
 
 /// Request für `/api/embed` (Batch-fähig).

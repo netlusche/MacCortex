@@ -1,0 +1,71 @@
+import Foundation
+import Testing
+@testable import MacCortex
+
+@Suite("Chat-Prompt")
+struct ChatPromptTests {
+    private func detail(_ id: Int64, _ path: String, text: String) -> ChunkDetail {
+        ChunkDetail(id: id, path: path, ordinal: 0, location: "Seite \(id)", text: text)
+    }
+
+    @Test func extendsShortFollowUpWithPreviousQuestion() {
+        #expect(ChatPrompt.retrievalQuery(question: "Und 1900?", previousQuestions: ["Wie hoch war die Bevölkerung 1800?"])
+                == "Wie hoch war die Bevölkerung 1800? Und 1900?")
+        let long = "Welche Grundsätze des Qualitätsmanagements gibt es genau?"
+        #expect(ChatPrompt.retrievalQuery(question: long, previousQuestions: ["Vorher"]) == long)
+        #expect(ChatPrompt.retrievalQuery(question: "Und 1900?", previousQuestions: []) == "Und 1900?")
+    }
+
+    @Test func selectsSourcesWithinBudgetWithoutDuplicates() {
+        let matches: [VectorIndex.Match] = [
+            .init(chunkID: 1, score: 0.9), .init(chunkID: 2, score: 0.8),
+            .init(chunkID: 3, score: 0.7), .init(chunkID: 4, score: 0.6)
+        ]
+        let details: [Int64: ChunkDetail] = [
+            1: detail(1, "/a.txt", text: String(repeating: "a", count: 600)),
+            2: detail(2, "/kopie.txt", text: String(repeating: "a", count: 600)), // gleicher Text → übersprungen
+            3: detail(3, "/b.pdf", text: String(repeating: "b", count: 600)),     // sprengt das Budget
+            4: detail(4, "/c.md", text: "kurz")
+        ]
+        let sources = ChatPrompt.selectSources(matches: matches, details: details, maxSources: 8, characterBudget: 1_000)
+        #expect(sources.map(\.path) == ["/a.txt", "/c.md"])
+        #expect(sources.map(\.number) == [1, 2])
+    }
+
+    @Test func buildsMessagesWithSystemPromptHistoryAndSources() {
+        let source = ChatSource(number: 1, path: "/x/Bericht.pdf", location: "Seite 2", text: "Umsatz 2024: 5 Mio.", score: 0.7)
+        let history = [ChatMessage(role: .user, content: "Hallo"), ChatMessage(role: .assistant, content: "Hi")]
+        let messages = ChatPrompt.messages(history: history, question: "Wie hoch war der Umsatz?", sources: [source])
+
+        #expect(messages.first?.role == .system)
+        #expect(messages.count == 4)
+        let last = messages[3].content
+        #expect(last.contains("[1] Datei: Bericht.pdf · Seite 2\nUmsatz 2024: 5 Mio."))
+        #expect(last.hasSuffix("Frage: Wie hoch war der Umsatz?"))
+    }
+
+    @Test func findsCitedNumbers() {
+        #expect(ChatPrompt.citedNumbers(in: "A [1], B [2][3] und C [1, 4]. Link [x](y)") == [1, 2, 3, 4])
+        #expect(ChatPrompt.citedNumbers(in: "Ohne Verweise") == [])
+    }
+
+    @Test func linkifiesOnlyKnownSources() {
+        let text = "Laut Bericht [1] und [1, 2] – aber nicht [9]."
+        let linked = ChatPrompt.linkifiedMarkdown(text, validNumbers: [1, 2])
+        #expect(linked == "Laut Bericht [[1]](maccortex-source://1) und [[1]](maccortex-source://1)[[2]](maccortex-source://2) – aber nicht [9].")
+        // Unvollständiger Verweis während des Streamings bleibt unverändert.
+        #expect(ChatPrompt.linkifiedMarkdown("Text [1", validNumbers: [1]) == "Text [1")
+    }
+
+    @Test func preparesBlockMarkdownForInlineDisplay() {
+        let text = "## Überblick\n* **Punkt A** [1]\n  - Unterpunkt\nNormaler Text mit 5 * 3"
+        #expect(ChatPrompt.displayMarkdown(text) == "**Überblick**\n• **Punkt A** [1]\n  • Unterpunkt\nNormaler Text mit 5 * 3")
+    }
+
+    @Test func readsContextLengthFromModelParameters() throws {
+        let json = #"{"parameters":"num_ctx                        65536\ntemperature                    1"}"#
+        #expect(try JSONDecoder().decode(OllamaShowResponse.self, from: Data(json.utf8)).contextLength == 65536)
+        let without = #"{"parameters":"temperature 1"}"#
+        #expect(try JSONDecoder().decode(OllamaShowResponse.self, from: Data(without.utf8)).contextLength == nil)
+    }
+}

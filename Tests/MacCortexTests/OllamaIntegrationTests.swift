@@ -102,6 +102,42 @@ struct OllamaIntegrationTests {
         #expect(try await standard.search("Rezept für glutenfreie Pfannkuchen", in: index).isEmpty)
     }
 
+    /// RAG-Chat Ende-zu-Ende: Antwort mit Fakt und Quellenverweis; ohne Quellen keine Modell-Anfrage.
+    @Test(.enabled(if: ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"] != nil))
+    func answersFromDocumentsWithCitations() async throws {
+        let folder = URL(fileURLWithPath: (ProcessInfo.processInfo.environment["MACCORTEX_REPORT_FOLDER"]! as NSString).expandingTildeInPath)
+        let model = ProcessInfo.processInfo.environment["MACCORTEX_CHAT_MODEL"] ?? "gemma4-64k"
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try IndexStore(url: dir.url.appending(path: "index.sqlite"))
+        let embedder = OllamaEmbedder(service: service, modelName: "bge-m3", keepAlive: "1m")
+        _ = try await IndexingPipeline(store: store, gate: PauseGate()).run(
+            configuration: ScanConfiguration(roots: [folder], excludedFolderNames: ScanConfiguration.defaultExcludedFolderNames,
+                                             maxFileSize: ScanConfiguration.defaultMaxFileSize),
+            embedder: embedder
+        ) { _ in }
+        let index = VectorIndex(try await store.loadEmbeddings())
+        let chat = ChatService(store: store, embedder: embedder, ollama: service)
+
+        let question = "Wie hoch war die Bevölkerung in Deutschland im Jahr 1800?"
+        let sources = try await chat.retrieveSources(question: question, previousQuestions: [], index: index)
+        #expect(!sources.isEmpty)
+        print("Quellen: \(sources.map(\.label))")
+
+        let started = Date()
+        var answer = ""
+        for try await chunk in chat.answer(model: model, question: question, sources: sources, history: [],
+                                           think: false, numCtx: nil, keepAlive: "2m") {
+            answer += chunk.content
+        }
+        print("Antwort (\(String(format: "%.1f", Date().timeIntervalSince(started))) s): \(answer)")
+        #expect(answer.contains("23"))
+        #expect(!ChatPrompt.citedNumbers(in: answer).isEmpty)
+
+        let offTopic = try await chat.retrieveSources(question: "Rezept für glutenfreie Pfannkuchen", previousQuestions: [], index: index)
+        #expect(offTopic.isEmpty)
+    }
+
     @Test func streamsChatAnswer() async throws {
         let model = ProcessInfo.processInfo.environment["MACCORTEX_CHAT_MODEL"] ?? "gemma4:26b"
         var text = ""

@@ -44,6 +44,8 @@ final class SearchController {
 
     var modelMismatch: Bool { indexing.modelMismatch != nil }
     var hasIndex: Bool { indexedChunks > 0 }
+    /// Aktueller Vektorindex – wird auch vom Chat genutzt.
+    var currentIndex: VectorIndex { index }
 
     // MARK: Vektorindex
 
