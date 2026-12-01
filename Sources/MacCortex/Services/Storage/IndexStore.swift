@@ -232,6 +232,22 @@ actor IndexStore {
         return result
     }
 
+    /// SHA-256 der Datei je Pfad – erkennt identische Kopien an verschiedenen Orten.
+    func fileHashes(paths: [String]) throws -> [String: String] {
+        guard !paths.isEmpty else { return [:] }
+        var result: [String: String] = [:]
+        for start in stride(from: 0, to: paths.count, by: 500) {
+            let block = Array(paths[start..<min(start + 500, paths.count)])
+            let placeholders = Array(repeating: "?", count: block.count).joined(separator: ",")
+            let statement = try database.prepare("SELECT path, hash FROM files WHERE path IN (\(placeholders))")
+            try statement.bind(block.map { .text($0) })
+            while try statement.step() {
+                if let path = statement.text(0), let hash = statement.text(1) { result[path] = hash }
+            }
+        }
+        return result
+    }
+
     func files(withStatus status: FileStatus) throws -> [FileRecord] {
         try allFiles().values.filter { $0.status == status }.sorted { $0.path < $1.path }
     }
@@ -290,6 +306,21 @@ actor IndexStore {
                 try statement.run([.text(path)])
             }
         }
+    }
+
+    /// Der Anfang eines Dokuments aus dem Index (ohne Embeddings) – z. B. für eine Kurzbeschreibung.
+    func leadingText(path: String, maxCharacters: Int) throws -> String {
+        let statement = try database.prepare("""
+            SELECT c.text FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE f.path = ? ORDER BY c.ordinal
+            """)
+        try statement.bind([.text(path)])
+        var text = ""
+        while text.count < maxCharacters, try statement.step() {
+            let chunk = statement.text(0) ?? ""
+            text += (text.isEmpty ? "" : "\n\n") + chunk
+        }
+        return String(text.prefix(maxCharacters))
     }
 
     func chunks(forPath path: String) throws -> [StoredChunk] {

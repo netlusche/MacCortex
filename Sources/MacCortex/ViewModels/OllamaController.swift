@@ -54,12 +54,25 @@ final class OllamaController {
     @ObservationIgnored private var startTask: Task<Bool, Never>?
     @ObservationIgnored private let pollInterval: Duration = .seconds(5)
     @ObservationIgnored private let startupTimeout: Duration = .seconds(20)
+    @ObservationIgnored private var contextLengths: [String: Int?] = [:]
 
     init(settings: AppSettings) {
         self.settings = settings
     }
 
     var service: OllamaService { OllamaService(baseURL: settings.ollamaBaseURL) }
+
+    /// Modelle ohne eigene Kontextlänge bekommen 16k; Modelle mit fester Länge (z. B. „-64k“) nichts,
+    /// damit Ollama ein bereits geladenes Modell nicht neu laden muss. Gemeinsam für Chat und Mappen.
+    func contextLengthOverride(for model: String) async -> Int? {
+        if contextLengths[model] == nil {
+            contextLengths[model] = .some(try? await service.contextLength(of: model))
+        }
+        return (contextLengths[model] ?? nil) == nil ? 16_384 : nil
+    }
+
+    /// Bei Modellen, die „denken“ können, abschalten – das kostet nur Zeit.
+    var thinkOption: Bool? { selectedChatModel?.supportsThinking == true ? false : nil }
 
     // MARK: Lebenszyklus
 

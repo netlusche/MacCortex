@@ -6,11 +6,13 @@ struct DocumentPreview: View {
     let target: PreviewTarget?
     /// Hinweis, wenn nichts ausgewählt ist.
     var placeholder = "Wähle einen Treffer, um ihn hier anzusehen."
+    /// Zusätzlicher Knopf im Kopf (z. B. „Ordner ausschließen“ in Mappen).
+    var headerAccessory: AnyView?
 
     var body: some View {
         if let target {
             VStack(spacing: 0) {
-                PreviewHeader(target: target)
+                PreviewHeader(target: target, accessory: headerAccessory)
                 Divider()
                 content(for: target)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -41,6 +43,7 @@ struct DocumentPreview: View {
 
 private struct PreviewHeader: View {
     let target: PreviewTarget
+    var accessory: AnyView?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -66,6 +69,8 @@ private struct PreviewHeader: View {
             Spacer(minLength: 4)
 
             HStack(spacing: 2) {
+                if let accessory { accessory }
+
                 Button {
                     NSWorkspace.shared.open(target.url)
                 } label: {

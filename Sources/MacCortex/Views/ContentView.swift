@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard, search, chat
+    case dashboard, search, chat, collections
 
     var id: String { rawValue }
 
@@ -10,6 +10,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .dashboard: "Übersicht"
         case .search: "Suche"
         case .chat: "Chat"
+        case .collections: "Mappen"
         }
     }
 
@@ -18,6 +19,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .dashboard: "square.grid.2x2"
         case .search: "magnifyingglass"
         case .chat: "bubble.left.and.text.bubble.right"
+        case .collections: "briefcase"
         }
     }
 }
@@ -25,6 +27,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 struct ContentView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(ChatController.self) private var chat
+    @Environment(CollectionsController.self) private var collections
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
@@ -34,8 +37,16 @@ struct ContentView: View {
 
         NavigationSplitView {
             List(SidebarItem.allCases, selection: $coordinator.selection) { item in
-                Label(item.title, systemImage: item.systemImage)
-                    .tag(item)
+                // Eigener Knopf je Zeile: So lässt sich ein erneuter Klick auf den schon gewählten Bereich erkennen.
+                Button {
+                    sidebarItemClicked(item)
+                } label: {
+                    Label(item.title, systemImage: item.systemImage)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .tag(item)
             }
             .navigationSplitViewColumnWidth(min: 170, ideal: 190, max: 240)
         } detail: {
@@ -46,6 +57,8 @@ struct ContentView: View {
                 SearchView(onShowDashboard: { coordinator.selection = .dashboard })
             case .chat:
                 ChatView(onShowDashboard: { coordinator.selection = .dashboard })
+            case .collections:
+                CollectionsView()
             }
         }
         .toolbar {
@@ -66,5 +79,14 @@ struct ContentView: View {
             )
             coordinator.startServices()
         }
+    }
+
+    /// Erneuter Klick auf „Mappen“ führt zur Mappen-Liste. Beim Wechsel aus einem anderen Bereich
+    /// bleibt die zuletzt geöffnete Mappe offen.
+    private func sidebarItemClicked(_ item: SidebarItem) {
+        if item == .collections, coordinator.selection == .collections {
+            collections.path = []
+        }
+        coordinator.selection = item
     }
 }

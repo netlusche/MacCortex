@@ -1,0 +1,132 @@
+import Foundation
+
+/// Art einer Mappe. Die Notfallmappe folgt später als Vorlage auf demselben Kern.
+enum CollectionKind: String, Sendable {
+    case topic
+}
+
+/// Eine Mappe: gesammelte Dokumente zu einem Thema.
+struct DocumentCollection: Sendable, Identifiable, Equatable, Hashable {
+    let id: Int64
+    var name: String
+    var kind: CollectionKind
+    /// Wonach gesucht wird, z. B. „Agiles Projektmanagement, Scrum, Kanban“.
+    var topic: String
+    var createdAt: Date
+    var updatedAt: Date
+    var lastRefresh: Date?
+    /// Themen-Zusammenfassung für die Übersicht (automatisch erstellt, bearbeitbar).
+    var summary: TopicSummary? = nil
+    /// Zusammenfassung in die Übersichtsdatei aufnehmen.
+    var includeSummary = true
+}
+
+/// Zusammenfassung mit Quellenverweisen [n]. Die Nummern beziehen sich auf `sources` (Pfade, 1-basiert) –
+/// so lassen sie sich neu vergeben, wenn sich die Dokumente der Mappe ändern.
+struct TopicSummary: Sendable, Equatable, Hashable {
+    var text: String
+    var sources: [String]
+    var isEdited: Bool
+    var createdAt: Date
+}
+
+/// Entscheidung des Nutzers zu einem Dokument.
+enum CollectionItemStatus: String, Sendable, CaseIterable {
+    /// Gefunden, noch nicht geprüft.
+    case suggested
+    /// In der Mappe.
+    case accepted
+    /// Bewusst ausgeschlossen – taucht auch nach einer Aktualisierung nicht wieder als Vorschlag auf.
+    case rejected
+}
+
+/// Ein Dokument in einer Mappe (oder ein Vorschlag dafür).
+struct CollectionItem: Sendable, Identifiable, Equatable {
+    var path: String
+    var status: CollectionItemStatus
+    /// Beste Bedeutungs-Ähnlichkeit zum Thema.
+    var score: Float
+    /// Fundstelle der besten Stelle, z. B. „Seite 4“.
+    var location: String?
+    /// Text der besten Stelle.
+    var passage: String
+    /// Enthält Begriffe des Themas wörtlich.
+    var isKeywordMatch: Bool
+    /// Bei der letzten Aktualisierung neu hinzugekommen.
+    var isNew: Bool
+    var addedAt: Date
+    /// Identische Kopien derselben Datei an anderen Orten (gleicher Inhalt).
+    var copies: [String] = []
+    /// Kurzbeschreibung für die Übersicht (1–2 Sätze).
+    var description: String? = nil
+    /// Vom Nutzer geschrieben oder geändert – wird nie automatisch überschrieben.
+    var descriptionEdited = false
+
+    var id: String { path }
+    var url: URL { URL(fileURLWithPath: path) }
+    var fileName: String { url.lastPathComponent }
+    var folderPath: String { (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath }
+}
+
+/// Mappe mit Zählern – für die Übersichtsliste.
+struct CollectionSummary: Sendable, Identifiable, Equatable {
+    var collection: DocumentCollection
+    var acceptedCount: Int
+    var suggestedCount: Int
+    var newCount: Int
+
+    var id: Int64 { collection.id }
+}
+
+/// Ergebnis einer Suche nach passenden Dokumenten (eines je Datei).
+struct CollectionCandidate: Sendable, Equatable {
+    let path: String
+    let score: Float
+    let location: String?
+    let passage: String
+    let isKeywordMatch: Bool
+    /// Identische Kopien (gleicher Datei-Hash) – erscheinen nicht als eigene Vorschläge.
+    var copies: [String] = []
+
+    var allPaths: [String] { [path] + copies }
+}
+
+/// Was eine Aktualisierung verändert hat.
+struct CollectionRefreshResult: Sendable, Equatable {
+    var added: Int
+    var removedSuggestions: Int
+}
+
+/// Ordner-Regeln einer Mappe: Vorschläge aus ausgeschlossenen Ordnern (inkl. Unterordnern) werden ausgeblendet.
+enum CollectionFolders {
+    /// Ohne abschließenden Schrägstrich.
+    static func normalized(_ folder: String) -> String {
+        var folder = folder
+        while folder.count > 1, folder.hasSuffix("/") { folder.removeLast() }
+        return folder
+    }
+
+    static func isHidden(_ path: String, by folders: [String]) -> Bool {
+        folders.contains { path.hasPrefix(normalized($0) + "/") }
+    }
+
+    /// Bis zu `levels` übergeordnete Ordner einer Datei, der nächste zuerst – nie oberhalb des Benutzerordners.
+    static func ancestors(of path: String, levels: Int = 3, home: String = NSHomeDirectory()) -> [String] {
+        var result: [String] = []
+        var folder = (path as NSString).deletingLastPathComponent
+        let homeFolder = normalized(home)
+        while result.count < levels, folder.count > homeFolder.count, folder.hasPrefix(homeFolder + "/") {
+            result.append(folder)
+            folder = (folder as NSString).deletingLastPathComponent
+        }
+        return result
+    }
+
+    static func displayName(_ folder: String) -> String {
+        (folder as NSString).lastPathComponent
+    }
+
+    static func displayPath(_ folder: String) -> String {
+        (folder as NSString).abbreviatingWithTildeInPath
+    }
+}

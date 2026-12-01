@@ -1,0 +1,133 @@
+import AppKit
+import SwiftUI
+
+/// Ein Dokument in der Mappe: Datei, Fundstelle, Relevanz und die Entscheidung per Knopf.
+struct CollectionItemRow: View {
+    let item: CollectionItem
+    let terms: [String]
+    let isMissing: Bool
+    /// Größe der Auswahl, zu der diese Zeile gehört (1 = nur diese Zeile) – ✓ und ✕ wirken auf alle.
+    var selectionCount = 1
+    let onDecide: (CollectionItemStatus) -> Void
+    let onReveal: () -> Void
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(nsImage: NSWorkspace.shared.icon(forFile: item.path))
+                .resizable()
+                .frame(width: 32, height: 32)
+                .opacity(isMissing ? 0.4 : 1)
+
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Text(item.fileName)
+                        .font(.headline)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if item.isNew && item.status == .suggested {
+                        NewBadge()
+                    }
+                    Spacer(minLength: 8)
+                    if item.isKeywordMatch {
+                        KeywordBadge()
+                    }
+                    RelevanceBadge(score: item.score)
+                }
+
+                if isMissing {
+                    Label("Datei nicht gefunden – verschoben oder gelöscht?", systemImage: "exclamationmark.triangle.fill")
+                        .font(.caption)
+                        .foregroundStyle(.orange)
+                } else {
+                    HStack(spacing: 6) {
+                        Text(item.folderPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        if !item.copies.isEmpty {
+                            Text(item.copies.count == 1 ? "+ 1 Kopie" : "+ \(item.copies.count) Kopien")
+                                .fixedSize()
+                                .padding(.horizontal, 5)
+                                .overlay(Capsule().strokeBorder(.tertiary))
+                                .help(copiesHelp)
+                                .accessibilityLabel(copiesHelp)
+                        }
+                    }
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                }
+
+                // Fundstelle in eigener Zeile (wie in der Suche) – lange Überschriften werden gekürzt statt umbrochen.
+                VStack(alignment: .leading, spacing: 3) {
+                    if let location = item.location {
+                        Text(location)
+                            .font(.caption2.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(Capsule().fill(.quaternary))
+                            .help(location)
+                    }
+                    Text(SnippetBuilder.highlighted(SnippetBuilder.snippet(from: item.passage, terms: terms, maxLength: 240), terms: terms))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .padding(.top, 2)
+            }
+
+            actions
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var copiesHelp: String {
+        let folders = item.copies.map { (URL(fileURLWithPath: $0).deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath }
+        return "Identische Datei auch in:\n" + folders.joined(separator: "\n")
+    }
+
+    private var actions: some View {
+        HStack(spacing: 2) {
+            if item.status != .accepted {
+                decisionButton(
+                    .accepted, systemImage: "checkmark.circle",
+                    help: selectionCount > 1 ? "Alle \(selectionCount) ausgewählten aufnehmen (⏎)" : "In die Mappe aufnehmen (⏎)",
+                    tint: .green
+                )
+            }
+            if item.status != .rejected {
+                decisionButton(
+                    .rejected, systemImage: "xmark.circle",
+                    help: selectionCount > 1 ? "Alle \(selectionCount) ausgewählten ausschließen (⌫)" : "Ausschließen (⌫)",
+                    tint: .secondary
+                )
+            }
+            Button(action: onReveal) {
+                Image(systemName: "folder")
+                    .font(.title3)
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .disabled(isMissing)
+            .help("Im Finder anzeigen")
+            .accessibilityLabel("Im Finder anzeigen")
+        }
+    }
+
+    private func decisionButton(_ status: CollectionItemStatus, systemImage: String, help: String, tint: Color) -> some View {
+        Button {
+            onDecide(status)
+        } label: {
+            Image(systemName: systemImage)
+                .font(.title3)
+                .foregroundStyle(tint)
+                .frame(width: 26, height: 26)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .help(help)
+        .accessibilityLabel(help)
+    }
+}

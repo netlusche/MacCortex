@@ -10,10 +10,14 @@ struct MacCortexApp: App {
     @State private var indexing: IndexingController
     @State private var search: SearchController
     @State private var chat: ChatController
+    @State private var collections: CollectionsController
     @State private var coordinator: AppCoordinator
     @State private var loginItem = LoginItem()
 
     init() {
+        // Tooltips nach 0,3 s statt nach der macOS-Vorgabe (≈ 1 s) – gilt nur für MacCortex.
+        UserDefaults.standard.register(defaults: ["NSInitialToolTipDelay": 300])
+
         let settings = AppSettings()
         let ollama = OllamaController(settings: settings)
         let indexing = IndexingController(settings: settings, ollama: ollama)
@@ -25,6 +29,7 @@ struct MacCortexApp: App {
         _indexing = State(initialValue: indexing)
         _search = State(initialValue: search)
         _chat = State(initialValue: ChatController(settings: settings, ollama: ollama, indexing: indexing, search: search))
+        _collections = State(initialValue: CollectionsController(settings: settings, ollama: ollama, indexing: indexing, search: search))
         let coordinator = AppCoordinator(settings: settings, ollama: ollama, indexing: indexing, search: search)
         _coordinator = State(initialValue: coordinator)
         AppDelegate.coordinator = coordinator
@@ -64,6 +69,7 @@ struct MacCortexApp: App {
                 .environment(app.indexing)
                 .environment(app.search)
                 .environment(app.chat)
+                .environment(app.collections)
                 .environment(app.coordinator)
                 .environment(app.loginItem)
         }

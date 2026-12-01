@@ -47,7 +47,6 @@ final class ChatController {
     @ObservationIgnored private let ollama: OllamaController
     @ObservationIgnored private let indexing: IndexingController
     @ObservationIgnored private let search: SearchController
-    @ObservationIgnored private var contextLengths: [String: Int?] = [:]
     private var responseTask: Task<Void, Never>?
 
     init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController, search: SearchController) {
@@ -182,7 +181,7 @@ final class ChatController {
             }
 
             let think: Bool? = ollama.selectedChatModel?.supportsThinking == true ? false : nil
-            let numCtx = await contextLengthOverride(for: model)
+            let numCtx = await ollama.contextLengthOverride(for: model)
             for try await chunk in service.answer(
                 model: model, question: question, sources: sources, history: history, think: think, numCtx: numCtx
             ) {
@@ -203,15 +202,6 @@ final class ChatController {
                 update(turnID) { $0.state = .failed(error.localizedDescription) }
             }
         }
-    }
-
-    /// Modelle ohne eigene Kontextlänge bekommen 16k; Modelle mit fester Länge (z. B. „-64k“) nichts,
-    /// damit Ollama ein bereits geladenes Modell nicht neu laden muss.
-    private func contextLengthOverride(for model: String) async -> Int? {
-        if contextLengths[model] == nil {
-            contextLengths[model] = .some(try? await ollama.service.contextLength(of: model))
-        }
-        return (contextLengths[model] ?? nil) == nil ? 16_384 : nil
     }
 
     /// Bisherige, abgeschlossene Fragen und Antworten (ohne Quellentexte) als Gesprächskontext.
