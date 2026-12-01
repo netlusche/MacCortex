@@ -28,7 +28,7 @@ Index your documents, search them by meaning and chat with them — without a si
 
 ## ✨ Features
 
-| | |
+| Feature | What you get |
 |---|---|
 | 🔒 **100 % local** | Embeddings and answers come from your own [Ollama](https://ollama.com) instance. No cloud, no account, no tracking. |
 | 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
@@ -185,7 +185,7 @@ scripts/build-app.sh --install --open
 ## ⚙️ How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["📁 Folders"] --> B["🔎 Scanner<br/>date · size · SHA-256"]
     B --> C["📄 Extraction<br/>PDFKit · TextKit · XML · Spotlight"]
     C --> D["✂️ Chunking<br/>~1,000 chars · overlap"]

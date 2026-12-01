@@ -28,7 +28,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 
 ## ✨ Funktionen
 
-| | |
+| Funktion | Was dahintersteckt |
 |---|---|
 | 🔒 **100 % lokal** | Embeddings und Antworten kommen von deiner eigenen [Ollama](https://ollama.com)-Instanz. Keine Cloud, kein Konto, kein Tracking. |
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
@@ -185,7 +185,7 @@ scripts/build-app.sh --install --open
 ## ⚙️ So funktioniert es
 
 ```mermaid
-flowchart LR
+flowchart TB
     A["📁 Ordner"] --> B["🔎 Scanner<br/>Datum · Größe · SHA-256"]
     B --> C["📄 Extraktion<br/>PDFKit · TextKit · XML · Spotlight"]
     C --> D["✂️ Chunking<br/>~1.000 Zeichen · Überlappung"]
