@@ -359,7 +359,9 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 🔄 Extraction versioning — automatic re-processing after improvements
 - [x] 👁️ OCR for scanned PDFs (Vision)
 - [x] 🎯 In-app preview that jumps to the matching passage
-- [ ] 🆘 Emergency folder — find important personal documents by category, review them and export an encrypted, organized package
+- [ ] 💼 **Collections** — gather matching documents, review them and export them with an overview file; collections are saved and can be refreshed later
+  - [ ] 📁 Topic collections — for any topic you choose (e.g. “Agile project management”), overview with a document list and a summary with source references; encrypted or unencrypted export
+  - [ ] 🆘 Emergency folder — important personal documents by category, overview with contract details and contacts; encrypted export (disk image or ZIP)
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
 - [ ] 🎨 App icon

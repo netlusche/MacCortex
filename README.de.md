@@ -359,7 +359,9 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
 - [x] 🎯 Vorschau in der App mit Sprung zur Fundstelle
-- [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien finden, prüfen und als verschlüsseltes, geordnetes Paket exportieren
+- [ ] 💼 **Mappen** – passende Dokumente sammeln, prüfen und mit Übersichtsdatei exportieren; Mappen bleiben gespeichert und lassen sich später aktualisieren
+  - [ ] 📁 Themenmappen – zu einem frei gewählten Thema (z. B. „Agiles Projektmanagement“), Übersicht mit Dokumentliste und Zusammenfassung mit Quellenverweisen; Export verschlüsselt oder unverschlüsselt
+  - [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP)
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
 - [ ] 🎨 App-Icon
