@@ -31,7 +31,11 @@ struct CollectionItemRow: View {
                     if item.isKeywordMatch {
                         KeywordBadge()
                     }
-                    RelevanceBadge(score: item.score)
+                    if let name = item.folderMatch {
+                        NameMatchBadge(name: name, isFileName: name == item.fileName)
+                    } else {
+                        RelevanceBadge(score: item.score)
+                    }
                 }
 
                 if isMissing {
@@ -129,5 +133,28 @@ struct CollectionItemRow: View {
         .buttonStyle(.borderless)
         .help(help)
         .accessibilityLabel(help)
+    }
+}
+
+/// Notfallmappe: nur über den Ordner- oder Dateinamen gefunden – statt einer Relevanz.
+struct NameMatchBadge: View {
+    let name: String
+    let isFileName: Bool
+
+    private var help: String {
+        isFileName
+            ? "Gefunden über den Dateinamen – der Inhalt passt nicht unbedingt."
+            : "Gefunden, weil die Datei im Ordner „\(name)“ liegt – der Inhalt passt nicht unbedingt."
+    }
+
+    var body: some View {
+        Label(isFileName ? "Dateiname" : "Ordner", systemImage: isFileName ? "doc" : "folder")
+            .font(.caption2.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .foregroundStyle(.secondary)
+            .overlay(Capsule().strokeBorder(.tertiary))
+            .help(help)
+            .accessibilityLabel(help)
     }
 }

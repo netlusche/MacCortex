@@ -1,8 +1,11 @@
 import Foundation
 
-/// Art einer Mappe. Die Notfallmappe folgt später als Vorlage auf demselben Kern.
+/// Art einer Mappe.
 enum CollectionKind: String, Sendable {
+    /// Themenmappe: ein frei gewähltes Thema.
     case topic
+    /// Notfallmappe: wichtige persönliche Dokumente, nach Kategorien geordnet.
+    case emergency
 }
 
 /// Eine Mappe: gesammelte Dokumente zu einem Thema.
@@ -61,6 +64,12 @@ struct CollectionItem: Sendable, Identifiable, Equatable {
     var description: String? = nil
     /// Vom Nutzer geschrieben oder geändert – wird nie automatisch überschrieben.
     var descriptionEdited = false
+    /// Notfallmappe: Schlüssel der Kategorie (`EmergencyCategory.key`); nil = ohne Kategorie.
+    var category: String? = nil
+    /// Kategorie vom Nutzer gewählt – eine Aktualisierung ändert sie nicht mehr.
+    var categoryEdited = false
+    /// Nur über den Ordner- oder Dateinamen gefunden (z. B. „Versicherungen“), nicht über den Inhalt.
+    var folderMatch: String? = nil
 
     var id: String { path }
     var url: URL { URL(fileURLWithPath: path) }
@@ -87,6 +96,10 @@ struct CollectionCandidate: Sendable, Equatable {
     let isKeywordMatch: Bool
     /// Identische Kopien (gleicher Datei-Hash) – erscheinen nicht als eigene Vorschläge.
     var copies: [String] = []
+    /// Notfallmappe: vorgeschlagene Kategorie.
+    var category: String? = nil
+    /// Nur über den Ordner- oder Dateinamen gefunden.
+    var folderMatch: String? = nil
 
     var allPaths: [String] { [path] + copies }
 }

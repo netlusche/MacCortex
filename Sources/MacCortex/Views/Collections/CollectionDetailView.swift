@@ -9,6 +9,9 @@ struct CollectionDetailView: View {
     @State private var selection: Set<CollectionItem.ID> = []
     @State private var didChooseInitialTab = false
     @State private var editing: DocumentCollection?
+    @State private var editingEmergency: DocumentCollection?
+    /// Notfallmappe: nur Dokumente dieser Kategorie (nil = alle, "" = ohne Kategorie).
+    @State private var categoryFilter: String?
     @State private var deleting: DocumentCollection?
     /// Reiter, dessen Dokumente nach Rückfrage alle zurück zu den Vorschlägen sollen.
     @State private var confirmingBulk: CollectionItemStatus?
@@ -19,20 +22,62 @@ struct CollectionDetailView: View {
     @State private var overviewPreviewPath: String?
 
     /// Dokumentliste mit den drei Reitern – oder die Übersicht mit Zusammenfassung und Beschreibungen.
+    /// Notfallmappen beginnen mit der Checkliste ihrer Kategorien.
     private enum Mode: Hashable {
-        case documents, overview
+        case checklist, documents, overview
     }
 
     private var collection: DocumentCollection? {
         collections.openCollection?.id == id ? collections.openCollection : nil
     }
 
+    private var isEmergency: Bool { collection?.kind == .emergency }
+
+    /// Dokumente des Reiters. In der Notfallmappe ohne Filter nach Kategorien geordnet (für die Abschnitte).
     private var visibleItems: [CollectionItem] {
-        collection == nil ? [] : collections.items(tab)
+        guard collection != nil else { return [] }
+        let list = collections.items(tab, category: categoryFilter)
+        guard isEmergency, categoryFilter == nil else { return list }
+        let order = categoryOrder
+        return list.enumerated()
+            .sorted { lhs, rhs in
+                (order[lhs.element.category ?? ""] ?? Int.max, lhs.offset) < (order[rhs.element.category ?? ""] ?? Int.max, rhs.offset)
+            }
+            .map(\.element)
+    }
+
+    private var categoryOrder: [String: Int] {
+        Dictionary(collections.categories.enumerated().map { ($1.key, $0) }, uniquingKeysWith: { first, _ in first })
+    }
+
+    /// Abschnitte je Kategorie – nur in der Notfallmappe ohne Kategorie-Filter.
+    private var sections: [(key: String, title: String, items: [CollectionItem])]? {
+        guard isEmergency, categoryFilter == nil else { return nil }
+        var result: [(key: String, title: String, items: [CollectionItem])] = []
+        for item in visibleItems {
+            let key = item.category.flatMap { categoryOrder[$0] != nil ? $0 : nil } ?? ""
+            if result.last?.key == key {
+                result[result.count - 1].items.append(item)
+            } else {
+                result.append((key, categoryTitle(key), [item]))
+            }
+        }
+        return result
+    }
+
+    private func categoryTitle(_ key: String) -> String {
+        collections.categories.first { $0.key == key }?.title ?? "Ohne Kategorie"
     }
 
     private var terms: [String] {
         SnippetBuilder.terms(in: collection?.topic ?? "")
+    }
+
+    /// Hervorhebung: in der Notfallmappe die Suchbegriffe der Kategorie des Dokuments.
+    private func terms(for item: CollectionItem) -> [String] {
+        guard isEmergency else { return terms }
+        let categoryTerms = collections.categories.first { $0.key == item.category }?.terms ?? ""
+        return SnippetBuilder.terms(in: categoryTerms)
     }
 
     var body: some View {
@@ -42,6 +87,23 @@ struct CollectionDetailView: View {
                 .frame(maxWidth: ContentWidth.list)
                 .frame(maxWidth: .infinity)
             switch mode {
+            case .checklist:
+                Divider()
+                    .padding(.top, 12)
+                if collection == nil {
+                    ProgressView()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else {
+                    EmergencyChecklistView(id: id) { category, tab in
+                        categoryFilter = category
+                        self.tab = tab
+                        didChooseInitialTab = true
+                        mode = .documents
+                    } onEditCategories: {
+                        editingEmergency = collection
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
             case .documents:
                 header
                     .frame(maxWidth: ContentWidth.list)
@@ -71,11 +133,17 @@ struct CollectionDetailView: View {
             didChooseInitialTab = false
             selection = []
             overviewPreviewPath = nil
-            mode = .documents
+            categoryFilter = nil
+            let knownKind = collections.summaries.first { $0.id == id }?.collection.kind
+            mode = knownKind == .emergency ? .checklist : .documents
             await collections.open(id)
+            if collections.openCollection?.id == id, collections.openCollection?.kind == .emergency, knownKind == nil {
+                mode = .checklist
+            }
         }
         .onChange(of: collections.items) { chooseInitialTabIfNeeded() }
         .onChange(of: tab) { selection = [] }
+        .onChange(of: categoryFilter) { selection = [] }
         .inspector(isPresented: $previewVisible) {
             DocumentPreview(
                 target: previewTarget,
@@ -89,7 +157,11 @@ struct CollectionDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 Menu {
-                    Button("Bearbeiten …") { editing = collection }
+                    if isEmergency {
+                        Button("Bearbeiten …") { editingEmergency = collection }
+                    } else {
+                        Button("Bearbeiten …") { editing = collection }
+                    }
                     Divider()
                     Button("Mappe löschen …", role: .destructive) { deleting = collection }
                 } label: {
@@ -111,6 +183,13 @@ struct CollectionDetailView: View {
                 Task { await collections.update(collection.id, name: name, topic: topic) }
             }
         }
+        .sheet(item: $editingEmergency) { collection in
+            EmergencyCollectionSheet(
+                mode: .edit, initialName: collection.name, initialCategories: collections.categories
+            ) { name, categories in
+                Task { await collections.updateEmergency(collection.id, name: name, categories: categories) }
+            }
+        }
         .collectionDeleteConfirmation(item: $deleting) { collection in
             Task { await collections.delete(collection.id) }
         }
@@ -120,7 +199,7 @@ struct CollectionDetailView: View {
             presenting: confirmingBulk
         ) { source in
             Button(source == .accepted ? "Herausnehmen" : "Wieder vorschlagen") {
-                Task { await collections.moveAll(from: source, to: .suggested, in: id) }
+                Task { await collections.moveAll(from: source, to: .suggested, category: categoryFilter, in: id) }
             }
         } message: { _ in
             Text("Sie erscheinen wieder unter „Vorschläge“. Deine Dateien bleiben unverändert.")
@@ -133,18 +212,27 @@ struct CollectionDetailView: View {
     private var topBar: some View {
         HStack(alignment: .center, spacing: 12) {
             if let collection {
-                Label {
-                    Text(collection.topic)
-                        .lineLimit(2)
-                        .textSelection(.enabled)
-                } icon: {
-                    Image(systemName: "text.magnifyingglass")
+                if collection.kind == .emergency {
+                    Label("Wichtige persönliche Unterlagen nach Kategorien", systemImage: "cross.case")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                } else {
+                    Label {
+                        Text(collection.topic)
+                            .lineLimit(2)
+                            .textSelection(.enabled)
+                    } icon: {
+                        Image(systemName: "text.magnifyingglass")
+                    }
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
                 }
-                .font(.callout)
-                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             Picker("Ansicht", selection: $mode) {
+                if isEmergency {
+                    Text("Checkliste").tag(Mode.checklist)
+                }
                 Text("Dokumente").tag(Mode.documents)
                 Text("Übersicht").tag(Mode.overview)
             }
@@ -161,13 +249,17 @@ struct CollectionDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Picker("Ansicht", selection: $tab) {
-                    Text("Vorschläge \(collections.items(.suggested).count)").tag(CollectionItemStatus.suggested)
-                    Text("In der Mappe \(collections.items(.accepted).count)").tag(CollectionItemStatus.accepted)
-                    Text("Ausgeschlossen \(collections.items(.rejected).count)").tag(CollectionItemStatus.rejected)
+                    Text("Vorschläge \(collections.items(.suggested, category: categoryFilter).count)").tag(CollectionItemStatus.suggested)
+                    Text("In der Mappe \(collections.items(.accepted, category: categoryFilter).count)").tag(CollectionItemStatus.accepted)
+                    Text("Ausgeschlossen \(collections.items(.rejected, category: categoryFilter).count)").tag(CollectionItemStatus.rejected)
                 }
                 .pickerStyle(.segmented)
                 .labelsHidden()
                 .fixedSize()
+
+                if isEmergency {
+                    categoryPicker
+                }
 
                 Spacer(minLength: 8)
 
@@ -182,6 +274,25 @@ struct CollectionDetailView: View {
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 12)
+    }
+
+    /// Notfallmappe: Dokumente einer Kategorie – oder alle, nach Kategorien gegliedert.
+    private var categoryPicker: some View {
+        Picker("Kategorie", selection: $categoryFilter) {
+            Text("Alle Kategorien").tag(String?.none)
+            Divider()
+            ForEach(collections.categories) { category in
+                Text(category.title).tag(Optional(category.key))
+            }
+            if collections.hasUncategorizedItems {
+                Divider()
+                Text("Ohne Kategorie").tag(Optional(""))
+            }
+        }
+        .pickerStyle(.menu)
+        .labelsHidden()
+        .fixedSize()
+        .help("Nur Dokumente einer Kategorie zeigen")
     }
 
     private func headerButtons(compact: Bool) -> some View {
@@ -212,7 +323,7 @@ struct CollectionDetailView: View {
         switch tab {
         case .suggested:
             Button("Alle übernehmen") {
-                Task { await collections.moveAll(from: .suggested, to: .accepted, in: id) }
+                Task { await collections.moveAll(from: .suggested, to: .accepted, category: categoryFilter, in: id) }
             }
             .help("Alle offenen Vorschläge in die Mappe aufnehmen")
         case .accepted:
@@ -225,7 +336,7 @@ struct CollectionDetailView: View {
     }
 
     private func bulkConfirmationTitle(for source: CollectionItemStatus) -> String {
-        let count = collections.items(source).count
+        let count = collections.items(source, category: categoryFilter).count
         let documents = count == 1 ? "1 Dokument" : "\(count) Dokumente"
         return source == .accepted
             ? "\(documents) aus der Mappe herausnehmen?"
@@ -239,7 +350,7 @@ struct CollectionDetailView: View {
             HStack(spacing: 8) {
                 ProgressView()
                     .controlSize(.small)
-                Text("Suche passende Dokumente …")
+                Text(searchingText)
                 Button("Abbrechen") { collections.cancelRefresh(id) }
                     .buttonStyle(.link)
             }
@@ -273,6 +384,13 @@ struct CollectionDetailView: View {
             .font(.caption)
             .lineLimit(1)
         }
+    }
+
+    private var searchingText: String {
+        if let progress = collections.searchProgress[id], progress.total > 0 {
+            return "Durchsuche Kategorien … \(min(progress.done + 1, progress.total)) von \(progress.total)"
+        }
+        return "Suche passende Dokumente …"
     }
 
     private func exclusionText(_ exclusion: (folder: String, hidden: Int)) -> String {
@@ -418,15 +536,22 @@ struct CollectionDetailView: View {
     private var emptyState: some View {
         switch tab {
         case .suggested:
+            let nothingAccepted = collections.items(.accepted, category: categoryFilter).isEmpty
             ContentUnavailableView {
                 Label("Keine offenen Vorschläge", systemImage: "checkmark.circle")
             } description: {
-                Text(collections.items(.accepted).isEmpty
-                     ? "MacCortex hat zu diesem Thema nichts Passendes gefunden. Versuch es mit anderen oder weiteren Begriffen."
-                     : "Alles geprüft. „Aktualisieren“ sucht später nach neuen passenden Dokumenten.")
+                Text(!nothingAccepted
+                     ? "Alles geprüft. „Aktualisieren“ sucht später nach neuen passenden Dokumenten."
+                     : isEmergency
+                        ? "MacCortex hat hier nichts Passendes gefunden. Ergänze die Suchbegriffe der Kategorie – oder setze sie in der Checkliste auf „Trifft nicht zu“."
+                        : "MacCortex hat zu diesem Thema nichts Passendes gefunden. Versuch es mit anderen oder weiteren Begriffen.")
             } actions: {
-                if collections.items(.accepted).isEmpty {
-                    Button("Thema bearbeiten …") { editing = collection }
+                if nothingAccepted {
+                    if isEmergency {
+                        Button("Kategorien bearbeiten …") { editingEmergency = collection }
+                    } else {
+                        Button("Thema bearbeiten …") { editing = collection }
+                    }
                 }
             }
         case .accepted:
@@ -445,16 +570,16 @@ struct CollectionDetailView: View {
     }
 
     private var itemList: some View {
-        List(visibleItems, selection: $selection) { item in
-            CollectionItemRow(
-                item: item,
-                terms: terms,
-                isMissing: collections.missingPaths.contains(item.path),
-                selectionCount: selection.contains(item.id) ? selection.count : 1,
-                onDecide: { status in decide(status, paths: targets(for: item)) },
-                onReveal: { collections.revealInFinder(item) }
-            )
-            .tag(item.id)
+        List(selection: $selection) {
+            if let sections {
+                ForEach(sections, id: \.key) { section in
+                    Section(section.title) {
+                        ForEach(section.items) { itemRow($0) }
+                    }
+                }
+            } else {
+                ForEach(visibleItems) { itemRow($0) }
+            }
         }
         .listStyle(.inset)
         .scrollContentBackground(.hidden)
@@ -481,6 +606,37 @@ struct CollectionDetailView: View {
         }
     }
 
+    private func itemRow(_ item: CollectionItem) -> some View {
+        CollectionItemRow(
+            item: item,
+            terms: terms(for: item),
+            isMissing: collections.missingPaths.contains(item.path),
+            selectionCount: selection.contains(item.id) ? selection.count : 1,
+            onDecide: { status in decide(status, paths: targets(for: item)) },
+            onReveal: { collections.revealInFinder(item) }
+        )
+        .tag(item.id)
+    }
+
+    /// Notfallmappe: Dokumente einer anderen Kategorie zuordnen (Häkchen bei der aktuellen, wenn alle gleich sind).
+    @ViewBuilder
+    private func categoryMenu(for ids: Set<CollectionItem.ID>) -> some View {
+        let current = Set(visibleItems.filter { ids.contains($0.id) }.map { $0.category ?? "" })
+        Menu("Kategorie") {
+            ForEach(collections.categories) { category in
+                Button {
+                    Task { await collections.setCategory(category.key, paths: Array(ids), in: id) }
+                } label: {
+                    if current == [category.key] {
+                        Label(category.title, systemImage: "checkmark")
+                    } else {
+                        Text(category.title)
+                    }
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     private func contextMenu(for ids: Set<CollectionItem.ID>) -> some View {
         let paths = Array(ids)
@@ -492,6 +648,9 @@ struct CollectionDetailView: View {
         }
         if tab != .suggested {
             Button("Zurück zu den Vorschlägen") { decide(.suggested, paths: paths) }
+        }
+        if isEmergency, !ids.isEmpty {
+            categoryMenu(for: ids)
         }
         if tab == .suggested, ids.count == 1, let item = visibleItems.first(where: { $0.id == ids.first }),
            !CollectionFolders.ancestors(of: item.path).isEmpty {
@@ -532,7 +691,7 @@ struct CollectionDetailView: View {
 
     /// Beim ersten Laden: Gibt es nichts zu prüfen, aber schon Dokumente in der Mappe, direkt diese zeigen.
     private func chooseInitialTabIfNeeded() {
-        guard !didChooseInitialTab, collection != nil, !collections.items.isEmpty else { return }
+        guard !didChooseInitialTab, mode != .checklist, collection != nil, !collections.items.isEmpty else { return }
         didChooseInitialTab = true
         tab = collections.items(.suggested).isEmpty && !collections.items(.accepted).isEmpty ? .accepted : .suggested
     }
@@ -540,12 +699,14 @@ struct CollectionDetailView: View {
     private var previewTarget: PreviewTarget? {
         let item: CollectionItem?
         switch mode {
+        case .checklist:
+            item = nil
         case .documents:
             item = selection.count == 1 ? visibleItems.first { $0.id == selection.first } : nil
         case .overview:
             item = collections.overviewItems.first { $0.path == overviewPreviewPath }
         }
         guard let item, !collections.missingPaths.contains(item.path) else { return nil }
-        return PreviewTarget(path: item.path, location: item.location, passageText: item.passage, terms: terms)
+        return PreviewTarget(path: item.path, location: item.location, passageText: item.passage, terms: terms(for: item))
     }
 }

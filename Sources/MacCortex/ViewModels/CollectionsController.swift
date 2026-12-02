@@ -28,6 +28,10 @@ final class CollectionsController {
     private(set) var lastRefreshResult: [Int64: CollectionRefreshResult] = [:]
     /// Ausgeschlossene Ordner der geöffneten Mappe.
     private(set) var excludedFolders: [String] = []
+    /// Kategorien der geöffneten Notfallmappe (leer bei Themenmappen).
+    private(set) var categories: [EmergencyCategory] = []
+    /// Fortschritt der Suche einer Notfallmappe: durchsuchte Kategorien.
+    private(set) var searchProgress: [Int64: (done: Int, total: Int)] = [:]
     /// Zuletzt ausgeschlossener Ordner je Mappe – für „Rückgängig“ in der Statuszeile.
     private(set) var lastFolderExclusion: [Int64: (folder: String, hidden: Int)] = [:]
     /// Laufende Textarbeit des Sprachmodells je Mappe (Beschreibungen oder Zusammenfassung).
@@ -67,10 +71,23 @@ final class CollectionsController {
 
     /// Dokumente eines Reiters. Vorschläge aus ausgeschlossenen Ordnern sind ausgeblendet;
     /// aufgenommene und ausgeschlossene Dokumente bleiben sichtbar – das waren bewusste Entscheidungen.
-    func items(_ status: CollectionItemStatus) -> [CollectionItem] {
-        items.filter {
-            $0.status == status && !(status == .suggested && CollectionFolders.isHidden($0.path, by: excludedFolders))
+    /// Notfallmappe: Vorschläge aus Kategorien, die „nicht zutreffen“, sind ebenfalls ausgeblendet.
+    /// `category` filtert auf eine Kategorie; `""` = Dokumente ohne Kategorie.
+    func items(_ status: CollectionItemStatus, category: String? = nil) -> [CollectionItem] {
+        let hiddenCategories = Set(categories.filter { !$0.isApplicable }.map(\.key))
+        return items.filter { item in
+            guard item.status == status else { return false }
+            if let category, (item.category ?? "") != category { return false }
+            guard status == .suggested else { return true }
+            return !CollectionFolders.isHidden(item.path, by: excludedFolders)
+                && !(item.category.map(hiddenCategories.contains) ?? false)
         }
+    }
+
+    /// Dokumente ohne (gültige) Kategorie – z. B. nach dem Entfernen einer eigenen Kategorie.
+    var hasUncategorizedItems: Bool {
+        let keys = Set(categories.map(\.key))
+        return items.contains { item in item.category.map { !keys.contains($0) } ?? true }
     }
 
     /// Wie viele Vorschläge ein Ordner (inkl. Unterordnern) gerade enthält bzw. ausblendet.
@@ -100,6 +117,7 @@ final class CollectionsController {
             }
             let loaded = try await store.items(in: id)
             let folders = try await store.excludedFolders(in: id)
+            let loadedCategories = collection.kind == .emergency ? try await store.categories(in: id) : []
             let paths = loaded.map(\.path)
             let missing = await Task.detached(priority: .userInitiated) {
                 Set(paths.filter { !FileManager.default.fileExists(atPath: $0) })
@@ -107,6 +125,7 @@ final class CollectionsController {
             openCollection = collection
             items = loaded
             excludedFolders = folders
+            categories = loadedCategories
             missingPaths = missing
         } catch {
             activity[id] = .failed(error.localizedDescription)
@@ -131,12 +150,95 @@ final class CollectionsController {
             openCollection = collection
             items = []
             excludedFolders = []
+            categories = []
             missingPaths = []
             path = [collection.id]
             refresh(collection.id, isInitial: true)
         } catch {
             loadError = error.localizedDescription
         }
+    }
+
+    /// Legt eine Notfallmappe mit diesen Kategorien an, öffnet sie und sucht sofort je Kategorie.
+    func createEmergency(name: String, categories: [EmergencyCategory]) async {
+        guard let store else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let collection = try await store.create(
+                name: trimmed.isEmpty ? EmergencyCategories.defaultName : trimmed,
+                kind: .emergency, topic: EmergencyCategories.topic
+            )
+            try await store.setCategories(categories, in: collection.id)
+            await loadList()
+            openCollection = collection
+            items = []
+            excludedFolders = []
+            self.categories = categories
+            missingPaths = []
+            path = [collection.id]
+            refresh(collection.id, isInitial: true)
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    /// Name und Kategorien einer Notfallmappe sichern. Ändert sich, wonach gesucht wird, wird gleich neu gesucht.
+    func updateEmergency(_ id: Int64, name: String, categories updated: [EmergencyCategory]) async {
+        guard let store else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            let previous = try await store.categories(in: id)
+            guard let collection = try await store.collection(id: id) else { return }
+            try await store.update(
+                id: id, name: trimmed.isEmpty ? EmergencyCategories.defaultName : trimmed, topic: collection.topic
+            )
+            try await store.setCategories(updated, in: id)
+            await reload(id)
+            if Self.needsSearch(old: previous, new: updated) { refresh(id) }
+        } catch {
+            activity[id] = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Neu suchen, wenn eine Kategorie hinzukommt, wieder zutrifft oder andere Suchbegriffe hat.
+    /// Wegnehmen oder „trifft nicht zu“ wirkt ohne Suche (Vorschläge werden nur ausgeblendet).
+    nonisolated static func needsSearch(old: [EmergencyCategory], new: [EmergencyCategory]) -> Bool {
+        let previous = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
+        return new.contains { category in
+            guard category.isApplicable else { return false }
+            guard let before = previous[category.key] else { return true }
+            return !before.isApplicable || before.terms != category.terms
+        }
+    }
+
+    /// Ordnet Dokumente einer anderen Kategorie zu – auch bei späteren Aktualisierungen.
+    func setCategory(_ key: String, paths: [String], in id: Int64) async {
+        guard let store, !paths.isEmpty else { return }
+        do {
+            try await store.setCategory(key, paths: paths, in: id)
+            let changed = Set(paths)
+            for index in items.indices where changed.contains(items[index].path) {
+                items[index].category = key
+                items[index].categoryEdited = true
+            }
+        } catch {
+            activity[id] = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Kategorien einer (nicht unbedingt geöffneten) Notfallmappe.
+    func loadCategories(_ id: Int64) async -> [EmergencyCategory] {
+        guard let store else { return [] }
+        return (try? await store.categories(in: id)) ?? []
+    }
+
+    /// „Trifft nicht zu“ für eine Kategorie umschalten – direkt aus der Checkliste.
+    func setApplicable(_ applicable: Bool, category key: String, in id: Int64) async {
+        guard let collection = openCollection, collection.id == id else { return }
+        var updated = categories
+        guard let index = updated.firstIndex(where: { $0.key == key }) else { return }
+        updated[index].isApplicable = applicable
+        await updateEmergency(id, name: collection.name, categories: updated)
     }
 
     /// Ohne Namen: erster Begriff des Themas.
@@ -173,6 +275,7 @@ final class CollectionsController {
                 openCollection = nil
                 items = []
                 excludedFolders = []
+                categories = []
             }
             lastFolderExclusion[id] = nil
             activity[id] = nil
@@ -201,9 +304,11 @@ final class CollectionsController {
         }
     }
 
-    /// Verschiebt alle Dokumente eines Reiters, z. B. alle Vorschläge in die Mappe.
-    func moveAll(from source: CollectionItemStatus, to target: CollectionItemStatus, in id: Int64) async {
-        await setStatus(target, paths: items(source).map(\.path), in: id)
+    /// Verschiebt alle Dokumente eines Reiters, z. B. alle Vorschläge in die Mappe – optional nur einer Kategorie.
+    func moveAll(
+        from source: CollectionItemStatus, to target: CollectionItemStatus, category: String? = nil, in id: Int64
+    ) async {
+        await setStatus(target, paths: items(source, category: category).map(\.path), in: id)
     }
 
     // MARK: Übersicht: Beschreibungen und Zusammenfassung
@@ -459,11 +564,20 @@ final class CollectionsController {
             do {
                 guard let collection = try await store.collection(id: id) else { return }
                 let index = try await self.readyIndex()
-                let finder = CollectionFinder(
-                    store: indexStore,
-                    embedder: OllamaEmbedder(service: self.ollama.service, modelName: self.settings.embeddingModel)
-                )
-                let candidates = try await finder.find(topic: collection.topic, in: index)
+                let embedder = OllamaEmbedder(service: self.ollama.service, modelName: self.settings.embeddingModel)
+                let candidates: [CollectionCandidate]
+                switch collection.kind {
+                case .topic:
+                    candidates = try await CollectionFinder(store: indexStore, embedder: embedder)
+                        .find(topic: collection.topic, in: index)
+                case .emergency:
+                    let categories = try await store.categories(in: id)
+                    defer { self.searchProgress[id] = nil }
+                    candidates = try await EmergencyFinder(store: indexStore, embedder: embedder)
+                        .find(categories: categories, in: index) { done, total in
+                            await MainActor.run { self.searchProgress[id] = (done, total) }
+                        }
+                }
                 try Task.checkCancellation()
                 let result = try await store.applyCandidates(candidates, to: id, markNew: !isInitial)
                 self.activity[id] = .idle

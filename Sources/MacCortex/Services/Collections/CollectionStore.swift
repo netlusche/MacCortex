@@ -5,7 +5,8 @@ actor CollectionStore {
     /// 1 = Mappen + Dokumente · 2 = identische Kopien je Dokument (`copies`)
     /// · 3 = ausgeschlossene Ordner je Mappe (`collection_excluded_folders`)
     /// · 4 = Kurzbeschreibungen je Dokument und Themen-Zusammenfassung je Mappe
-    static let schemaVersion = 4
+    /// · 5 = Notfallmappe: Kategorien je Mappe (`collection_categories`), Kategorie und Namens-Treffer je Dokument
+    static let schemaVersion = 5
 
     private let database: SQLiteDatabase
     let url: URL
@@ -59,6 +60,18 @@ actor CollectionStore {
                 created_at    REAL    NOT NULL,
                 PRIMARY KEY (collection_id, folder)
             );
+
+            -- Schema 5: Kategorien einer Notfallmappe.
+            CREATE TABLE IF NOT EXISTS collection_categories (
+                collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                key           TEXT    NOT NULL,
+                title         TEXT    NOT NULL,
+                symbol        TEXT    NOT NULL,
+                terms         TEXT    NOT NULL,
+                position      INTEGER NOT NULL,
+                applicable    INTEGER NOT NULL DEFAULT 1,
+                PRIMARY KEY (collection_id, key)
+            );
             """)
         // Schema 2: identische Kopien (JSON-Liste von Pfaden).
         let columns = try Self.columnNames(of: "collection_items", in: database)
@@ -70,6 +83,14 @@ actor CollectionStore {
             try database.execute("""
                 ALTER TABLE collection_items ADD COLUMN description TEXT;
                 ALTER TABLE collection_items ADD COLUMN description_edited INTEGER NOT NULL DEFAULT 0;
+                """)
+        }
+        // Schema 5: Kategorie (Notfallmappe) und Treffer über Ordner- oder Dateinamen.
+        if !columns.contains("category") {
+            try database.execute("""
+                ALTER TABLE collection_items ADD COLUMN category TEXT;
+                ALTER TABLE collection_items ADD COLUMN category_edited INTEGER NOT NULL DEFAULT 0;
+                ALTER TABLE collection_items ADD COLUMN folder_match TEXT;
                 """)
         }
         let collectionColumns = try Self.columnNames(of: "collections", in: database)
@@ -152,12 +173,74 @@ actor CollectionStore {
         try database.prepare("DELETE FROM collections WHERE id = ?").run([.int(id)])
     }
 
-    /// SQL: Das Dokument `i` liegt in einem ausgeschlossenen Ordner seiner Mappe (ohne LIKE – Ordnernamen enthalten oft „_“).
+    /// SQL: Das Dokument `i` liegt in einem ausgeschlossenen Ordner seiner Mappe (ohne LIKE – Ordnernamen enthalten oft „_“)
+    /// oder gehört zu einer Kategorie, die „nicht zutrifft“. Solche Vorschläge werden nicht gezählt.
     private static let hiddenCondition = """
-        EXISTS (SELECT 1 FROM collection_excluded_folders x
-                WHERE x.collection_id = i.collection_id
-                  AND substr(i.path, 1, length(x.folder) + 1) = x.folder || '/')
+        (EXISTS (SELECT 1 FROM collection_excluded_folders x
+                 WHERE x.collection_id = i.collection_id
+                   AND substr(i.path, 1, length(x.folder) + 1) = x.folder || '/')
+         OR EXISTS (SELECT 1 FROM collection_categories k
+                    WHERE k.collection_id = i.collection_id AND k.key = i.category AND k.applicable = 0))
         """
+
+    // MARK: Kategorien (Notfallmappe)
+
+    func categories(in collectionID: Int64) throws -> [EmergencyCategory] {
+        let statement = try database.prepare("""
+            SELECT key, title, symbol, terms, applicable FROM collection_categories
+            WHERE collection_id = ? ORDER BY position, key
+            """)
+        try statement.bind([.int(collectionID)])
+        var result: [EmergencyCategory] = []
+        while try statement.step() {
+            result.append(EmergencyCategory(
+                key: statement.text(0) ?? "",
+                title: statement.text(1) ?? "",
+                symbol: statement.text(2) ?? EmergencyCategories.customSymbol,
+                terms: statement.text(3) ?? "",
+                isApplicable: statement.int(4) != 0
+            ))
+        }
+        return result
+    }
+
+    /// Ersetzt die Kategorien (Reihenfolge = Position). Dokumente einer entfernten Kategorie sind danach ohne Kategorie.
+    func setCategories(_ categories: [EmergencyCategory], in collectionID: Int64, now: Date = .now) throws {
+        try database.transaction {
+            try database.prepare("DELETE FROM collection_categories WHERE collection_id = ?").run([.int(collectionID)])
+            let insert = try database.prepare("""
+                INSERT INTO collection_categories(collection_id, key, title, symbol, terms, position, applicable)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """)
+            for (position, category) in categories.enumerated() {
+                try insert.run([
+                    .int(collectionID), .text(category.key), .text(category.title), .text(category.symbol),
+                    .text(category.terms), .int(Int64(position)), .int(category.isApplicable ? 1 : 0)
+                ])
+            }
+            try database.prepare("""
+                UPDATE collection_items SET category = NULL, category_edited = 0
+                WHERE collection_id = ? AND category IS NOT NULL
+                  AND category NOT IN (SELECT key FROM collection_categories WHERE collection_id = ?)
+                """)
+                .run([.int(collectionID), .int(collectionID)])
+            try touch(collectionID, now: now)
+        }
+    }
+
+    /// Ordnet Dokumente einer Kategorie zu (nil = ohne Kategorie). Eine Aktualisierung ändert das nicht mehr.
+    func setCategory(_ key: String?, paths: [String], in collectionID: Int64, now: Date = .now) throws {
+        guard !paths.isEmpty else { return }
+        try database.transaction {
+            let statement = try database.prepare("""
+                UPDATE collection_items SET category = ?, category_edited = 1 WHERE collection_id = ? AND path = ?
+                """)
+            for path in paths {
+                try statement.run([.optionalText(key), .int(collectionID), .text(path)])
+            }
+            try touch(collectionID, now: now)
+        }
+    }
 
     // MARK: Texte für die Übersicht
 
@@ -220,7 +303,7 @@ actor CollectionStore {
     func items(in collectionID: Int64) throws -> [CollectionItem] {
         let statement = try database.prepare("""
             SELECT path, status, score, location, passage, keyword_match, is_new, added_at, copies,
-                   description, description_edited
+                   description, description_edited, category, category_edited, folder_match
             FROM collection_items WHERE collection_id = ?
             ORDER BY score DESC, path
             """)
@@ -238,7 +321,10 @@ actor CollectionStore {
                 addedAt: Date(timeIntervalSince1970: statement.double(7)),
                 copies: Self.decodePaths(statement.text(8)),
                 description: statement.text(9),
-                descriptionEdited: statement.int(10) != 0
+                descriptionEdited: statement.int(10) != 0,
+                category: statement.text(11),
+                categoryEdited: statement.int(12) != 0,
+                folderMatch: statement.text(13)
             ))
         }
         return result
@@ -263,7 +349,8 @@ actor CollectionStore {
     /// - offene Vorschläge, die nicht mehr gefunden werden, entfallen,
     /// - neue Dokumente kommen als Vorschlag hinzu – bei einer Aktualisierung als „neu“ markiert,
     /// - identische Kopien werden zu einem Eintrag zusammengeführt. Gab es schon Einträge für mehrere Kopien,
-    ///   bleibt der mit der stärksten Entscheidung (aufgenommen vor ausgeschlossen vor Vorschlag).
+    ///   bleibt der mit der stärksten Entscheidung (aufgenommen vor ausgeschlossen vor Vorschlag),
+    /// - die Kategorie (Notfallmappe) folgt dem Suchergebnis, außer der Nutzer hat sie selbst gewählt.
     @discardableResult
     func applyCandidates(
         _ candidates: [CollectionCandidate], to collectionID: Int64, markNew: Bool, now: Date = .now
@@ -277,12 +364,14 @@ actor CollectionStore {
 
             let remove = try database.prepare("DELETE FROM collection_items WHERE collection_id = ? AND path = ?")
             let refresh = try database.prepare("""
-                UPDATE collection_items SET score = ?, location = ?, passage = ?, keyword_match = ?, copies = ?
+                UPDATE collection_items SET score = ?, location = ?, passage = ?, keyword_match = ?, copies = ?,
+                       folder_match = ?, category = CASE WHEN category_edited = 1 THEN category ELSE ? END
                 WHERE collection_id = ? AND path = ?
                 """)
             let insert = try database.prepare("""
-                INSERT INTO collection_items(collection_id, path, status, score, location, passage, keyword_match, is_new, added_at, copies)
-                VALUES (?, ?, 'suggested', ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO collection_items(collection_id, path, status, score, location, passage, keyword_match, is_new, added_at, copies,
+                                             category, folder_match)
+                VALUES (?, ?, 'suggested', ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)
 
             var kept = Set<String>()
@@ -299,6 +388,7 @@ actor CollectionStore {
                     try refresh.run([
                         .double(Double(candidate.score)), .optionalText(candidate.location), .text(candidate.passage),
                         .int(candidate.isKeywordMatch ? 1 : 0), .text(Self.encodePaths(paths.filter { $0 != keep.path })),
+                        .optionalText(candidate.folderMatch), .optionalText(candidate.category),
                         .int(collectionID), .text(keep.path)
                     ])
                     kept.insert(keep.path)
@@ -309,7 +399,8 @@ actor CollectionStore {
                         .int(candidate.isKeywordMatch ? 1 : 0),
                         .int(markNew && !CollectionFolders.isHidden(candidate.path, by: hiddenFolders) ? 1 : 0),
                         .double(now.timeIntervalSince1970),
-                        .text(Self.encodePaths(candidate.copies))
+                        .text(Self.encodePaths(candidate.copies)),
+                        .optionalText(candidate.category), .optionalText(candidate.folderMatch)
                     ])
                     kept.insert(candidate.path)
                     // Neue Funde in ausgeschlossenen Ordnern werden gespeichert, aber nicht als „neu“ gemeldet.

@@ -31,7 +31,9 @@ struct CollectionsView: View {
 private struct CollectionListView: View {
     @Environment(CollectionsController.self) private var collections
     @State private var showsCreate = false
+    @State private var showsCreateEmergency = false
     @State private var editing: DocumentCollection?
+    @State private var editingEmergency: EmergencyEditing?
     @State private var deleting: DocumentCollection?
     @State private var exporting: DocumentCollection?
 
@@ -40,13 +42,27 @@ private struct CollectionListView: View {
             .navigationTitle("Mappen")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showsCreate = true
+                    Menu {
+                        Button("Neue Themenmappe …") { showsCreate = true }
+                            .keyboardShortcut("n", modifiers: .command)
+                        Button("Neue Notfallmappe …") { showsCreateEmergency = true }
                     } label: {
-                        Label("Neue Themenmappe", systemImage: "plus")
+                        Label("Neue Mappe", systemImage: "plus")
                     }
-                    .help("Neue Themenmappe (⌘N)")
-                    .keyboardShortcut("n", modifiers: .command)
+                    .menuIndicator(.hidden)
+                    .help("Neue Themenmappe (⌘N) oder Notfallmappe")
+                }
+            }
+            .sheet(isPresented: $showsCreateEmergency) {
+                EmergencyCollectionSheet(mode: .create) { name, categories in
+                    Task { await collections.createEmergency(name: name, categories: categories) }
+                }
+            }
+            .sheet(item: $editingEmergency) { editing in
+                EmergencyCollectionSheet(
+                    mode: .edit, initialName: editing.collection.name, initialCategories: editing.categories
+                ) { name, categories in
+                    Task { await collections.updateEmergency(editing.collection.id, name: name, categories: categories) }
                 }
             }
             .sheet(isPresented: $showsCreate) {
@@ -78,10 +94,13 @@ private struct CollectionListView: View {
             ContentUnavailableView {
                 Label("Noch keine Mappen", systemImage: "briefcase")
             } description: {
-                Text("Eine Mappe sammelt Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“. MacCortex schlägt passende Dateien vor, du entscheidest, was hineinkommt – und kannst die Mappe später jederzeit aktualisieren.")
+                Text("Eine Mappe sammelt Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“ – oder als Notfallmappe deine wichtigsten persönlichen Unterlagen. MacCortex schlägt passende Dateien vor, du entscheidest, was hineinkommt – und kannst die Mappe später jederzeit aktualisieren.")
             } actions: {
-                Button("Neue Themenmappe") { showsCreate = true }
-                    .buttonStyle(.borderedProminent)
+                HStack {
+                    Button("Neue Themenmappe") { showsCreate = true }
+                        .buttonStyle(.borderedProminent)
+                    Button("Neue Notfallmappe") { showsCreateEmergency = true }
+                }
             }
         } else {
             List(collections.summaries) { summary in
@@ -116,7 +135,18 @@ private struct CollectionListView: View {
     private func actions(for summary: CollectionSummary) -> some View {
         Button("Aktualisieren") { collections.refresh(summary.id) }
             .disabled(collections.isSearching(summary.id))
-        Button("Bearbeiten …") { editing = summary.collection }
+        Button("Bearbeiten …") {
+            let collection = summary.collection
+            if collection.kind == .emergency {
+                Task {
+                    editingEmergency = EmergencyEditing(
+                        collection: collection, categories: await collections.loadCategories(collection.id)
+                    )
+                }
+            } else {
+                editing = collection
+            }
+        }
         Button("Exportieren …") { exporting = summary.collection }
             .disabled(summary.acceptedCount == 0)
         Divider()
@@ -130,7 +160,7 @@ private struct CollectionSummaryRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "folder.fill")
+            Image(systemName: summary.collection.kind == .emergency ? "cross.case.fill" : "folder.fill")
                 .font(.title2)
                 .foregroundStyle(Color.accentColor)
                 .frame(width: 32)
@@ -149,7 +179,7 @@ private struct CollectionSummaryRow: View {
                             .help("Neue passende Dokumente seit der letzten Aktualisierung")
                     }
                 }
-                Text(summary.collection.topic)
+                Text(summary.collection.kind == .emergency ? "Notfallmappe · wichtige persönliche Unterlagen" : summary.collection.topic)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -171,6 +201,13 @@ private struct CollectionSummaryRow: View {
         }
         return parts.joined(separator: " · ")
     }
+}
+
+/// Notfallmappe zum Bearbeiten – mit ihren Kategorien (aus der Liste heraus ist die Mappe nicht geöffnet).
+private struct EmergencyEditing: Identifiable {
+    let collection: DocumentCollection
+    let categories: [EmergencyCategory]
+    var id: Int64 { collection.id }
 }
 
 /// Kleine Plakette für neue Vorschläge.
