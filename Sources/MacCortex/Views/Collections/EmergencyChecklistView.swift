@@ -65,9 +65,22 @@ struct EmergencyChecklistView: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text("\(coveredCount) von \(applicableCount) Kategorien mit Dokumenten")
                     .font(.headline)
-                Text(statusText)
+                HStack(spacing: 8) {
+                    if collections.isSearching(id) {
+                        ProgressView()
+                            .controlSize(.small)
+                    }
+                    Text(statusText)
+                        .foregroundStyle(.secondary)
+                    if collections.isSearching(id) {
+                        Button("Abbrechen") { collections.cancelRefresh(id) }
+                            .buttonStyle(.link)
+                            .help("Suche abbrechen – bisherige Vorschläge bleiben")
+                    }
+                }
+                .font(.callout)
+                SearchScopeHint(folders: collections.searchFolders)
                     .font(.callout)
-                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 12)
             Button("Kategorien bearbeiten …", action: onEditCategories)
@@ -193,6 +206,8 @@ struct EmergencyChecklistView: View {
                 Text(details(category, children: children, isActive: isActive, accepted: accepted, suggested: suggested))
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .help(category.searchFolders.isEmpty ? "Dokumente dieser Kategorie ansehen" : "Eigener Suchbereich: "
+                          + category.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))
             }
 
             Spacer(minLength: 8)
@@ -230,6 +245,9 @@ struct EmergencyChecklistView: View {
         if suggested > 0 { parts.append(suggested == 1 ? "1 Vorschlag" : "\(suggested) Vorschläge") }
         if accepted == 0, suggested == 0 {
             parts.append(collections.isSearching(id) ? "Wird durchsucht …" : "Noch nichts gefunden")
+        }
+        if !category.searchFolders.isEmpty {
+            parts.append("nur in: " + category.searchFolders.map(CollectionFolders.displayName).joined(separator: ", "))
         }
         return parts.joined(separator: " · ")
     }

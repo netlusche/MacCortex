@@ -32,7 +32,7 @@ private struct CollectionListView: View {
     @Environment(CollectionsController.self) private var collections
     @State private var showsCreate = false
     @State private var showsCreateEmergency = false
-    @State private var editing: DocumentCollection?
+    @State private var editing: TopicEditing?
     @State private var editingEmergency: EmergencyEditing?
     @State private var deleting: DocumentCollection?
     @State private var exporting: DocumentCollection?
@@ -54,25 +54,35 @@ private struct CollectionListView: View {
                 }
             }
             .sheet(isPresented: $showsCreateEmergency) {
-                EmergencyCollectionSheet(mode: .create) { name, categories in
-                    Task { await collections.createEmergency(name: name, categories: categories) }
+                EmergencyCollectionSheet(mode: .create) { name, categories, folders in
+                    Task { await collections.createEmergency(name: name, categories: categories, searchFolders: folders) }
                 }
             }
             .sheet(item: $editingEmergency) { editing in
                 EmergencyCollectionSheet(
-                    mode: .edit, initialName: editing.collection.name, initialCategories: editing.categories
-                ) { name, categories in
-                    Task { await collections.updateEmergency(editing.collection.id, name: name, categories: categories) }
+                    mode: .edit, initialName: editing.collection.name, initialCategories: editing.categories,
+                    initialSearchFolders: editing.searchFolders
+                ) { name, categories, folders in
+                    Task {
+                        await collections.updateEmergency(
+                            editing.collection.id, name: name, categories: categories, searchFolders: folders
+                        )
+                    }
                 }
             }
             .sheet(isPresented: $showsCreate) {
-                CollectionEditorSheet(mode: .create) { name, topic in
-                    Task { await collections.create(name: name, topic: topic) }
+                CollectionEditorSheet(mode: .create) { name, topic, folders in
+                    Task { await collections.create(name: name, topic: topic, searchFolders: folders) }
                 }
             }
-            .sheet(item: $editing) { collection in
-                CollectionEditorSheet(mode: .edit, initialName: collection.name, initialTopic: collection.topic) { name, topic in
-                    Task { await collections.update(collection.id, name: name, topic: topic) }
+            .sheet(item: $editing) { editing in
+                CollectionEditorSheet(
+                    mode: .edit, initialName: editing.collection.name, initialTopic: editing.collection.topic,
+                    initialSearchFolders: editing.searchFolders
+                ) { name, topic, folders in
+                    Task {
+                        await collections.update(editing.collection.id, name: name, topic: topic, searchFolders: folders)
+                    }
                 }
             }
             .sheet(item: $exporting) { collection in
@@ -144,14 +154,16 @@ private struct CollectionListView: View {
             .disabled(collections.isSearching(summary.id))
         Button("Bearbeiten …") {
             let collection = summary.collection
-            if collection.kind == .emergency {
-                Task {
+            Task {
+                let folders = await collections.loadSearchFolders(collection.id)
+                if collection.kind == .emergency {
                     editingEmergency = EmergencyEditing(
-                        collection: collection, categories: await collections.loadCategories(collection.id)
+                        collection: collection, categories: await collections.loadCategories(collection.id),
+                        searchFolders: folders
                     )
+                } else {
+                    editing = TopicEditing(collection: collection, searchFolders: folders)
                 }
-            } else {
-                editing = collection
             }
         }
         // Notfallmappe: Export mit Einträgen und Kategorie-Ordnern folgt (Etappe 4c).
@@ -217,6 +229,13 @@ private struct CollectionSummaryRow: View {
 private struct EmergencyEditing: Identifiable {
     let collection: DocumentCollection
     let categories: [EmergencyCategory]
+    let searchFolders: [String]
+    var id: Int64 { collection.id }
+}
+
+private struct TopicEditing: Identifiable {
+    let collection: DocumentCollection
+    let searchFolders: [String]
     var id: Int64 { collection.id }
 }
 

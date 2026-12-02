@@ -201,15 +201,21 @@ struct CollectionDetailView: View {
             }
         }
         .sheet(item: $editing) { collection in
-            CollectionEditorSheet(mode: .edit, initialName: collection.name, initialTopic: collection.topic) { name, topic in
-                Task { await collections.update(collection.id, name: name, topic: topic) }
+            CollectionEditorSheet(
+                mode: .edit, initialName: collection.name, initialTopic: collection.topic,
+                initialSearchFolders: collections.searchFolders
+            ) { name, topic, folders in
+                Task { await collections.update(collection.id, name: name, topic: topic, searchFolders: folders) }
             }
         }
         .sheet(item: $editingEmergency) { collection in
             EmergencyCollectionSheet(
-                mode: .edit, initialName: collection.name, initialCategories: collections.categories
-            ) { name, categories in
-                Task { await collections.updateEmergency(collection.id, name: name, categories: categories) }
+                mode: .edit, initialName: collection.name, initialCategories: collections.categories,
+                initialSearchFolders: collections.searchFolders
+            ) { name, categories, folders in
+                Task {
+                    await collections.updateEmergency(collection.id, name: name, categories: categories, searchFolders: folders)
+                }
             }
         }
         .collectionDeleteConfirmation(item: $deleting) { collection in
@@ -416,6 +422,12 @@ struct CollectionDetailView: View {
                     }
                     .buttonStyle(.link)
                 } else {
+                    if !collections.searchFolders.isEmpty {
+                        SearchScopeHint(folders: collections.searchFolders)
+                            .layoutPriority(-1)
+                        Text("·")
+                            .foregroundStyle(.secondary)
+                    }
                     Text(statusText)
                         .foregroundStyle(.secondary)
                 }

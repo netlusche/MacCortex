@@ -124,7 +124,23 @@ enum CollectionFolders {
     }
 
     static func isHidden(_ path: String, by folders: [String]) -> Bool {
+        isInside(path, folders)
+    }
+
+    /// Liegt die Datei in einem dieser Ordner (samt Unterordnern)?
+    static func isInside(_ path: String, _ folders: [String]) -> Bool {
         folders.contains { path.hasPrefix(normalized($0) + "/") }
+    }
+
+    /// Ordnerliste ohne Doppelte und ohne Ordner, die schon in einem anderen der Liste liegen.
+    static func withoutNested(_ folders: [String]) -> [String] {
+        let normalizedFolders = folders.map(normalized)
+        var result: [String] = []
+        for folder in normalizedFolders where !result.contains(folder) {
+            if normalizedFolders.contains(where: { $0 != folder && folder.hasPrefix($0 + "/") }) { continue }
+            result.append(folder)
+        }
+        return result
     }
 
     /// Bis zu `levels` übergeordnete Ordner einer Datei, der nächste zuerst – nie oberhalb des Benutzerordners.
@@ -140,7 +156,8 @@ enum CollectionFolders {
     }
 
     static func displayName(_ folder: String) -> String {
-        (folder as NSString).lastPathComponent
+        let name = (normalized(folder) as NSString).lastPathComponent
+        return name == "com~apple~CloudDocs" ? "iCloud Drive" : name
     }
 
     static func displayPath(_ folder: String) -> String {

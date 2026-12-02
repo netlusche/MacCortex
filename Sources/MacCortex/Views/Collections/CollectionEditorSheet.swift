@@ -10,15 +10,19 @@ struct CollectionEditorSheet: View {
     let mode: Mode
     var initialName = ""
     var initialTopic = ""
-    let onSave: (_ name: String, _ topic: String) -> Void
+    var initialSearchFolders: [String] = []
+    /// `searchFolders`: leer = ganzer Index.
+    let onSave: (_ name: String, _ topic: String, _ searchFolders: [String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var topic = ""
+    @State private var isRestricted = false
+    @State private var searchFolders: [String] = []
     @FocusState private var topicFocused: Bool
 
     private var canSave: Bool {
-        !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        !topic.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !(isRestricted && searchFolders.isEmpty)
     }
 
     var body: some View {
@@ -70,12 +74,14 @@ struct CollectionEditorSheet: View {
                     .foregroundStyle(.secondary)
             }
 
+            SearchScopeSection(isRestricted: $isRestricted, folders: $searchFolders)
+
             HStack {
                 Spacer()
                 Button("Abbrechen", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(mode == .create ? "Dokumente suchen" : "Sichern") {
-                    onSave(name, topic)
+                    onSave(name, topic, isRestricted ? searchFolders : [])
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -89,6 +95,8 @@ struct CollectionEditorSheet: View {
         .onAppear {
             name = initialName
             topic = initialTopic
+            searchFolders = initialSearchFolders
+            isRestricted = !initialSearchFolders.isEmpty
             topicFocused = true
         }
     }

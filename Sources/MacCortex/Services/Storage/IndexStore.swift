@@ -172,19 +172,48 @@ actor IndexStore {
     }
 
     /// Chunk-IDs zur Volltextanfrage, beste zuerst (BM25; Treffer im Dateinamen zählen doppelt).
+    /// Mit `folders` nur aus Dateien in diesen Ordnern (samt Unterordnern).
     /// Eine ungültige Anfrage ergibt keine Treffer statt eines Fehlers.
-    func keywordSearch(_ matchExpression: String, limit: Int) throws -> [Int64] {
-        let statement = try database.prepare("""
+    func keywordSearch(_ matchExpression: String, limit: Int, folders: [String] = []) throws -> [Int64] {
+        let prefixes = folders.map { CollectionFolders.normalized($0) + "/" }
+        // Mit Ordnern: erst die Volltextsuche einmal ausführen (MATERIALIZED), dann deren Treffer auf die Ordner
+        // filtern. Hängt der Filter direkt an der Volltextsuche, führt SQLite sie je Abschnitt im Ordner erneut aus –
+        // bei großen Ordnern Sekunden statt Millisekunden pro Anfrage.
+        let statement = try database.prepare(prefixes.isEmpty ? """
             SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?
             ORDER BY bm25(chunks_fts, 1.0, 2.0) LIMIT ?
+            """ : """
+            WITH matches AS MATERIALIZED (
+                SELECT rowid AS id, bm25(chunks_fts, 1.0, 2.0) AS rank FROM chunks_fts WHERE chunks_fts MATCH ?
+            )
+            SELECT m.id FROM matches m
+            JOIN chunks c ON c.id = m.id JOIN files f ON f.id = c.file_id
+            WHERE \(prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR "))
+            ORDER BY m.rank LIMIT ?
             """)
-        try statement.bind([.text(matchExpression), .int(Int64(limit))])
+        try statement.bind(
+            [.text(matchExpression)] + prefixes.flatMap { [SQLiteValue.text($0), .text($0)] } + [.int(Int64(limit))]
+        )
         var ids: [Int64] = []
         do {
             while try statement.step() { ids.append(statement.int64(0)) }
         } catch {
             return ids
         }
+        return ids
+    }
+
+    /// IDs aller Abschnitte aus Dateien in diesen Ordnern (samt Unterordnern) – für den Suchbereich einer Mappe.
+    func chunkIDs(inFolders folders: [String]) throws -> Set<Int64> {
+        let prefixes = folders.map { CollectionFolders.normalized($0) + "/" }
+        guard !prefixes.isEmpty else { return [] }
+        let statement = try database.prepare("""
+            SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE \(prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR "))
+            """)
+        try statement.bind(prefixes.flatMap { [SQLiteValue.text($0), .text($0)] })
+        var ids = Set<Int64>()
+        while try statement.step() { ids.insert(statement.int64(0)) }
         return ids
     }
 

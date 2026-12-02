@@ -16,9 +16,13 @@ struct VectorIndex: Sendable {
     let dimensions: Int
     private let matrix: [Float]
     private let rowByChunkID: [Int64: Int]
+    /// Nur diese Zeilen kommen als Treffer in Frage (Suchbereich einer Mappe); nil = alle.
+    private var allowedRows: [Bool]?
+    private var allowedCount: Int?
 
     var count: Int { chunkIDs.count }
-    var isEmpty: Bool { chunkIDs.isEmpty }
+    var isEmpty: Bool { (allowedCount ?? chunkIDs.count) == 0 }
+    var isRestricted: Bool { allowedRows != nil }
 
     init(_ embeddings: EmbeddingMatrix) {
         chunkIDs = embeddings.chunkIDs
@@ -36,6 +40,21 @@ struct VectorIndex: Sendable {
         rowByChunkID = Dictionary(embeddings.chunkIDs.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// Derselbe Index, aber nur `chunkIDs` kommen als Treffer in Frage. Die Vektoren werden nicht kopiert.
+    func restricted(to allowed: Set<Int64>) -> VectorIndex {
+        var copy = self
+        var rows = [Bool](repeating: false, count: chunkIDs.count)
+        var count = 0
+        for id in allowed {
+            guard let row = rowByChunkID[id], !rows[row] else { continue }
+            rows[row] = allowedRows?[row] ?? true
+            if rows[row] { count += 1 }
+        }
+        copy.allowedRows = rows
+        copy.allowedCount = count
+        return copy
+    }
+
     /// Cosine-Ähnlichkeit einzelner Chunks zur Anfrage (z. B. für reine Stichworttreffer).
     func similarity(of ids: [Int64], to query: [Float]) -> [Int64: Float] {
         guard !isEmpty, query.count == dimensions else { return [:] }
@@ -44,7 +63,7 @@ struct VectorIndex: Sendable {
         var result: [Int64: Float] = [:]
         matrix.withUnsafeBufferPointer { matrixBuffer in
             for id in ids {
-                guard let row = rowByChunkID[id] else { continue }
+                guard let row = rowByChunkID[id], allowedRows?[row] ?? true else { continue }
                 var dot: Float = 0
                 vDSP_dotpr(matrixBuffer.baseAddress! + row * dimensions, 1, normalizedQuery, 1, &dot, vDSP_Length(dimensions))
                 result[id] = dot
@@ -73,6 +92,9 @@ struct VectorIndex: Sendable {
                     )
                 }
             }
+        }
+        if let allowedRows {
+            for row in scores.indices where !allowedRows[row] { scores[row] = -.infinity }
         }
         return Self.topMatches(scores: scores, ids: chunkIDs, limit: limit)
     }

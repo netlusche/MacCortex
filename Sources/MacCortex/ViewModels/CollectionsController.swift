@@ -28,6 +28,8 @@ final class CollectionsController {
     private(set) var lastRefreshResult: [Int64: CollectionRefreshResult] = [:]
     /// Ausgeschlossene Ordner der geöffneten Mappe.
     private(set) var excludedFolders: [String] = []
+    /// Suchbereich der geöffneten Mappe – leer = ganzer Index.
+    private(set) var searchFolders: [String] = []
     /// Kategorien der geöffneten Notfallmappe (leer bei Themenmappen).
     private(set) var categories: [EmergencyCategory] = []
     /// Einträge der geöffneten Notfallmappe (Anbieter, Nummern, Kontakt …).
@@ -120,6 +122,7 @@ final class CollectionsController {
             }
             let loaded = try await store.items(in: id)
             let folders = try await store.excludedFolders(in: id)
+            let scope = try await store.searchFolders(in: id)
             let loadedCategories = collection.kind == .emergency ? try await store.categories(in: id) : []
             let loadedEntries = collection.kind == .emergency ? try await store.entries(in: id) : []
             let paths = loaded.map(\.path)
@@ -129,6 +132,7 @@ final class CollectionsController {
             openCollection = collection
             items = loaded
             excludedFolders = folders
+            searchFolders = scope
             categories = loadedCategories
             entries = loadedEntries
             missingPaths = missing
@@ -145,16 +149,18 @@ final class CollectionsController {
     // MARK: Anlegen, Bearbeiten, Löschen
 
     /// Legt eine Themenmappe an, öffnet sie und sucht sofort nach passenden Dokumenten.
-    func create(name: String, topic: String) async {
+    func create(name: String, topic: String, searchFolders folders: [String] = []) async {
         guard let store else { return }
         let topic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = Self.resolvedName(name, topic: topic)
         do {
             let collection = try await store.create(name: name, kind: .topic, topic: topic)
+            try await store.setSearchFolders(folders, in: collection.id)
             await loadList()
             openCollection = collection
             items = []
             excludedFolders = []
+            searchFolders = CollectionFolders.withoutNested(folders)
             categories = []
             entries = []
             missingPaths = []
@@ -166,7 +172,7 @@ final class CollectionsController {
     }
 
     /// Legt eine Notfallmappe mit diesen Kategorien an, öffnet sie und sucht sofort je Kategorie.
-    func createEmergency(name: String, categories: [EmergencyCategory]) async {
+    func createEmergency(name: String, categories: [EmergencyCategory], searchFolders folders: [String] = []) async {
         guard let store else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
@@ -175,10 +181,12 @@ final class CollectionsController {
                 kind: .emergency, topic: EmergencyCategories.topic
             )
             try await store.setCategories(categories, in: collection.id)
+            try await store.setSearchFolders(folders, in: collection.id)
             await loadList()
             openCollection = collection
             items = []
             excludedFolders = []
+            searchFolders = CollectionFolders.withoutNested(folders)
             self.categories = EmergencyCategories.ordered(categories)
             entries = []
             missingPaths = []
@@ -190,31 +198,36 @@ final class CollectionsController {
     }
 
     /// Name und Kategorien einer Notfallmappe sichern. Ändert sich, wonach gesucht wird, wird gleich neu gesucht.
-    func updateEmergency(_ id: Int64, name: String, categories updated: [EmergencyCategory]) async {
+    /// `searchFolders`: neuer Suchbereich – nil lässt ihn, wie er ist.
+    func updateEmergency(
+        _ id: Int64, name: String, categories updated: [EmergencyCategory], searchFolders folders: [String]? = nil
+    ) async {
         guard let store else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         do {
             let previous = try await store.categories(in: id)
+            let scopeChanged = try await changeSearchFolders(folders, in: id)
             guard let collection = try await store.collection(id: id) else { return }
             try await store.update(
                 id: id, name: trimmed.isEmpty ? EmergencyCategories.defaultName : trimmed, topic: collection.topic
             )
             try await store.setCategories(updated, in: id)
             await reload(id)
-            if Self.needsSearch(old: previous, new: updated) { refresh(id) }
+            if scopeChanged || Self.needsSearch(old: previous, new: updated) { refresh(id) }
         } catch {
             activity[id] = .failed(error.localizedDescription)
         }
     }
 
     /// Neu suchen, wenn eine Kategorie hinzukommt, wieder zutrifft (auch über ihre Hauptkategorie)
-    /// oder andere Suchbegriffe hat. Wegnehmen oder „trifft nicht zu“ wirkt ohne Suche (Vorschläge werden nur ausgeblendet).
+    /// oder andere Suchbegriffe bzw. einen anderen eigenen Suchbereich hat. Wegnehmen oder „trifft nicht zu“ wirkt ohne Suche (Vorschläge werden nur ausgeblendet).
     nonisolated static func needsSearch(old: [EmergencyCategory], new: [EmergencyCategory]) -> Bool {
         let previous = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         return new.contains { category in
             guard new.isActive(category) else { return false }
             guard let before = previous[category.key] else { return true }
             return !old.isActive(before) || before.terms != category.terms
+                || CollectionFolders.withoutNested(before.searchFolders) != CollectionFolders.withoutNested(category.searchFolders)
         }
     }
 
@@ -258,18 +271,35 @@ final class CollectionsController {
         return first.isEmpty ? "Neue Mappe" : String(first.prefix(60))
     }
 
-    func update(_ id: Int64, name: String, topic: String) async {
+    /// `searchFolders`: neuer Suchbereich – nil lässt ihn, wie er ist.
+    func update(_ id: Int64, name: String, topic: String, searchFolders folders: [String]? = nil) async {
         guard let store, let current = summaries.first(where: { $0.id == id })?.collection ?? openCollection else { return }
         let topic = topic.trimmingCharacters(in: .whitespacesAndNewlines)
         let name = Self.resolvedName(name, topic: topic)
         do {
             try await store.update(id: id, name: name, topic: topic)
+            let scopeChanged = try await changeSearchFolders(folders, in: id)
             await reload(id)
-            // Neues Thema → gleich passend suchen.
-            if topic != current.topic { refresh(id, isInitial: false) }
+            // Neues Thema oder anderer Suchbereich → gleich passend suchen.
+            if topic != current.topic || scopeChanged { refresh(id, isInitial: false) }
         } catch {
             activity[id] = .failed(error.localizedDescription)
         }
+    }
+
+    /// Suchbereich einer (nicht unbedingt geöffneten) Mappe – für das Bearbeiten-Blatt.
+    func loadSearchFolders(_ id: Int64) async -> [String] {
+        guard let store else { return [] }
+        return (try? await store.searchFolders(in: id)) ?? []
+    }
+
+    /// Sichert einen geänderten Suchbereich. - Returns: true, wenn er sich geändert hat (dann neu suchen).
+    private func changeSearchFolders(_ folders: [String]?, in id: Int64) async throws -> Bool {
+        guard let store, let folders else { return false }
+        let before = try await store.searchFolders(in: id)
+        guard CollectionFolders.withoutNested(folders) != before else { return false }
+        try await store.setSearchFolders(folders, in: id)
+        return true
     }
 
     func delete(_ id: Int64) async {
@@ -283,6 +313,7 @@ final class CollectionsController {
                 openCollection = nil
                 items = []
                 excludedFolders = []
+                searchFolders = []
                 categories = []
                 entries = []
             }
@@ -700,16 +731,19 @@ final class CollectionsController {
                 guard let collection = try await store.collection(id: id) else { return }
                 let index = try await self.readyIndex()
                 let embedder = OllamaEmbedder(service: self.ollama.service, modelName: self.settings.embeddingModel)
+                let scope = try await store.searchFolders(in: id)
                 let candidates: [CollectionCandidate]
                 switch collection.kind {
                 case .topic:
-                    candidates = try await CollectionFinder(store: indexStore, embedder: embedder)
-                        .find(topic: collection.topic, in: index)
+                    var finder = CollectionFinder(store: indexStore, embedder: embedder)
+                    finder.folders = scope
+                    candidates = try await finder.find(topic: collection.topic, in: index)
                 case .emergency:
                     let categories = try await store.categories(in: id)
                     defer { self.searchProgress[id] = nil }
-                    candidates = try await EmergencyFinder(store: indexStore, embedder: embedder)
-                        .find(categories: categories, in: index) { done, total in
+                    var finder = EmergencyFinder(store: indexStore, embedder: embedder)
+                    finder.folders = scope
+                    candidates = try await finder.find(categories: categories, in: index) { done, total in
                             await MainActor.run { self.searchProgress[id] = (done, total) }
                         }
                 }

@@ -14,6 +14,9 @@ struct EmergencyCategory: Sendable, Identifiable, Equatable, Hashable {
     var isApplicable = true
     /// Schlüssel der Hauptkategorie – nil für eine Hauptkategorie.
     var parentKey: String? = nil
+    /// Eigener Suchbereich (Ordner samt Unterordnern). Leer = wie übergeordnet (Hauptkategorie bzw. Mappe).
+    /// Ein eigener Bereich ersetzt den übergeordneten, er schränkt ihn nicht nur ein.
+    var searchFolders: [String] = []
 
     var id: String { key }
     var isBuiltIn: Bool { EmergencyCategories.defaults.contains { $0.key == key } }
@@ -262,6 +265,13 @@ extension Array where Element == EmergencyCategory {
         guard category.isApplicable else { return false }
         guard let parentKey = category.parentKey else { return true }
         return self.category(parentKey)?.isApplicable ?? true
+    }
+
+    /// Wirksamer Suchbereich: der eigene, sonst der der Hauptkategorie, sonst der der Mappe (leer = ganzer Index).
+    func effectiveSearchFolders(of category: EmergencyCategory, collection: [String]) -> [String] {
+        if !category.searchFolders.isEmpty { return category.searchFolders }
+        if let parent = self.category(category.parentKey), !parent.searchFolders.isEmpty { return parent.searchFolders }
+        return collection
     }
 
     /// „Versicherungen › Haftpflicht“ bzw. nur „Steuern“.

@@ -13,6 +13,9 @@ struct EmergencyFinder: Sendable {
 
     var documentsPerCategory = 40
     var documentsPerSubcategory = 20
+    /// Suchbereich der Mappe (leer = ganzer Index) – gilt auch für Treffer über Ordner- und Dateinamen.
+    /// Kategorien mit eigenem Suchbereich suchen stattdessen dort (`EmergencyCategory.searchFolders`).
+    var folders: [String] = []
     var nameMatchesPerCategory = 25
     var home = NSHomeDirectory()
 
@@ -33,20 +36,36 @@ struct EmergencyFinder: Sendable {
         let applicable = categories.filter { categories.isActive($0) }
         guard !applicable.isEmpty else { return [] }
 
+        // Wirksamer Suchbereich je Kategorie; gleiche Bereiche teilen sich den eingeschränkten Index.
+        let scopes = Dictionary(
+            applicable.map { ($0.key, categories.effectiveSearchFolders(of: $0, collection: folders)) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var scopedIndexes: [[String]: VectorIndex] = [:]
+
         var finder = CollectionFinder(store: store, embedder: embedder)
         var results: [(category: String, candidates: [CollectionCandidate])] = []
         for (offset, category) in applicable.enumerated() {
             try Task.checkCancellation()
             await progress?(offset, applicable.count)
+            let scope = scopes[category.key] ?? folders
+            finder.folders = scope
+            let categoryIndex: VectorIndex
+            if let cached = scopedIndexes[scope] {
+                categoryIndex = cached
+            } else {
+                categoryIndex = try await finder.scoped(index)
+                scopedIndexes[scope] = categoryIndex
+            }
             finder.maxDocuments = category.isSubcategory ? documentsPerSubcategory : documentsPerCategory
-            let found = index.isEmpty ? [] : try await finder.find(topic: category.terms, in: index)
+            let found = categoryIndex.isEmpty ? [] : try await finder.find(topic: category.terms, in: categoryIndex)
             results.append((category.key, found))
         }
         await progress?(applicable.count, applicable.count)
 
         let files = try await store.allFiles().values.filter { $0.status != .failed && $0.status != .cloudOnly }
         let nameMatches = Self.nameMatches(
-            files: files.map { ($0.path, $0.mtime) }, categories: applicable, home: home
+            files: files.map { ($0.path, $0.mtime) }, categories: applicable, home: home, scopes: scopes
         )
         let allPaths = Set(results.flatMap { $0.candidates.flatMap(\.allPaths) } + nameMatches.map(\.path))
         let hashes = try await store.fileHashes(paths: Array(allPaths))
@@ -71,8 +90,10 @@ struct EmergencyFinder: Sendable {
     /// Dateien, deren Ordner- oder Dateiname zu einer Kategorie passt – je Kategorie die neuesten zuerst.
     /// Passt ein Name zu mehreren Kategorien, zählt die erste – Unterkategorien vor ihrer Hauptkategorie
     /// („Hausratversicherung“ gehört zu „Hausrat & Wohngebäude“, nicht allgemein zu „Versicherungen“).
+    /// `scopes`: wirksamer Suchbereich je Kategorie – eine Datei außerhalb zählt für diese Kategorie nicht.
     static func nameMatches(
-        files: [(path: String, mtime: Double)], categories: [EmergencyCategory], home: String
+        files: [(path: String, mtime: Double)], categories: [EmergencyCategory], home: String,
+        scopes: [String: [String]] = [:]
     ) -> [NameMatch] {
         let specificFirst = categories.filter { $0.parentKey == nil }.flatMap { parent in
             categories.filter { $0.parentKey == parent.key } + [parent]
@@ -83,6 +104,7 @@ struct EmergencyFinder: Sendable {
         var matches: [NameMatch] = []
         for file in files {
             for (key, words) in keywords {
+                if let scope = scopes[key], !scope.isEmpty, !CollectionFolders.isInside(file.path, scope) { continue }
                 if let name = EmergencyCategories.matchingName(in: file.path, keywords: words, home: home) {
                     matches.append(NameMatch(category: key, path: file.path, name: name, mtime: file.mtime))
                     break

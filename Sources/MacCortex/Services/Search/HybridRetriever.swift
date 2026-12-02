@@ -24,6 +24,9 @@ struct HybridRetriever: Sendable {
     var candidatesPerList = 60
     /// Übliche Konstante der Reciprocal Rank Fusion.
     var fusionConstant = 60.0
+    /// Suchbereich: Stichworttreffer nur aus diesen Ordnern (leer = alle). Für die Bedeutungssuche wird der
+    /// Index selbst eingeschränkt (`VectorIndex.restricted`).
+    var folders: [String] = []
 
     /// - Parameters:
     ///   - semanticQuery: Text, der eingebettet wird (im Chat ggf. um die vorige Frage ergänzt).
@@ -47,7 +50,7 @@ struct HybridRetriever: Sendable {
         let keywords = KeywordQuery(keywordQuery ?? semanticQuery)
         let keywordIDs: [Int64]
         if let expression = keywords.matchExpression {
-            keywordIDs = try await store.keywordSearch(expression, limit: candidatesPerList)
+            keywordIDs = try await store.keywordSearch(expression, limit: candidatesPerList, folders: folders)
         } else {
             keywordIDs = []
         }

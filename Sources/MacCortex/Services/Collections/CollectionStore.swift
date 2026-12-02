@@ -8,7 +8,9 @@ actor CollectionStore {
     /// · 5 = Notfallmappe: Kategorien je Mappe (`collection_categories`), Kategorie und Namens-Treffer je Dokument
     /// · 6 = Notfallmappe: Einträge (`emergency_entries`), „Wichtige Hinweise“, „schon ausgelesen“ je Dokument
     /// · 7 = Notfallmappe: Unterkategorien (`collection_categories.parent_key`)
-    static let schemaVersion = 7
+    /// · 8 = Suchbereich je Mappe (`collection_search_folders`)
+    /// · 9 = Notfallmappe: eigener Suchbereich je Kategorie (`collection_categories.search_folders`)
+    static let schemaVersion = 9
 
     private let database: SQLiteDatabase
     let url: URL
@@ -60,6 +62,14 @@ actor CollectionStore {
                 collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
                 folder        TEXT    NOT NULL,
                 created_at    REAL    NOT NULL,
+                PRIMARY KEY (collection_id, folder)
+            );
+
+            -- Schema 8: Suchbereich – nur diese Ordner (samt Unterordnern) werden durchsucht; keine Zeile = ganzer Index.
+            CREATE TABLE IF NOT EXISTS collection_search_folders (
+                collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                folder        TEXT    NOT NULL,
+                position      INTEGER NOT NULL,
                 PRIMARY KEY (collection_id, folder)
             );
 
@@ -115,8 +125,13 @@ actor CollectionStore {
             try database.execute("ALTER TABLE collection_items ADD COLUMN entries_extracted INTEGER NOT NULL DEFAULT 0")
         }
         // Schema 7: Unterkategorien.
-        if !(try Self.columnNames(of: "collection_categories", in: database)).contains("parent_key") {
+        let categoryColumns = try Self.columnNames(of: "collection_categories", in: database)
+        if !categoryColumns.contains("parent_key") {
             try database.execute("ALTER TABLE collection_categories ADD COLUMN parent_key TEXT")
+        }
+        // Schema 9: eigener Suchbereich je Kategorie (JSON-Liste von Ordnern; leer = wie übergeordnet).
+        if !categoryColumns.contains("search_folders") {
+            try database.execute("ALTER TABLE collection_categories ADD COLUMN search_folders TEXT NOT NULL DEFAULT '[]'")
         }
         let collectionColumns = try Self.columnNames(of: "collections", in: database)
         if !collectionColumns.contains("summary") {
@@ -219,7 +234,7 @@ actor CollectionStore {
 
     func categories(in collectionID: Int64) throws -> [EmergencyCategory] {
         let statement = try database.prepare("""
-            SELECT key, title, symbol, terms, applicable, parent_key FROM collection_categories
+            SELECT key, title, symbol, terms, applicable, parent_key, search_folders FROM collection_categories
             WHERE collection_id = ? ORDER BY position, key
             """)
         try statement.bind([.int(collectionID)])
@@ -231,7 +246,8 @@ actor CollectionStore {
                 symbol: statement.text(2) ?? EmergencyCategories.customSymbol,
                 terms: statement.text(3) ?? "",
                 isApplicable: statement.int(4) != 0,
-                parentKey: statement.text(5)
+                parentKey: statement.text(5),
+                searchFolders: Self.decodePaths(statement.text(6))
             ))
         }
         return EmergencyCategories.ordered(result)
@@ -245,14 +261,17 @@ actor CollectionStore {
             let previous = try self.categories(in: collectionID)
             try database.prepare("DELETE FROM collection_categories WHERE collection_id = ?").run([.int(collectionID)])
             let insert = try database.prepare("""
-                INSERT INTO collection_categories(collection_id, key, title, symbol, terms, position, applicable, parent_key)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO collection_categories(
+                    collection_id, key, title, symbol, terms, position, applicable, parent_key, search_folders
+                )
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """)
             for (position, category) in ordered.enumerated() {
                 try insert.run([
                     .int(collectionID), .text(category.key), .text(category.title), .text(category.symbol),
                     .text(category.terms), .int(Int64(position)), .int(category.isApplicable ? 1 : 0),
-                    .optionalText(category.parentKey)
+                    .optionalText(category.parentKey),
+                    .text(Self.encodePaths(CollectionFolders.withoutNested(category.searchFolders)))
                 ])
             }
             // Entfernte Unterkategorie, deren Hauptkategorie bleibt: Inhalt wandert nach oben.
@@ -327,6 +346,34 @@ actor CollectionStore {
     func setIncludeSummary(_ include: Bool, in collectionID: Int64) throws {
         try database.prepare("UPDATE collections SET include_summary = ? WHERE id = ?")
             .run([.int(include ? 1 : 0), .int(collectionID)])
+    }
+
+    // MARK: Suchbereich
+
+    /// Ordner, auf die sich die Suche der Mappe beschränkt – leer = ganzer Index.
+    func searchFolders(in collectionID: Int64) throws -> [String] {
+        let statement = try database.prepare("""
+            SELECT folder FROM collection_search_folders WHERE collection_id = ? ORDER BY position, folder
+            """)
+        try statement.bind([.int(collectionID)])
+        var folders: [String] = []
+        while try statement.step() {
+            if let folder = statement.text(0) { folders.append(folder) }
+        }
+        return folders
+    }
+
+    /// Ersetzt den Suchbereich (doppelte und verschachtelte Ordner werden zusammengefasst).
+    func setSearchFolders(_ folders: [String], in collectionID: Int64) throws {
+        try database.transaction {
+            try database.prepare("DELETE FROM collection_search_folders WHERE collection_id = ?").run([.int(collectionID)])
+            let insert = try database.prepare("""
+                INSERT INTO collection_search_folders(collection_id, folder, position) VALUES (?, ?, ?)
+                """)
+            for (position, folder) in CollectionFolders.withoutNested(folders).enumerated() {
+                try insert.run([.int(collectionID), .text(folder), .int(Int64(position))])
+            }
+        }
     }
 
     // MARK: Ausgeschlossene Ordner

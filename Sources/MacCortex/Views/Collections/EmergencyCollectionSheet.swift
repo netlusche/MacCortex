@@ -10,17 +10,22 @@ struct EmergencyCollectionSheet: View {
     let mode: Mode
     var initialName = EmergencyCategories.defaultName
     var initialCategories = EmergencyCategories.defaults
-    let onSave: (_ name: String, _ categories: [EmergencyCategory]) -> Void
+    var initialSearchFolders: [String] = []
+    /// `searchFolders`: leer = ganzer Index.
+    let onSave: (_ name: String, _ categories: [EmergencyCategory], _ searchFolders: [String]) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var categories: [EmergencyCategory] = []
     @State private var expanded: Set<String> = []
+    @State private var isRestricted = false
+    @State private var searchFolders: [String] = []
     @FocusState private var focusedTitle: String?
 
     private var canSave: Bool {
         categories.topLevel.contains(where: \.isApplicable)
             && categories.allSatisfy { !$0.title.trimmed.isEmpty && (!categories.isActive($0) || !$0.terms.trimmed.isEmpty) }
+            && !(isRestricted && searchFolders.isEmpty)
     }
 
     var body: some View {
@@ -60,7 +65,7 @@ struct EmergencyCollectionSheet: View {
                     }
                     .padding(.horizontal, 10)
                 }
-                .frame(minHeight: 300, maxHeight: 420)
+                .frame(minHeight: 240, maxHeight: 360)
                 .background(.background, in: RoundedRectangle(cornerRadius: 8))
                 .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary))
 
@@ -72,12 +77,14 @@ struct EmergencyCollectionSheet: View {
                 .buttonStyle(.borderless)
             }
 
+            SearchScopeSection(isRestricted: $isRestricted, folders: $searchFolders)
+
             HStack {
                 Spacer()
                 Button("Abbrechen", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
                 Button(mode == .create ? "Dokumente suchen" : "Sichern") {
-                    onSave(name, cleaned(categories))
+                    onSave(name, cleaned(categories), isRestricted ? searchFolders : [])
                     dismiss()
                 }
                 .keyboardShortcut(.defaultAction)
@@ -90,6 +97,8 @@ struct EmergencyCollectionSheet: View {
         .onAppear {
             name = initialName
             categories = initialCategories
+            searchFolders = initialSearchFolders
+            isRestricted = !initialSearchFolders.isEmpty
         }
     }
 
@@ -124,6 +133,13 @@ struct EmergencyCollectionSheet: View {
                                 Text(children.count == 1 ? "1 Unterkategorie" : "\(children.count) Unterkategorien")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
+                            }
+                            if !value.searchFolders.isEmpty, !isExpanded {
+                                Image(systemName: "scope")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                                    .help("Eigener Suchbereich: "
+                                          + value.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))
                             }
                         }
                     } icon: {
@@ -171,6 +187,10 @@ struct EmergencyCollectionSheet: View {
                         Spacer(minLength: 8)
                         rowActions(category)
                     }
+                    CategoryScopeControl(
+                        folders: category.searchFolders,
+                        inheritedTitle: categories.category(value.parentKey).map { "Wie „\($0.title)“" } ?? "Wie die Mappe"
+                    )
                     if !value.isSubcategory {
                         subcategories(of: value, children: children)
                     }

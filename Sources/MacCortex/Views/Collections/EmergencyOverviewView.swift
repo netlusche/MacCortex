@@ -207,47 +207,55 @@ struct EmergencyOverviewView: View {
         let key: String
         let title: String
         let symbol: String
+        /// Bei Unterkategorien je eine Gruppe mit Zwischenüberschrift (zuletzt „Allgemein“), sonst eine ohne.
+        let groups: [SubGroup]
+
+        var id: String { key }
+    }
+
+    private struct SubGroup: Identifiable {
+        let key: String
+        /// Zwischenüberschrift – nil, wenn die Hauptkategorie keine Unterkategorien hat.
+        let title: String?
         let entries: [EmergencyEntry]
         /// Aufgenommene Dokumente, die zu keinem Eintrag gehören.
         let documents: [CollectionItem]
 
         var id: String { key }
+        var isEmpty: Bool { entries.isEmpty && documents.isEmpty }
     }
 
-    /// Ein Abschnitt je Hauptkategorie (Unterkategorien eingeschlossen) – darin erst die Unterkategorien
-    /// in ihrer Reihenfolge, dann „Allgemein“. Die Unterkategorie steht klein auf der Karte.
+    /// Ein Abschnitt je Hauptkategorie; hat sie Unterkategorien, darin je Unterkategorie eine Zwischenüberschrift
+    /// in ihrer Reihenfolge, zuletzt „Allgemein“ für das, was direkt in der Hauptkategorie liegt.
     private var sections: [Section] {
         let categories = collections.categories
         let linked = Set(collections.entries.flatMap(\.documents))
         let unlinked = documents.filter { !linked.contains($0.path) }
         let keys = Set(categories.map(\.key))
-        let order = Dictionary(
-            categories.topLevel.flatMap { parent in categories.children(of: parent.key).map(\.key) + [parent.key] }
-                .enumerated().map { ($1, $0) },
-            uniquingKeysWith: { first, _ in first }
-        )
-        func rank(_ key: String?) -> Int { key.flatMap { order[$0] } ?? Int.max }
-        var result = categories.topLevel.compactMap { category -> Section? in
-            let family = categories.family(of: category.key)
-            let entries = collections.entries.enumerated()
-                .filter { $0.element.category.map(family.contains) ?? false }
-                .sorted { (rank($0.element.category), $0.offset) < (rank($1.element.category), $1.offset) }
-                .map(\.element)
-            let documents = unlinked.enumerated()
-                .filter { $0.element.category.map(family.contains) ?? false }
-                .sorted { (rank($0.element.category), $0.offset) < (rank($1.element.category), $1.offset) }
-                .map(\.element)
-            guard !entries.isEmpty || !documents.isEmpty else { return nil }
-            return Section(
-                key: category.key, title: category.title, symbol: category.symbol, entries: entries, documents: documents
+        func group(_ key: String, title: String?) -> SubGroup {
+            SubGroup(
+                key: key, title: title,
+                entries: collections.entries.filter { $0.category == key },
+                documents: unlinked.filter { $0.category == key }
             )
         }
-        let otherEntries = collections.entries.filter { $0.category.map { !keys.contains($0) } ?? true }
-        let otherDocuments = unlinked.filter { $0.category.map { !keys.contains($0) } ?? true }
-        if !otherEntries.isEmpty || !otherDocuments.isEmpty {
-            result.append(Section(
-                key: "", title: "Ohne Kategorie", symbol: "tray", entries: otherEntries, documents: otherDocuments
-            ))
+        var result = categories.topLevel.compactMap { category -> Section? in
+            let children = categories.children(of: category.key)
+            let groups = children.isEmpty
+                ? [group(category.key, title: nil)]
+                : children.map { group($0.key, title: $0.title) }
+                    + [group(category.key, title: EmergencyCategories.generalTitle)]
+            let filled = groups.filter { !$0.isEmpty }
+            guard !filled.isEmpty else { return nil }
+            return Section(key: category.key, title: category.title, symbol: category.symbol, groups: filled)
+        }
+        let other = SubGroup(
+            key: "", title: nil,
+            entries: collections.entries.filter { $0.category.map { !keys.contains($0) } ?? true },
+            documents: unlinked.filter { $0.category.map { !keys.contains($0) } ?? true }
+        )
+        if !other.isEmpty {
+            result.append(Section(key: "", title: "Ohne Kategorie", symbol: "tray", groups: [other]))
         }
         return result
     }
@@ -257,20 +265,29 @@ struct EmergencyOverviewView: View {
             Label(section.title, systemImage: section.symbol)
                 .font(.title3.weight(.semibold))
 
-            ForEach(section.entries) { entry in
-                entryCard(entry)
-            }
-
-            if !section.documents.isEmpty {
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(section.entries.isEmpty ? "Dokumente" : "Weitere Dokumente")
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(.secondary)
-                    ForEach(section.documents) { item in
-                        documentLink(item.path)
+            ForEach(section.groups) { group in
+                VStack(alignment: .leading, spacing: 10) {
+                    if let title = group.title {
+                        Text(title)
+                            .font(.headline)
+                            .padding(.top, group.id == section.groups.first?.id ? 0 : 6)
+                    }
+                    ForEach(group.entries) { entry in
+                        entryCard(entry)
+                    }
+                    if !group.documents.isEmpty {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(group.entries.isEmpty ? "Dokumente" : "Weitere Dokumente")
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(.secondary)
+                            ForEach(group.documents) { item in
+                                documentLink(item.path)
+                            }
+                        }
+                        .padding(.leading, 2)
                     }
                 }
-                .padding(.leading, 2)
+                .padding(.leading, group.title == nil ? 0 : 4)
             }
         }
     }
@@ -286,12 +303,6 @@ struct EmergencyOverviewView: View {
                 Text(entry.displayTitle)
                     .font(.headline)
                     .textSelection(.enabled)
-                if let subcategory = collections.categories.category(entry.category), subcategory.isSubcategory {
-                    Text(subcategory.title)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .help("Unterkategorie")
-                }
                 if entry.origin == .automatic, !entry.isChecked {
                     Text("nicht geprüft")
                         .font(.caption.weight(.medium))

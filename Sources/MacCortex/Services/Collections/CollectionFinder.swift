@@ -14,15 +14,20 @@ struct CollectionFinder: Sendable {
     var maxDocuments = 150
     var maxPartQueries = 8
     var fusionConstant = 60.0
+    /// Suchbereich der Mappe: nur Dokumente in diesen Ordnern (samt Unterordnern); leer = ganzer Index.
+    var folders: [String] = []
 
-    func find(topic: String, in index: VectorIndex) async throws -> [CollectionCandidate] {
+    func find(topic: String, in fullIndex: VectorIndex) async throws -> [CollectionCandidate] {
         let queries = Self.queries(for: topic, maxParts: maxPartQueries)
-        guard !queries.isEmpty, !index.isEmpty else { return [] }
+        guard !queries.isEmpty, !fullIndex.isEmpty else { return [] }
+        let index = try await scoped(fullIndex)
+        guard !index.isEmpty else { return [] }
 
-        let retriever = HybridRetriever(
+        var retriever = HybridRetriever(
             store: store, embedder: embedder,
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidatesPerQuery
         )
+        retriever.folders = folders
         var rankings: [[RetrievedChunk]] = []
         for query in queries {
             try Task.checkCancellation()
@@ -35,6 +40,12 @@ struct CollectionFinder: Sendable {
             rankings: rankings, details: details, hashes: hashes,
             maxDocuments: maxDocuments, fusionConstant: fusionConstant
         )
+    }
+
+    /// Der Index, eingeschränkt auf den Suchbereich (einmal je Suche; ein schon eingeschränkter bleibt, wie er ist).
+    func scoped(_ index: VectorIndex) async throws -> VectorIndex {
+        guard !folders.isEmpty, !index.isRestricted else { return index }
+        return index.restricted(to: try await store.chunkIDs(inFolders: folders))
     }
 
     /// Das ganze Thema plus – bei mehreren Begriffen – jeder Teil einzeln (getrennt durch Komma, Semikolon oder Zeilenumbruch).
