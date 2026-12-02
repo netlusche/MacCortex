@@ -81,20 +81,40 @@ private struct CollectionListView: View {
             }
         } else {
             List(collections.summaries) { summary in
-                NavigationLink(value: summary.id) {
-                    CollectionSummaryRow(summary: summary, isSearching: collections.isSearching(summary.id))
+                // „⋯“ steht neben dem Link, nicht darin – sonst gilt die ganze Zeile für VoiceOver als Menü-Knopf.
+                HStack(spacing: 10) {
+                    NavigationLink(value: summary.id) {
+                        CollectionSummaryRow(summary: summary, isSearching: collections.isSearching(summary.id))
+                    }
+                    Menu {
+                        actions(for: summary)
+                    } label: {
+                        Image(systemName: "ellipsis")
+                    }
+                    .menuStyle(.borderlessButton)
+                    .menuIndicator(.hidden)
+                    .fixedSize()
+                    .help("Aktualisieren, bearbeiten oder löschen")
+                    .accessibilityLabel("Aktionen für „\(summary.collection.name)“")
                 }
-                .contextMenu {
-                    Button("Aktualisieren") { collections.refresh(summary.id) }
-                        .disabled(collections.isSearching(summary.id))
-                    Button("Bearbeiten …") { editing = summary.collection }
-                    Divider()
-                    Button("Löschen …", role: .destructive) { deleting = summary.collection }
-                }
+                .contextMenu { actions(for: summary) }
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
+            // Wie Startseite und Mappen-Übersicht: begrenzte Breite, damit „⋯“ nah am Namen bleibt.
+            .frame(maxWidth: ContentWidth.reading)
+            .frame(maxWidth: .infinity)
         }
+    }
+
+    /// Dieselben Aktionen im „⋯“-Menü der Zeile und im Rechtsklick-Menü.
+    @ViewBuilder
+    private func actions(for summary: CollectionSummary) -> some View {
+        Button("Aktualisieren") { collections.refresh(summary.id) }
+            .disabled(collections.isSearching(summary.id))
+        Button("Bearbeiten …") { editing = summary.collection }
+        Divider()
+        Button("Löschen …", role: .destructive) { deleting = summary.collection }
     }
 }
 

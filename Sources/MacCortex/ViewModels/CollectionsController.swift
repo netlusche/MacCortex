@@ -344,6 +344,32 @@ final class CollectionsController {
         }
     }
 
+    // MARK: Übersichtsdatei
+
+    /// Übersicht der geöffneten Mappe – Grundlage für HTML, Markdown und PDF.
+    func overview(for id: Int64) -> CollectionOverview? {
+        guard let collection = openCollection, collection.id == id, !overviewItems.isEmpty else { return nil }
+        return CollectionOverview.make(collection: collection, items: overviewItems)
+    }
+
+    /// Erstellt die Übersicht als PDF in einem temporären Ordner, zum Ansehen.
+    /// Ältere Ansichts-PDFs werden dabei entfernt (nicht beim Schließen – sie könnten noch in „Vorschau“ offen sein).
+    func overviewPDF(for id: Int64) async throws -> URL {
+        guard let overview = overview(for: id) else { throw CollectionError.emptyOverview }
+        let folder = FileManager.default.temporaryDirectory.appending(path: "MacCortex-Übersicht", directoryHint: .isDirectory)
+        try? FileManager.default.removeItem(at: folder)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appending(path: Self.fileSafeName(overview.title) + " – Übersicht.pdf")
+        try await OverviewPDFRenderer.render(html: OverviewRenderer.html(overview), to: url)
+        return url
+    }
+
+    nonisolated static func fileSafeName(_ name: String) -> String {
+        let cleaned = name.replacingOccurrences(of: "[/:\\\\]", with: "-", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
+        return cleaned.isEmpty ? "Mappe" : String(cleaned.prefix(120))
+    }
+
     private func makeDescriber() async throws -> CollectionDescriber {
         guard await ollama.ensureRunning() else { throw SearchError.ollamaUnavailable }
         if let problem = chatModelProblem { throw CollectionError.noChatModel(problem) }
@@ -460,6 +486,7 @@ enum CollectionError: LocalizedError, Equatable {
     case emptyIndex
     case modelMismatch
     case noChatModel(String)
+    case emptyOverview
 
     var errorDescription: String? {
         switch self {
@@ -469,6 +496,8 @@ enum CollectionError: LocalizedError, Equatable {
             "Der Index passt nicht zum gewählten Embedding-Modell. Baue ihn in der Übersicht neu auf."
         case .noChatModel(let message):
             message
+        case .emptyOverview:
+            "Die Mappe enthält noch keine Dokumente."
         }
     }
 }

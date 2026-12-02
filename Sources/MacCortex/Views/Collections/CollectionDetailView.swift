@@ -37,13 +37,19 @@ struct CollectionDetailView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Kopfzeile in beiden Ansichten gleich breit – sonst springt der Umschalter beim Wechsel.
             topBar
+                .frame(maxWidth: ContentWidth.list)
+                .frame(maxWidth: .infinity)
             switch mode {
             case .documents:
                 header
+                    .frame(maxWidth: ContentWidth.list)
+                    .frame(maxWidth: .infinity)
                 Divider()
                 content
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: ContentWidth.list, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity)
             case .overview:
                 Divider()
                     .padding(.top, 12)

@@ -161,6 +161,21 @@ enum CollectionPrompt {
 
     static let documentScheme = "maccortex-doc"
 
+    /// Zerlegt den Text in normale Abschnitte und Verweise – für Ausgabeformate, die beides
+    /// unterschiedlich behandeln (z. B. maskieren und verlinken).
+    static func mapCitations(in text: String, plain: (String) -> String, citation: ([Int]) -> String) -> String {
+        let nsText = text as NSString
+        var result = ""
+        var last = 0
+        for match in citationPattern.matches(in: text, range: NSRange(location: 0, length: nsText.length)) {
+            result += plain(nsText.substring(with: NSRange(location: last, length: match.range.location - last)))
+            let inner = nsText.substring(with: match.range(at: 1))
+            result += citation(inner.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) })
+            last = match.range.location + match.range.length
+        }
+        return result + plain(nsText.substring(from: last))
+    }
+
     // MARK: Hilfsfunktionen
 
     private static let citationPattern = try! NSRegularExpression(pattern: #"\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\](?!\()"#)

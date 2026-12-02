@@ -115,7 +115,7 @@ struct ChatView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 20)
-                .frame(maxWidth: 780)
+                .frame(maxWidth: ContentWidth.reading)
                 .frame(maxWidth: .infinity)
             }
             .onChange(of: chat.turns.last?.text) {
@@ -180,15 +180,18 @@ struct ChatView: View {
                 .accessibilityLabel("Senden")
             }
         }
-        .padding(.horizontal, 20)
+        // Gleicher Rand und gleiche Spalte wie der Verlauf – das Feld steht bündig unter den Antworten.
+        .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .overlay(alignment: .bottomLeading) {
             Text("⏎ senden · ⇧⏎ neue Zeile")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
-                .padding(.leading, 34)
+                .padding(.leading, 38)
                 .padding(.bottom, 1)
                 .opacity(chat.input.isEmpty ? 0 : 1)
         }
+        .frame(maxWidth: ContentWidth.reading)
+        .frame(maxWidth: .infinity)
     }
 }

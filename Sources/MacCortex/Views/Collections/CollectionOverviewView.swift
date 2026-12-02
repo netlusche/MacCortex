@@ -15,6 +15,9 @@ struct CollectionOverviewView: View {
     @State private var editingPath: String?
     @State private var descriptionDraft = ""
     @State private var confirmsRegenerate = false
+    @State private var pdf: OverviewPDF?
+    @State private var rendersPDF = false
+    @State private var pdfError: String?
 
     private var documents: [CollectionItem] { collections.overviewItems }
     private var collection: DocumentCollection? { collections.openCollection }
@@ -30,6 +33,7 @@ struct CollectionOverviewView: View {
         } else {
             ScrollView {
                 VStack(alignment: .leading, spacing: 28) {
+                    actionBar
                     notices
                     summarySection
                     documentsSection
@@ -40,7 +44,7 @@ struct CollectionOverviewView: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                 }
-                .frame(maxWidth: 760, alignment: .leading)
+                .frame(maxWidth: ContentWidth.reading, alignment: .leading)
                 .padding(.horizontal, 28)
                 .padding(.vertical, 24)
                 .frame(maxWidth: .infinity)
@@ -53,6 +57,9 @@ struct CollectionOverviewView: View {
                 onPreview(documents[number - 1].path)
                 return .handled
             })
+            .sheet(item: $pdf) { pdf in
+                OverviewPDFSheet(pdf: pdf)
+            }
             .confirmationDialog("Eigene Fassung überschreiben?", isPresented: $confirmsRegenerate) {
                 Button("Neu erstellen", role: .destructive) { collections.generateSummary(in: id) }
             } message: {
@@ -61,10 +68,48 @@ struct CollectionOverviewView: View {
         }
     }
 
+    // MARK: Aktionen
+
+    private var actionBar: some View {
+        HStack(spacing: 10) {
+            Spacer(minLength: 0)
+            if rendersPDF {
+                ProgressView()
+                    .controlSize(.small)
+            }
+            Button {
+                showPDF()
+            } label: {
+                Label("Als PDF ansehen", systemImage: "doc.richtext")
+            }
+            .disabled(rendersPDF)
+            .help("Zeigt die Übersicht so, wie sie als PDF in die Mappe kommt")
+        }
+        .padding(.bottom, -16)
+    }
+
+    private func showPDF() {
+        rendersPDF = true
+        pdfError = nil
+        Task {
+            defer { rendersPDF = false }
+            do {
+                pdf = OverviewPDF(url: try await collections.overviewPDF(for: id))
+            } catch {
+                pdfError = error.localizedDescription
+            }
+        }
+    }
+
     // MARK: Hinweise
 
     @ViewBuilder
     private var notices: some View {
+        if let pdfError {
+            Label(pdfError, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(.orange)
+        }
         if let problem = collections.chatModelProblem {
             Label(problem, systemImage: "exclamationmark.triangle")
                 .font(.callout)

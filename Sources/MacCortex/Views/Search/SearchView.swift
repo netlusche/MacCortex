@@ -20,9 +20,12 @@ struct SearchView: View {
 
         VStack(spacing: 0) {
             searchField(query: $search.query)
+                .frame(maxWidth: ContentWidth.list)
+                .frame(maxWidth: .infinity)
             Divider()
             content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(maxWidth: ContentWidth.list, maxHeight: .infinity)
+                .frame(maxWidth: .infinity)
         }
         .onAppear { focusSearchField() }
         .onChange(of: coordinator.searchFocusRequest) { focusSearchField() }

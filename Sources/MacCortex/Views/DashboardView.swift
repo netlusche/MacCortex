@@ -14,8 +14,8 @@ struct DashboardView: View {
                 }
             }
             .padding(24)
-            .frame(maxWidth: 720, alignment: .leading)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: ContentWidth.reading, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .animation(.default, value: indexing.hasIssues)
         }
     }
