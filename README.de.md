@@ -26,6 +26,22 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 
 <!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
 
+## 📑 Inhalt
+
+- [✨ Funktionen](#-funktionen)
+- [📋 Voraussetzungen](#-voraussetzungen)
+- [🚀 Installation](#-installation)
+- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Chat](#chat) · [Mappen](#mappen) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
+- [📄 Unterstützte Formate](#-unterstützte-formate)
+- [⚙️ So funktioniert es](#%EF%B8%8F-so-funktioniert-es)
+- [🔐 Daten & Datenschutz](#-daten--datenschutz)
+- [🧹 Deinstallieren](#-deinstallieren)
+- [🩺 Fehlerbehebung](#-fehlerbehebung)
+- [🛠️ Entwicklung](#%EF%B8%8F-entwicklung)
+- [🗺️ Roadmap](#%EF%B8%8F-roadmap)
+- [📦 Veröffentlichung (für Maintainer)](#-veröffentlichung-für-maintainer)
+- [📜 Lizenz](#-lizenz)
+
 ## ✨ Funktionen
 
 | Funktion | Was dahintersteckt |
@@ -37,6 +53,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
+| 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert und lassen sich später aktualisieren. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
 | 🤖 **Freie Modellwahl** | Jedes lokal installierte Ollama-Chat-Modell, per Dropdown. MacCortex startet Ollama bei Bedarf selbst. |
 
@@ -169,6 +186,27 @@ scripts/build-app.sh --install --open
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 
+### Mappen
+
+Eine Mappe sammelt die Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“.
+
+- ➕ **Anlegen:** *Mappen* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), Thema und optional einen Namen eingeben. MacCortex durchsucht deinen Index nach Bedeutung und nach Stichwörtern und listet Vorschläge auf.
+- ✅ **Prüfen:** Reiter *Vorschläge* · *In der Mappe* · *Ausgeschlossen*. <kbd>↩</kbd> nimmt auf, <kbd>⌫</kbd> schließt aus, <kbd>Leertaste</kbd> zeigt die Vorschau; Mehrfachauswahl ist möglich. Identische Kopien erscheinen nur einmal; ganze Ordner lassen sich über das Kontextmenü aus den Vorschlägen ausblenden.
+- 🔄 **Aktualisieren** findet neue passende Dokumente und markiert sie als neu – deine Entscheidungen bleiben erhalten, auch wenn du das Thema änderst.
+- ⋯ **Aktionen:** Der ⋯-Knopf neben jeder Mappe (oder ein Rechtsklick) bietet Aktualisieren, Bearbeiten und Löschen. Beim Löschen einer Mappe bleiben deine Dateien unberührt.
+- 📝 **Übersicht** (Umschalter *Dokumente | Übersicht*): Kurzbeschreibungen je Dokument und eine Zusammenfassung des Themas mit klickbaren Quellenverweisen `[1]`, auf Knopfdruck geschrieben von deinem lokalen Chat-Modell. Prüfe und bearbeite sie, bevor du eine Mappe weitergibst; deine eigenen Texte werden nie überschrieben. Die Zusammenfassung lässt sich weglassen.
+- 📄 **Als PDF ansehen:** die Übersicht als A4-PDF, so wie sie später im Export liegt – in „Vorschau“ öffnen zum Drucken oder Sichern.
+- 📦 **Exportieren …** (in der Übersicht oder im ⋯-Menü): eine Datei mit der Übersicht (`Übersicht.pdf`, `.html`, `.md`) und einem Ordner `Dokumente` mit Kopien der Dokumente. Dokumente, die es nicht mehr gibt, werden weggelassen und vorher angezeigt.
+
+| Format | Sicherheit | Der Empfänger öffnet es … |
+|---|---|---|
+| 🔒 Verschlüsseltes Disk-Image (`.dmg`) – *empfohlen* | hoch (AES-256), auch Dateinamen verborgen | auf dem Mac per Doppelklick, dann Passwort |
+| 🔒 ZIP mit AES-256 | hoch (AES-256), Dateinamen sichtbar | mit 7-Zip (Windows) oder Keka (Mac) |
+| ⚠️ ZIP, klassisch verschlüsselt | gering (ZipCrypto) – schützt nur vor neugierigen Blicken | fast überall per Doppelklick, dann Passwort |
+| 🔓 ZIP ohne Verschlüsselung | keine | überall per Doppelklick |
+
+MacCortex speichert das Passwort nie – gib es dem Empfänger auf einem anderen Weg als die Datei.
+
 ### Menüleiste & Start bei Anmeldung
 
 - 🧠 Das Menüleisten-Symbol bietet Status, Suche, Chat, Sync und Einstellungen. Fenster schließen beendet MacCortex nicht.
@@ -219,6 +257,7 @@ flowchart TB
 ```
 MacCortex/
 ├─ Package.swift                 Swift Package (macOS 14+, keine externen Abhängigkeiten)
+├─ Sources/CArchive/             Deklarationen für die in macOS eingebaute libarchive (ZIP-Export)
 ├─ Resources/Info.plist          Bundle-Infos & Texte der Zugriffsabfragen
 ├─ scripts/
 │  ├─ build-app.sh               Bauen, signieren, installieren
@@ -231,9 +270,10 @@ MacCortex/
 │  │  │  └─ Extraction/          PDF-, TextKit-, ZIP/XML-, Spotlight-Extraktoren
 │  │  ├─ Storage/                SQLite-Wrapper & Index
 │  │  ├─ Search/                 Vektorindex & Suche
-│  │  └─ Chat/                   Quellenauswahl & Prompt
+│  │  ├─ Chat/                   Quellenauswahl & Prompt
+│  │  └─ Collections/            Mappen: Speicher, Vorschläge, Texte, Übersicht (HTML · Markdown · PDF), Export
 │  ├─ ViewModels/                Beobachtbare Controller
-│  └─ Views/                     SwiftUI (Übersicht, Suche, Chat, Einstellungen)
+│  └─ Views/                     SwiftUI (Übersicht, Suche, Chat, Mappen, Einstellungen)
 └─ Tests/MacCortexTests/         Unit- & optionale Integrationstests
 ```
 
@@ -244,6 +284,9 @@ MacCortex/
 | Was | Wo |
 |---|---|
 | 🗄️ Index (Texte & Embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
+| 💼 Mappen (Auswahl, Beschreibungen, Zusammenfassungen) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
+| 📄 Übersichts-PDF zum Ansehen | temporärer Ordner von macOS (`MacCortex-Übersicht`), wird beim nächsten Start entfernt |
+| 📦 Laufender Export | temporärer Ordner von macOS (`MacCortex-Export`) mit unverschlüsselten Kopien – wird gelöscht, sobald der Export fertig ist oder abgebrochen wird |
 | ⚙️ Einstellungen | macOS-Benutzereinstellungen (`com.netlusche.MacCortex`) |
 | 🤖 Modelle | verwaltet von Ollama (`~/.ollama`) |
 
@@ -261,7 +304,7 @@ MacCortex/
    ```bash
    rm -rf ~/Applications/MacCortex.app
    ```
-3. Index löschen:
+3. Index und Mappen löschen:
    ```bash
    rm -rf ~/Library/Application\ Support/MacCortex
    ```
@@ -360,7 +403,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
 - [x] 🎯 Vorschau in der App mit Sprung zur Fundstelle
 - [ ] 💼 **Mappen** – passende Dokumente sammeln, prüfen und mit Übersichtsdatei exportieren; Mappen bleiben gespeichert und lassen sich später aktualisieren
-  - [ ] 📁 Themenmappen – zu einem frei gewählten Thema (z. B. „Agiles Projektmanagement“), Übersicht mit Dokumentliste und Zusammenfassung mit Quellenverweisen; Export verschlüsselt oder unverschlüsselt
+  - [x] 📁 Themenmappen – zu einem frei gewählten Thema (z. B. „Agiles Projektmanagement“), Übersicht mit Dokumentliste und Zusammenfassung mit Quellenverweisen; Export verschlüsselt oder unverschlüsselt
   - [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP)
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen

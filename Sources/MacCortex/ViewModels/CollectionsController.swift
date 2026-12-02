@@ -356,12 +356,43 @@ final class CollectionsController {
     /// Ältere Ansichts-PDFs werden dabei entfernt (nicht beim Schließen – sie könnten noch in „Vorschau“ offen sein).
     func overviewPDF(for id: Int64) async throws -> URL {
         guard let overview = overview(for: id) else { throw CollectionError.emptyOverview }
-        let folder = FileManager.default.temporaryDirectory.appending(path: "MacCortex-Übersicht", directoryHint: .isDirectory)
+        let folder = Self.temporaryFolder(Self.overviewFolderName)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let url = folder.appending(path: Self.fileSafeName(overview.title) + " – Übersicht.pdf")
         try await OverviewPDFRenderer.render(html: OverviewRenderer.html(overview), to: url)
         return url
+    }
+
+    // MARK: Export
+
+    /// Was beim Export einer Mappe hineinkommt – direkt aus der Datenbank, die Mappe muss nicht geöffnet sein.
+    func exportPlan(for id: Int64) async throws -> CollectionExportPlan {
+        guard let store else { throw CollectionError.emptyOverview }
+        guard let collection = try await store.collection(id: id) else { throw CollectionError.emptyOverview }
+        let accepted = try await store.items(in: id).filter { $0.status == .accepted }
+        guard !accepted.isEmpty else { throw CollectionError.emptyOverview }
+        return await Task.detached(priority: .userInitiated) {
+            CollectionExporter.plan(collection: collection, items: accepted)
+        }.value
+    }
+
+    // MARK: Temporäre Dateien
+
+    /// Ansichts-PDFs der Übersicht.
+    nonisolated static let overviewFolderName = "MacCortex-Übersicht"
+    /// Zwischenablage beim Export – enthält unverschlüsselte Kopien der Dokumente.
+    nonisolated static let exportFolderName = "MacCortex-Export"
+
+    nonisolated static func temporaryFolder(_ name: String) -> URL {
+        FileManager.default.temporaryDirectory.appending(path: name, directoryHint: .isDirectory)
+    }
+
+    /// Beim App-Start: Reste früherer Sitzungen entfernen (Ansichts-PDFs, abgebrochene Exporte).
+    nonisolated static func removeTemporaryFiles() {
+        for name in [overviewFolderName, exportFolderName] {
+            try? FileManager.default.removeItem(at: temporaryFolder(name))
+        }
     }
 
     nonisolated static func fileSafeName(_ name: String) -> String {

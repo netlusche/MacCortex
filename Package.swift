@@ -8,13 +8,20 @@ let package = Package(
         .macOS(.v14)
     ],
     targets: [
+        // Zugang zur libarchive von macOS – für verschlüsselte ZIP-Exporte der Mappen.
+        .target(
+            name: "CArchive",
+            path: "Sources/CArchive",
+            linkerSettings: [.linkedLibrary("archive")]
+        ),
         .executableTarget(
             name: "MacCortex",
+            dependencies: ["CArchive"],
             path: "Sources/MacCortex"
         ),
         .testTarget(
             name: "MacCortexTests",
-            dependencies: ["MacCortex"],
+            dependencies: ["MacCortex", "CArchive"],
             path: "Tests/MacCortexTests"
         )
     ]

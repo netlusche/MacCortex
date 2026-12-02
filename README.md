@@ -26,6 +26,22 @@ Index your documents, search them by meaning and chat with them — without a si
 
 <!-- 📸 Screenshots will be added here (dashboard, search, chat). -->
 
+## 📑 Contents
+
+- [✨ Features](#-features)
+- [📋 Requirements](#-requirements)
+- [🚀 Installation](#-installation)
+- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Chat](#chat) · [Collections](#collections) · [Menu bar & launch at login](#menu-bar--launch-at-login)
+- [📄 Supported formats](#-supported-formats)
+- [⚙️ How it works](#%EF%B8%8F-how-it-works)
+- [🔐 Data & privacy](#-data--privacy)
+- [🧹 Uninstall](#-uninstall)
+- [🩺 Troubleshooting](#-troubleshooting)
+- [🛠️ Development](#%EF%B8%8F-development)
+- [🗺️ Roadmap](#%EF%B8%8F-roadmap)
+- [📦 Distribution (maintainers)](#-distribution-maintainers)
+- [📜 License](#-license)
+
 ## ✨ Features
 
 | Feature | What you get |
@@ -37,6 +53,7 @@ Index your documents, search them by meaning and chat with them — without a si
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *“wörtlich”* (verbatim) badge and **Show in Finder**. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. |
+| 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved and can be refreshed later. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
 | ⌨️ **Global hotkey & menu bar** | Bring up the search from any app (default <kbd>⌥</kbd> <kbd>Space</kbd>), menu bar icon, optional launch at login without a window. |
 | 🤖 **Model choice** | Any locally installed Ollama chat model, picked from a dropdown. MacCortex starts Ollama on demand. |
 
@@ -169,6 +186,27 @@ scripts/build-app.sh --install --open
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 
+### Collections
+
+A collection (*Mappe*) gathers the documents on one topic, e.g. “Agile project management”.
+
+- ➕ **Create:** *Mappen* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), enter the topic and optionally a name. MacCortex searches your index by meaning and by keyword and lists suggestions.
+- ✅ **Review:** tabs *Vorschläge* · *In der Mappe* · *Ausgeschlossen* (suggestions · in the collection · excluded). <kbd>↩</kbd> adds, <kbd>⌫</kbd> excludes, <kbd>Space</kbd> shows the preview; multiple selection works. Identical copies are listed once; whole folders can be hidden from the suggestions via the context menu.
+- 🔄 **Refresh** finds new matching documents and marks them as new — your decisions are kept, even after you change the topic.
+- ⋯ **Actions:** the ⋯ button next to each collection (or a right-click) offers refresh, edit and delete. Deleting a collection never touches your files.
+- 📝 **Overview** (switch *Dokumente | Übersicht*): short descriptions per document and a topic summary with clickable source references `[1]`, written by your local chat model on request. Edit them before you pass a collection on; your own texts are never overwritten. The summary can be left out.
+- 📄 **Als PDF ansehen** (view as PDF): the overview as an A4 PDF, the way it will be included in the export — open it in Preview to print or save it.
+- 📦 **Exportieren …** (in the overview or the ⋯ menu): one file with the overview (`Übersicht.pdf`, `.html`, `.md`) and a `Dokumente` folder with copies of the documents. Documents that no longer exist are left out and listed beforehand.
+
+| Format | Security | The recipient opens it … |
+|---|---|---|
+| 🔒 Encrypted disk image (`.dmg`) — *recommended* | high (AES-256), file names hidden too | on a Mac by double-click, then the password |
+| 🔒 ZIP with AES-256 | high (AES-256), file names visible | with 7-Zip (Windows) or Keka (Mac) |
+| ⚠️ ZIP, classic encryption | low (ZipCrypto) — only keeps out casual readers | almost anywhere by double-click, then the password |
+| 🔓 ZIP without encryption | none | anywhere by double-click |
+
+MacCortex never stores the password — share it with the recipient through a different channel than the file.
+
 ### Menu bar & launch at login
 
 - 🧠 The menu bar icon offers status, search, chat, sync and settings. Closing the window keeps MacCortex running.
@@ -219,6 +257,7 @@ flowchart TB
 ```
 MacCortex/
 ├─ Package.swift                 Swift Package (macOS 14+, no external dependencies)
+├─ Sources/CArchive/             Declarations for the libarchive built into macOS (ZIP export)
 ├─ Resources/Info.plist          Bundle info & permission texts
 ├─ scripts/
 │  ├─ build-app.sh               Build, sign, install
@@ -231,9 +270,10 @@ MacCortex/
 │  │  │  └─ Extraction/          PDF, TextKit, ZIP/XML, Spotlight extractors
 │  │  ├─ Storage/                SQLite wrapper & index store
 │  │  ├─ Search/                 Vector index & search service
-│  │  └─ Chat/                   Retrieval & prompt building
+│  │  ├─ Chat/                   Retrieval & prompt building
+│  │  └─ Collections/            Collections: store, finder, texts, overview (HTML · Markdown · PDF), export
 │  ├─ ViewModels/                Observable controllers
-│  └─ Views/                     SwiftUI (dashboard, search, chat, settings)
+│  └─ Views/                     SwiftUI (dashboard, search, chat, collections, settings)
 └─ Tests/MacCortexTests/         Unit & optional integration tests
 ```
 
@@ -244,6 +284,9 @@ MacCortex/
 | What | Where |
 |---|---|
 | 🗄️ Index (texts & embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
+| 💼 Collections (selection, descriptions, summaries) | `~/Library/Application Support/MacCortex/collections.sqlite` — kept when you reset the index |
+| 📄 Overview PDF for viewing | temporary folder of macOS (`MacCortex-Übersicht`), removed at the next start |
+| 📦 Export in progress | temporary folder of macOS (`MacCortex-Export`) with unencrypted copies — deleted as soon as the export is finished or cancelled |
 | ⚙️ Settings | macOS user defaults (`com.netlusche.MacCortex`) |
 | 🤖 Models | managed by Ollama (`~/.ollama`) |
 
@@ -261,7 +304,7 @@ MacCortex/
    ```bash
    rm -rf ~/Applications/MacCortex.app
    ```
-3. Delete the index:
+3. Delete the index and the collections:
    ```bash
    rm -rf ~/Library/Application\ Support/MacCortex
    ```
@@ -360,7 +403,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 👁️ OCR for scanned PDFs (Vision)
 - [x] 🎯 In-app preview that jumps to the matching passage
 - [ ] 💼 **Collections** — gather matching documents, review them and export them with an overview file; collections are saved and can be refreshed later
-  - [ ] 📁 Topic collections — for any topic you choose (e.g. “Agile project management”), overview with a document list and a summary with source references; encrypted or unencrypted export
+  - [x] 📁 Topic collections — for any topic you choose (e.g. “Agile project management”), overview with a document list and a summary with source references; encrypted or unencrypted export
   - [ ] 🆘 Emergency folder — important personal documents by category, overview with contract details and contacts; encrypted export (disk image or ZIP)
 - [ ] 🗂️ Persistent chat history
 - [ ] 🌍 English UI — follows the system language, switchable in the settings

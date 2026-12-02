@@ -18,6 +18,7 @@ struct CollectionOverviewView: View {
     @State private var pdf: OverviewPDF?
     @State private var rendersPDF = false
     @State private var pdfError: String?
+    @State private var exporting = false
 
     private var documents: [CollectionItem] { collections.overviewItems }
     private var collection: DocumentCollection? { collections.openCollection }
@@ -60,6 +61,9 @@ struct CollectionOverviewView: View {
             .sheet(item: $pdf) { pdf in
                 OverviewPDFSheet(pdf: pdf)
             }
+            .sheet(isPresented: $exporting) {
+                CollectionExportSheet(collectionID: id, name: collection?.name ?? "Mappe")
+            }
             .confirmationDialog("Eigene Fassung überschreiben?", isPresented: $confirmsRegenerate) {
                 Button("Neu erstellen", role: .destructive) { collections.generateSummary(in: id) }
             } message: {
@@ -84,6 +88,12 @@ struct CollectionOverviewView: View {
             }
             .disabled(rendersPDF)
             .help("Zeigt die Übersicht so, wie sie als PDF in die Mappe kommt")
+            Button {
+                exporting = true
+            } label: {
+                Label("Exportieren …", systemImage: "square.and.arrow.up")
+            }
+            .help("Mappe mit Übersicht und Dokumenten als Disk-Image oder ZIP sichern")
         }
         .padding(.bottom, -16)
     }

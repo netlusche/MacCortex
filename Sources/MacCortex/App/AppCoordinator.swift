@@ -32,6 +32,7 @@ final class AppCoordinator {
         applyDockPolicy()
         applyHotKey()
         HotKeyManager.shared.onPress = { [weak self] in self?.toggleFromHotKey() }
+        Task.detached(priority: .utility) { CollectionsController.removeTemporaryFiles() }
 
         // Ohne Fenster (Anmeldung) startet niemand `ContentView.task` – daher hier.
         if LaunchContext.isLoginLaunch { startServices() }

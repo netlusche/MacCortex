@@ -33,6 +33,7 @@ private struct CollectionListView: View {
     @State private var showsCreate = false
     @State private var editing: DocumentCollection?
     @State private var deleting: DocumentCollection?
+    @State private var exporting: DocumentCollection?
 
     var body: some View {
         content
@@ -57,6 +58,9 @@ private struct CollectionListView: View {
                 CollectionEditorSheet(mode: .edit, initialName: collection.name, initialTopic: collection.topic) { name, topic in
                     Task { await collections.update(collection.id, name: name, topic: topic) }
                 }
+            }
+            .sheet(item: $exporting) { collection in
+                CollectionExportSheet(collectionID: collection.id, name: collection.name)
             }
             .collectionDeleteConfirmation(item: $deleting) { collection in
                 Task { await collections.delete(collection.id) }
@@ -94,7 +98,7 @@ private struct CollectionListView: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .help("Aktualisieren, bearbeiten oder löschen")
+                    .help("Aktualisieren, bearbeiten, exportieren oder löschen")
                     .accessibilityLabel("Aktionen für „\(summary.collection.name)“")
                 }
                 .contextMenu { actions(for: summary) }
@@ -113,6 +117,8 @@ private struct CollectionListView: View {
         Button("Aktualisieren") { collections.refresh(summary.id) }
             .disabled(collections.isSearching(summary.id))
         Button("Bearbeiten …") { editing = summary.collection }
+        Button("Exportieren …") { exporting = summary.collection }
+            .disabled(summary.acceptedCount == 0)
         Divider()
         Button("Löschen …", role: .destructive) { deleting = summary.collection }
     }
