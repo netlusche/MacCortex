@@ -57,12 +57,30 @@ fi
 
 echo "✓ Fertig: $APP_DIR"
 
+# Laufende Instanz beenden, damit die neue Version übernommen wird – und abwarten, ob das klappt.
+# Ist in MacCortex gerade ein Dialog offen, ignoriert die App die Aufforderung; dann würde
+# „open“ nur die alte Version nach vorn holen. Zwangsbeenden gibt es bewusst nicht (z. B. laufender Export).
+quit_running_app() {
+  local pattern="/${APP_NAME}.app/Contents/MacOS/${APP_NAME}"
+  pgrep -f "$pattern" >/dev/null || return 0
+  echo "▸ Laufendes ${APP_NAME} beenden …"
+  osascript -e "tell application id \"com.netlusche.MacCortex\" to quit" >/dev/null 2>&1 || true
+  for _ in {1..20}; do
+    pgrep -f "$pattern" >/dev/null || return 0
+    sleep 0.5
+  done
+  echo "✗ ${APP_NAME} lässt sich nicht beenden – vermutlich ist dort ein Dialog offen." >&2
+  echo "  Dialog schließen oder ${APP_NAME} beenden und das Skript erneut starten. Der Build liegt in build/." >&2
+  exit 1
+}
+
+if [[ $INSTALL -eq 1 || $OPEN_AFTER_BUILD -eq 1 ]]; then
+  quit_running_app
+fi
+
 if [[ $INSTALL -eq 1 ]]; then
   TARGET_DIR="$HOME/Applications"
   TARGET="$TARGET_DIR/${APP_NAME}.app"
-  # Laufende Instanz beenden, damit die neue Version übernommen wird.
-  osascript -e "tell application id \"com.netlusche.MacCortex\" to quit" >/dev/null 2>&1 || true
-  sleep 1
   mkdir -p "$TARGET_DIR"
   # Nur die eigene, zuvor installierte App wird ersetzt. Verschieben statt kopieren,
   # damit macOS nicht zwei Kopien derselben App kennt (doppelte Spotlight-Treffer).
