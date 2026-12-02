@@ -106,9 +106,16 @@ private struct CollectionListView: View {
             List(collections.summaries) { summary in
                 // „⋯“ steht neben dem Link, nicht darin – sonst gilt die ganze Zeile für VoiceOver als Menü-Knopf.
                 HStack(spacing: 10) {
-                    NavigationLink(value: summary.id) {
+                    // Knopf statt NavigationLink: Die Liste merkt sich sonst die zuletzt geöffnete Zeile,
+                    // und nach „Zurück“ lässt sich genau diese Mappe nicht erneut öffnen.
+                    Button {
+                        collections.path = [summary.id]
+                    } label: {
                         CollectionSummaryRow(summary: summary, isSearching: collections.isSearching(summary.id))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     Menu {
                         actions(for: summary)
                     } label: {
@@ -147,8 +154,11 @@ private struct CollectionListView: View {
                 editing = collection
             }
         }
-        Button("Exportieren …") { exporting = summary.collection }
-            .disabled(summary.acceptedCount == 0)
+        // Notfallmappe: Export mit Einträgen und Kategorie-Ordnern folgt (Etappe 4c).
+        if summary.collection.kind != .emergency {
+            Button("Exportieren …") { exporting = summary.collection }
+                .disabled(summary.acceptedCount == 0)
+        }
         Divider()
         Button("Löschen …", role: .destructive) { deleting = summary.collection }
     }

@@ -22,6 +22,8 @@ struct DocumentCollection: Sendable, Identifiable, Equatable, Hashable {
     var summary: TopicSummary? = nil
     /// Zusammenfassung in die Übersichtsdatei aufnehmen.
     var includeSummary = true
+    /// Notfallmappe: „Wichtige Hinweise“ – z. B. wo das Original-Testament liegt.
+    var notes = ""
 }
 
 /// Zusammenfassung mit Quellenverweisen [n]. Die Nummern beziehen sich auf `sources` (Pfade, 1-basiert) –
@@ -70,6 +72,8 @@ struct CollectionItem: Sendable, Identifiable, Equatable {
     var categoryEdited = false
     /// Nur über den Ordner- oder Dateinamen gefunden (z. B. „Versicherungen“), nicht über den Inhalt.
     var folderMatch: String? = nil
+    /// Notfallmappe: Angaben wurden schon ausgelesen (auch wenn kein Eintrag daraus wurde).
+    var entriesExtracted = false
 
     var id: String { path }
     var url: URL { URL(fileURLWithPath: path) }

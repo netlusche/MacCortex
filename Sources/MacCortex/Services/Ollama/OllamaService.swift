@@ -83,7 +83,8 @@ struct OllamaService: Sendable {
         think: Bool? = nil,
         numCtx: Int? = nil,
         temperature: Double? = nil,
-        keepAlive: String? = nil
+        keepAlive: String? = nil,
+        format: JSONValue? = nil
     ) -> AsyncThrowingStream<OllamaChatChunk, Error> {
         let options: OllamaChatRequest.Options? = (numCtx == nil && temperature == nil)
             ? nil
@@ -94,7 +95,8 @@ struct OllamaService: Sendable {
             stream: true,
             think: think,
             options: options,
-            keepAlive: keepAlive
+            keepAlive: keepAlive,
+            format: format
         )
 
         let request: URLRequest

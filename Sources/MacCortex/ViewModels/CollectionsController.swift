@@ -30,6 +30,8 @@ final class CollectionsController {
     private(set) var excludedFolders: [String] = []
     /// Kategorien der geöffneten Notfallmappe (leer bei Themenmappen).
     private(set) var categories: [EmergencyCategory] = []
+    /// Einträge der geöffneten Notfallmappe (Anbieter, Nummern, Kontakt …).
+    private(set) var entries: [EmergencyEntry] = []
     /// Fortschritt der Suche einer Notfallmappe: durchsuchte Kategorien.
     private(set) var searchProgress: [Int64: (done: Int, total: Int)] = [:]
     /// Zuletzt ausgeschlossener Ordner je Mappe – für „Rückgängig“ in der Statuszeile.
@@ -40,7 +42,7 @@ final class CollectionsController {
     private(set) var textErrors: [Int64: String] = [:]
 
     struct TextJob: Equatable {
-        enum Kind: Equatable { case descriptions, summary }
+        enum Kind: Equatable { case descriptions, summary, entries }
         var kind: Kind
         var done = 0
         var total = 0
@@ -118,6 +120,7 @@ final class CollectionsController {
             let loaded = try await store.items(in: id)
             let folders = try await store.excludedFolders(in: id)
             let loadedCategories = collection.kind == .emergency ? try await store.categories(in: id) : []
+            let loadedEntries = collection.kind == .emergency ? try await store.entries(in: id) : []
             let paths = loaded.map(\.path)
             let missing = await Task.detached(priority: .userInitiated) {
                 Set(paths.filter { !FileManager.default.fileExists(atPath: $0) })
@@ -126,6 +129,7 @@ final class CollectionsController {
             items = loaded
             excludedFolders = folders
             categories = loadedCategories
+            entries = loadedEntries
             missingPaths = missing
         } catch {
             activity[id] = .failed(error.localizedDescription)
@@ -151,6 +155,7 @@ final class CollectionsController {
             items = []
             excludedFolders = []
             categories = []
+            entries = []
             missingPaths = []
             path = [collection.id]
             refresh(collection.id, isInitial: true)
@@ -174,6 +179,7 @@ final class CollectionsController {
             items = []
             excludedFolders = []
             self.categories = categories
+            entries = []
             missingPaths = []
             path = [collection.id]
             refresh(collection.id, isInitial: true)
@@ -221,6 +227,7 @@ final class CollectionsController {
                 items[index].category = key
                 items[index].categoryEdited = true
             }
+            entries = try await store.entries(in: id)
         } catch {
             activity[id] = .failed(error.localizedDescription)
         }
@@ -276,6 +283,7 @@ final class CollectionsController {
                 items = []
                 excludedFolders = []
                 categories = []
+                entries = []
             }
             lastFolderExclusion[id] = nil
             activity[id] = nil
@@ -297,6 +305,11 @@ final class CollectionsController {
             for index in items.indices where changed.contains(items[index].path) {
                 items[index].status = status
                 items[index].isNew = false
+                if status != .accepted { items[index].entriesExtracted = false }
+            }
+            // Einträge folgen den aufgenommenen Dokumenten (Verknüpfungen werden gelöst).
+            if openCollection?.id == id, openCollection?.kind == .emergency {
+                entries = try await store.entries(in: id)
             }
             await loadList()
         } catch {
@@ -449,6 +462,115 @@ final class CollectionsController {
         }
     }
 
+    // MARK: Notfallmappe: Einträge und Hinweise
+
+    /// Aufgenommene Dokumente, deren Angaben noch nicht ausgelesen sind.
+    var pendingExtraction: [CollectionItem] {
+        overviewItems.filter { !$0.entriesExtracted }
+    }
+
+    /// Liest nacheinander Anbieter, Nummern und Kontakt aus den noch nicht ausgelesenen Dokumenten.
+    /// Fertige bleiben gespeichert; ein erneuter Start macht beim Rest weiter.
+    func extractEntries(in id: Int64) {
+        guard textJobs[id] == nil, let store, let indexStore = indexing.store, openCollection?.id == id else { return }
+        let pending = pendingExtraction
+        guard !pending.isEmpty else { return }
+        let titles = Dictionary(categories.map { ($0.key, $0.title) }, uniquingKeysWith: { first, _ in first })
+        textErrors[id] = nil
+        textJobs[id] = TextJob(kind: .entries, total: pending.count)
+        textTasks[id] = Task { [weak self] in
+            guard let self else { return }
+            defer {
+                self.textJobs[id] = nil
+                self.textTasks[id] = nil
+            }
+            do {
+                let extractor = try await self.makeExtractor()
+                for item in pending {
+                    try Task.checkCancellation()
+                    // Inzwischen aus der Mappe genommen: überspringen.
+                    guard self.openCollection?.id != id
+                            || self.items.first(where: { $0.path == item.path })?.status == .accepted
+                    else {
+                        self.textJobs[id]?.done += 1
+                        continue
+                    }
+                    let text = (try? await indexStore.leadingText(
+                        path: item.path, maxCharacters: EmergencyPrompt.leadingCharacters
+                    )) ?? ""
+                    let fields = text.isBlank ? nil : try await extractor.extract(
+                        fileName: item.fileName, categoryTitle: item.category.flatMap { titles[$0] }, text: text
+                    )
+                    try Task.checkCancellation()
+                    try await store.applyExtraction(fields, path: item.path, category: item.category, in: id)
+                    self.updateLocalItem(item.path, in: id) { $0.entriesExtracted = true }
+                    if self.openCollection?.id == id { self.entries = try await store.entries(in: id) }
+                    self.textJobs[id]?.done += 1
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                if !Task.isCancelled { self.textErrors[id] = error.localizedDescription }
+            }
+        }
+    }
+
+    /// Ersetzt alle unberührten automatischen Einträge und liest alle Dokumente neu aus.
+    func reextractEntries(in id: Int64) async {
+        guard let store, textJobs[id] == nil, openCollection?.id == id else { return }
+        do {
+            try await store.resetExtraction(in: id)
+            for index in items.indices { items[index].entriesExtracted = false }
+            entries = try await store.entries(in: id)
+            extractEntries(in: id)
+        } catch {
+            textErrors[id] = error.localizedDescription
+        }
+    }
+
+    /// Eintrag anlegen oder sichern.
+    func saveEntry(_ entry: EmergencyEntry, in id: Int64) async {
+        guard let store else { return }
+        do {
+            try await store.saveEntry(entry, in: id)
+            if openCollection?.id == id { entries = try await store.entries(in: id) }
+        } catch {
+            textErrors[id] = error.localizedDescription
+        }
+    }
+
+    func deleteEntry(_ entryID: Int64, in id: Int64) async {
+        guard let store else { return }
+        do {
+            try await store.deleteEntry(id: entryID, in: id)
+            entries.removeAll { $0.id == entryID }
+        } catch {
+            textErrors[id] = error.localizedDescription
+        }
+    }
+
+    func setChecked(_ checked: Bool, entry entryID: Int64, in id: Int64) async {
+        guard let store else { return }
+        do {
+            try await store.setEntryChecked(checked, id: entryID, in: id)
+            if let index = entries.firstIndex(where: { $0.id == entryID }) { entries[index].isChecked = checked }
+        } catch {
+            textErrors[id] = error.localizedDescription
+        }
+    }
+
+    /// „Wichtige Hinweise“ sichern.
+    func saveNotes(_ text: String, in id: Int64) async {
+        guard let store else { return }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        do {
+            try await store.setNotes(trimmed, in: id)
+            if openCollection?.id == id { openCollection?.notes = trimmed }
+        } catch {
+            textErrors[id] = error.localizedDescription
+        }
+    }
+
     // MARK: Übersichtsdatei
 
     /// Übersicht der geöffneten Mappe – Grundlage für HTML, Markdown und PDF.
@@ -511,6 +633,16 @@ final class CollectionsController {
         if let problem = chatModelProblem { throw CollectionError.noChatModel(problem) }
         let model = settings.chatModel
         return CollectionDescriber(
+            ollama: ollama.service, model: model,
+            think: ollama.thinkOption, numCtx: await ollama.contextLengthOverride(for: model)
+        )
+    }
+
+    private func makeExtractor() async throws -> EmergencyExtractor {
+        guard await ollama.ensureRunning() else { throw SearchError.ollamaUnavailable }
+        if let problem = chatModelProblem { throw CollectionError.noChatModel(problem) }
+        let model = settings.chatModel
+        return EmergencyExtractor(
             ollama: ollama.service, model: model,
             think: ollama.thinkOption, numCtx: await ollama.contextLengthOverride(for: model)
         )

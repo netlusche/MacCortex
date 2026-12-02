@@ -6,7 +6,8 @@ actor CollectionStore {
     /// · 3 = ausgeschlossene Ordner je Mappe (`collection_excluded_folders`)
     /// · 4 = Kurzbeschreibungen je Dokument und Themen-Zusammenfassung je Mappe
     /// · 5 = Notfallmappe: Kategorien je Mappe (`collection_categories`), Kategorie und Namens-Treffer je Dokument
-    static let schemaVersion = 5
+    /// · 6 = Notfallmappe: Einträge (`emergency_entries`), „Wichtige Hinweise“, „schon ausgelesen“ je Dokument
+    static let schemaVersion = 6
 
     private let database: SQLiteDatabase
     let url: URL
@@ -72,6 +73,21 @@ actor CollectionStore {
                 applicable    INTEGER NOT NULL DEFAULT 1,
                 PRIMARY KEY (collection_id, key)
             );
+
+            -- Schema 6: Einträge der Notfall-Übersicht. Felder und Dokumente als JSON.
+            CREATE TABLE IF NOT EXISTS emergency_entries (
+                id            INTEGER PRIMARY KEY,
+                collection_id INTEGER NOT NULL REFERENCES collections(id) ON DELETE CASCADE,
+                category      TEXT,
+                fields        TEXT    NOT NULL DEFAULT '{}',
+                documents     TEXT    NOT NULL DEFAULT '[]',
+                origin        TEXT    NOT NULL,
+                edited        INTEGER NOT NULL DEFAULT 0,
+                checked       INTEGER NOT NULL DEFAULT 0,
+                created_at    REAL    NOT NULL,
+                updated_at    REAL    NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS emergency_entries_collection ON emergency_entries(collection_id);
             """)
         // Schema 2: identische Kopien (JSON-Liste von Pfaden).
         let columns = try Self.columnNames(of: "collection_items", in: database)
@@ -93,6 +109,10 @@ actor CollectionStore {
                 ALTER TABLE collection_items ADD COLUMN folder_match TEXT;
                 """)
         }
+        // Schema 6: Angaben schon ausgelesen (Notfallmappe).
+        if !columns.contains("entries_extracted") {
+            try database.execute("ALTER TABLE collection_items ADD COLUMN entries_extracted INTEGER NOT NULL DEFAULT 0")
+        }
         let collectionColumns = try Self.columnNames(of: "collections", in: database)
         if !collectionColumns.contains("summary") {
             try database.execute("""
@@ -102,6 +122,9 @@ actor CollectionStore {
                 ALTER TABLE collections ADD COLUMN summary_created_at REAL;
                 ALTER TABLE collections ADD COLUMN include_summary INTEGER NOT NULL DEFAULT 1;
                 """)
+        }
+        if !collectionColumns.contains("notes") {
+            try database.execute("ALTER TABLE collections ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
         }
         try database.prepare("""
             INSERT INTO meta(key, value) VALUES ('schema_version', ?)
@@ -137,9 +160,9 @@ actor CollectionStore {
         while try statement.step() {
             result.append(CollectionSummary(
                 collection: Self.collection(from: statement),
-                acceptedCount: statement.int(12),
-                suggestedCount: statement.int(13),
-                newCount: statement.int(14)
+                acceptedCount: statement.int(13),
+                suggestedCount: statement.int(14),
+                newCount: statement.int(15)
             ))
         }
         return result
@@ -224,6 +247,12 @@ actor CollectionStore {
                   AND category NOT IN (SELECT key FROM collection_categories WHERE collection_id = ?)
                 """)
                 .run([.int(collectionID), .int(collectionID)])
+            try database.prepare("""
+                UPDATE emergency_entries SET category = NULL
+                WHERE collection_id = ? AND category IS NOT NULL
+                  AND category NOT IN (SELECT key FROM collection_categories WHERE collection_id = ?)
+                """)
+                .run([.int(collectionID), .int(collectionID)])
             try touch(collectionID, now: now)
         }
     }
@@ -237,6 +266,13 @@ actor CollectionStore {
                 """)
             for path in paths {
                 try statement.run([.optionalText(key), .int(collectionID), .text(path)])
+            }
+            // Unberührte automatische Einträge, die nur aus diesen Dokumenten stammen, wandern mit.
+            let moved = Set(paths)
+            for entry in try entries(in: collectionID)
+            where entry.isUntouched && !entry.documents.isEmpty && entry.documents.allSatisfy(moved.contains) {
+                try database.prepare("UPDATE emergency_entries SET category = ? WHERE id = ?")
+                    .run([.optionalText(key), .int(entry.id)])
             }
             try touch(collectionID, now: now)
         }
@@ -303,7 +339,7 @@ actor CollectionStore {
     func items(in collectionID: Int64) throws -> [CollectionItem] {
         let statement = try database.prepare("""
             SELECT path, status, score, location, passage, keyword_match, is_new, added_at, copies,
-                   description, description_edited, category, category_edited, folder_match
+                   description, description_edited, category, category_edited, folder_match, entries_extracted
             FROM collection_items WHERE collection_id = ?
             ORDER BY score DESC, path
             """)
@@ -324,7 +360,8 @@ actor CollectionStore {
                 descriptionEdited: statement.int(10) != 0,
                 category: statement.text(11),
                 categoryEdited: statement.int(12) != 0,
-                folderMatch: statement.text(13)
+                folderMatch: statement.text(13),
+                entriesExtracted: statement.int(14) != 0
             ))
         }
         return result
@@ -340,6 +377,7 @@ actor CollectionStore {
             for path in paths {
                 try statement.run([.text(status.rawValue), .int(collectionID), .text(path)])
             }
+            try pruneEntries(in: collectionID, now: now)
             try touch(collectionID, now: now)
         }
     }
@@ -414,6 +452,7 @@ actor CollectionStore {
             for path in stale {
                 try remove.run([.int(collectionID), .text(path)])
             }
+            try pruneEntries(in: collectionID, now: now)
 
             try database.prepare("UPDATE collections SET last_refresh = ?, updated_at = ? WHERE id = ?")
                 .run([.double(now.timeIntervalSince1970), .double(now.timeIntervalSince1970), .int(collectionID)])
@@ -436,6 +475,140 @@ actor CollectionStore {
         }?.element
     }
 
+    // MARK: Einträge (Notfallmappe)
+
+    func entries(in collectionID: Int64) throws -> [EmergencyEntry] {
+        let statement = try database.prepare("""
+            SELECT id, category, fields, documents, origin, edited, checked, created_at, updated_at
+            FROM emergency_entries WHERE collection_id = ? ORDER BY created_at, id
+            """)
+        try statement.bind([.int(collectionID)])
+        var result: [EmergencyEntry] = []
+        while try statement.step() {
+            let fields = statement.text(2).flatMap { $0.data(using: .utf8) }
+                .flatMap { try? JSONDecoder().decode(EmergencyEntry.Fields.self, from: $0) } ?? .init()
+            result.append(EmergencyEntry(
+                id: statement.int64(0),
+                category: statement.text(1),
+                fields: fields,
+                documents: Self.decodePaths(statement.text(3)),
+                origin: EmergencyEntry.Origin(rawValue: statement.text(4) ?? "") ?? .manual,
+                isEdited: statement.int(5) != 0,
+                isChecked: statement.int(6) != 0,
+                createdAt: Date(timeIntervalSince1970: statement.double(7)),
+                updatedAt: Date(timeIntervalSince1970: statement.double(8))
+            ))
+        }
+        return result
+    }
+
+    /// Legt den Eintrag an (`id == 0`) oder ersetzt ihn. - Returns: der gespeicherte Eintrag.
+    @discardableResult
+    func saveEntry(_ entry: EmergencyEntry, in collectionID: Int64, now: Date = .now) throws -> EmergencyEntry {
+        var entry = entry
+        entry.updatedAt = now
+        let fields = (try? String(decoding: JSONEncoder().encode(entry.fields), as: UTF8.self)) ?? "{}"
+        if entry.id == 0 {
+            entry.createdAt = now
+            try database.prepare("""
+                INSERT INTO emergency_entries(collection_id, category, fields, documents, origin, edited, checked, created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """)
+                .run([
+                    .int(collectionID), .optionalText(entry.category), .text(fields), .text(Self.encodePaths(entry.documents)),
+                    .text(entry.origin.rawValue), .int(entry.isEdited ? 1 : 0), .int(entry.isChecked ? 1 : 0),
+                    .double(now.timeIntervalSince1970), .double(now.timeIntervalSince1970)
+                ])
+            entry.id = database.lastInsertRowID
+        } else {
+            try database.prepare("""
+                UPDATE emergency_entries SET category = ?, fields = ?, documents = ?, origin = ?, edited = ?, checked = ?, updated_at = ?
+                WHERE id = ? AND collection_id = ?
+                """)
+                .run([
+                    .optionalText(entry.category), .text(fields), .text(Self.encodePaths(entry.documents)),
+                    .text(entry.origin.rawValue), .int(entry.isEdited ? 1 : 0), .int(entry.isChecked ? 1 : 0),
+                    .double(now.timeIntervalSince1970), .int(entry.id), .int(collectionID)
+                ])
+        }
+        return entry
+    }
+
+    func deleteEntry(id: Int64, in collectionID: Int64) throws {
+        try database.prepare("DELETE FROM emergency_entries WHERE id = ? AND collection_id = ?")
+            .run([.int(id), .int(collectionID)])
+    }
+
+    func setEntryChecked(_ checked: Bool, id: Int64, in collectionID: Int64, now: Date = .now) throws {
+        try database.prepare("UPDATE emergency_entries SET checked = ?, updated_at = ? WHERE id = ? AND collection_id = ?")
+            .run([.int(checked ? 1 : 0), .double(now.timeIntervalSince1970), .int(id), .int(collectionID)])
+    }
+
+    func setNotes(_ notes: String, in collectionID: Int64, now: Date = .now) throws {
+        try database.prepare("UPDATE collections SET notes = ? WHERE id = ?").run([.text(notes), .int(collectionID)])
+        try touch(collectionID, now: now)
+    }
+
+    /// Übernimmt die aus einem Dokument ausgelesenen Angaben (`nil` = nichts Brauchbares) und merkt sich,
+    /// dass das Dokument ausgelesen ist. Gehört die Angabe zu einem vorhandenen Eintrag, wird dieser ergänzt.
+    func applyExtraction(
+        _ fields: EmergencyEntry.Fields?, path: String, category: String?, in collectionID: Int64, now: Date = .now
+    ) throws {
+        try database.transaction {
+            if let fields, EmergencyEntries.isUseful(fields) {
+                let existing = try entries(in: collectionID)
+                switch EmergencyEntries.placement(of: fields, category: category, in: existing) {
+                case .existing(let index):
+                    let merged = EmergencyEntries.merged(existing[index], with: fields, document: path)
+                    if merged != existing[index] { try saveEntry(merged, in: collectionID, now: now) }
+                case .new:
+                    try saveEntry(
+                        EmergencyEntry(category: category, fields: fields, documents: [path], origin: .automatic),
+                        in: collectionID, now: now
+                    )
+                }
+            }
+            try database.prepare("UPDATE collection_items SET entries_extracted = 1 WHERE collection_id = ? AND path = ?")
+                .run([.int(collectionID), .text(path)])
+        }
+    }
+
+    /// „Neu auslesen“: Entfernt unberührte automatische Einträge und markiert alle Dokumente als nicht ausgelesen.
+    /// Bearbeitete, geprüfte und eigene Einträge bleiben.
+    func resetExtraction(in collectionID: Int64) throws {
+        try database.transaction {
+            try database.prepare("""
+                DELETE FROM emergency_entries WHERE collection_id = ? AND origin = 'automatic' AND edited = 0 AND checked = 0
+                """)
+                .run([.int(collectionID)])
+            try database.prepare("UPDATE collection_items SET entries_extracted = 0 WHERE collection_id = ?")
+                .run([.int(collectionID)])
+        }
+    }
+
+    /// Hält die Einträge passend zu den aufgenommenen Dokumenten: Verknüpfungen zu Dokumenten, die nicht mehr in der
+    /// Mappe sind, entfallen; unberührte automatische Einträge ohne Dokument verschwinden. Solche Dokumente gelten
+    /// wieder als nicht ausgelesen (falls sie später erneut aufgenommen werden). Läuft innerhalb einer Transaktion.
+    private func pruneEntries(in collectionID: Int64, now: Date) throws {
+        let accepted = Set(try items(in: collectionID).filter { $0.status == .accepted }.map(\.path))
+        for entry in try entries(in: collectionID) {
+            let kept = entry.documents.filter(accepted.contains)
+            guard kept.count != entry.documents.count else { continue }
+            if kept.isEmpty, entry.isUntouched {
+                try deleteEntry(id: entry.id, in: collectionID)
+            } else {
+                var updated = entry
+                updated.documents = kept
+                try saveEntry(updated, in: collectionID, now: now)
+            }
+        }
+        try database.prepare("""
+            UPDATE collection_items SET entries_extracted = 0
+            WHERE collection_id = ? AND status != 'accepted' AND entries_extracted = 1
+            """)
+            .run([.int(collectionID)])
+    }
+
     // MARK: Hilfsfunktionen
 
     private func touch(_ collectionID: Int64, now: Date) throws {
@@ -452,10 +625,10 @@ actor CollectionStore {
         return (try? JSONDecoder().decode([String].self, from: data)) ?? []
     }
 
-    /// Spalten einer Mappe in der Reihenfolge, die `collection(from:)` erwartet (0–11).
+    /// Spalten einer Mappe in der Reihenfolge, die `collection(from:)` erwartet (0–12).
     private static func collectionColumns(_ prefix: String = "") -> String {
         ["id", "name", "kind", "topic", "created_at", "updated_at", "last_refresh",
-         "summary", "summary_sources", "summary_edited", "summary_created_at", "include_summary"]
+         "summary", "summary_sources", "summary_edited", "summary_created_at", "include_summary", "notes"]
             .map { prefix + $0 }
             .joined(separator: ", ")
     }
@@ -479,7 +652,8 @@ actor CollectionStore {
             updatedAt: Date(timeIntervalSince1970: statement.double(5)),
             lastRefresh: lastRefresh > 0 ? Date(timeIntervalSince1970: lastRefresh) : nil,
             summary: summary,
-            includeSummary: statement.int(11) != 0
+            includeSummary: statement.int(11) != 0,
+            notes: statement.text(12) ?? ""
         )
     }
 }

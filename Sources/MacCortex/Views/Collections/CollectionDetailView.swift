@@ -118,6 +118,12 @@ struct CollectionDetailView: View {
                 if collection == nil {
                     ProgressView()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if isEmergency {
+                    EmergencyOverviewView(id: id, previewedPath: previewVisible ? overviewPreviewPath : nil) { path in
+                        overviewPreviewPath = path
+                        withAnimation { previewVisible = true }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
                     CollectionOverviewView(id: id, previewedPath: previewVisible ? overviewPreviewPath : nil) { path in
                         overviewPreviewPath = path
