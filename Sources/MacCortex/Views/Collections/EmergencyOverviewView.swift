@@ -15,6 +15,10 @@ struct EmergencyOverviewView: View {
     @State private var editing: EmergencyEntry?
     @State private var deleting: EmergencyEntry?
     @State private var confirmsReextract = false
+    @State private var pdf: OverviewPDF?
+    @State private var rendersPDF = false
+    @State private var pdfError: String?
+    @State private var exporting = false
 
     private var collection: DocumentCollection? { collections.openCollection }
     private var job: CollectionsController.TextJob? { collections.textJobs[id] }
@@ -52,6 +56,12 @@ struct EmergencyOverviewView: View {
             EmergencyEntrySheet(entry: entry, categories: collections.categories) { saved in
                 Task { await collections.saveEntry(saved, in: id) }
             }
+        }
+        .sheet(item: $pdf) { pdf in
+            OverviewPDFSheet(pdf: pdf)
+        }
+        .sheet(isPresented: $exporting) {
+            CollectionExportSheet(collectionID: id, name: collections.openCollection?.name ?? "Notfallmappe")
         }
         .confirmationDialog(
             "„\(deleting?.displayTitle ?? "")“ löschen?",
@@ -113,7 +123,18 @@ struct EmergencyOverviewView: View {
             }
             .help("Angaben ohne Dokument, z. B. Hausarzt, Steuerberater oder Arbeitgeber")
 
+            Button {
+                exporting = true
+            } label: {
+                Label("Exportieren …", systemImage: "square.and.arrow.up")
+            }
+            .disabled(documents.isEmpty)
+            .help("Notfallmappe mit Übersicht und Dokumenten in Ordnern je Kategorie verschlüsselt sichern")
+
             Menu {
+                Button("Als PDF ansehen") { showPDF() }
+                    .disabled(rendersPDF || (documents.isEmpty && collections.entries.isEmpty))
+                Divider()
                 Button("Alle Dokumente neu auslesen …") { confirmsReextract = true }
                     .disabled(documents.isEmpty || job != nil || collections.chatModelProblem != nil)
             } label: {
@@ -127,8 +148,27 @@ struct EmergencyOverviewView: View {
         }
     }
 
+    /// Die Übersicht als PDF – so, wie sie in den Export kommt.
+    private func showPDF() {
+        rendersPDF = true
+        pdfError = nil
+        Task {
+            defer { rendersPDF = false }
+            do {
+                pdf = OverviewPDF(url: try await collections.overviewPDF(for: id))
+            } catch {
+                pdfError = error.localizedDescription
+            }
+        }
+    }
+
     @ViewBuilder
     private var notices: some View {
+        if let pdfError {
+            Label(pdfError, systemImage: "exclamationmark.triangle.fill")
+                .font(.callout)
+                .foregroundStyle(.orange)
+        }
         if collections.chatModelProblem != nil, !documents.isEmpty {
             Label("Zum Übernehmen der Angaben oben rechts ein Chat-Modell wählen.", systemImage: "exclamationmark.triangle")
                 .font(.callout)

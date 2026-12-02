@@ -166,11 +166,8 @@ private struct CollectionListView: View {
                 }
             }
         }
-        // Notfallmappe: Export mit Einträgen und Kategorie-Ordnern folgt (Etappe 4c).
-        if summary.collection.kind != .emergency {
-            Button("Exportieren …") { exporting = summary.collection }
-                .disabled(summary.acceptedCount == 0)
-        }
+        Button("Exportieren …") { exporting = summary.collection }
+            .disabled(summary.acceptedCount == 0)
         Divider()
         Button("Löschen …", role: .destructive) { deleting = summary.collection }
     }

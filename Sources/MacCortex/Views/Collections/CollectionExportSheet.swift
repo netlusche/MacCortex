@@ -75,6 +75,7 @@ struct CollectionExportSheet: View {
     private func summaryLine(_ plan: CollectionExportPlan) -> String {
         let count = plan.files.count == 1 ? "1 Dokument" : "\(plan.files.count) Dokumente"
         let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
+        if plan.isEmergency { return "\(count) · \(size) · Notfall-Übersicht als PDF, HTML und Markdown · Ordner je Kategorie" }
         return "\(count) · \(size) · Übersicht als PDF, HTML und Markdown"
     }
 
@@ -91,7 +92,19 @@ struct CollectionExportSheet: View {
             .font(.callout)
             .foregroundStyle(.orange)
         }
-        if plan.overview.hasGeneratedText {
+        if let emergency = plan.emergency, emergency.uncheckedCount > 0 {
+            Label {
+                Text(emergency.uncheckedCount == 1
+                     ? "1 Eintrag ist nicht geprüft. Er kommt mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe ihn am besten vorher in der Übersicht."
+                     : "\(emergency.uncheckedCount) Einträge sind nicht geprüft. Sie kommen mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe sie am besten vorher in der Übersicht.")
+                    .fixedSize(horizontal: false, vertical: true)
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .font(.callout)
+            .foregroundStyle(.orange)
+        }
+        if !plan.isEmergency, plan.overview.hasGeneratedText {
             Label("Die Übersicht enthält Texte deines Sprachmodells, die du nicht bearbeitet hast. Bitte prüfe sie, bevor du die Mappe weitergibst.", systemImage: "info.circle")
                 .font(.callout)
                 .foregroundStyle(.secondary)
@@ -104,7 +117,8 @@ struct CollectionExportSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Format")
                 .font(.headline)
-            ForEach(CollectionExportFormat.allCases) { option in
+            // Notfallmappen gibt es nur verschlüsselt.
+            ForEach(plan?.formats ?? CollectionExportFormat.allCases) { option in
                 FormatRow(format: option, isSelected: option == format) { format = option }
             }
         }
@@ -220,7 +234,9 @@ struct CollectionExportSheet: View {
 
     private func loadPlan() async {
         do {
-            plan = try await collections.exportPlan(for: collectionID)
+            let loaded = try await collections.exportPlan(for: collectionID)
+            if !loaded.formats.contains(format) { format = .diskImage }
+            plan = loaded
         } catch {
             loadError = error.localizedDescription
         }

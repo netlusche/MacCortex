@@ -616,12 +616,28 @@ final class CollectionsController {
     /// Erstellt die Übersicht als PDF in einem temporären Ordner, zum Ansehen.
     /// Ältere Ansichts-PDFs werden dabei entfernt (nicht beim Schließen – sie könnten noch in „Vorschau“ offen sein).
     func overviewPDF(for id: Int64) async throws -> URL {
-        guard let overview = overview(for: id) else { throw CollectionError.emptyOverview }
+        let title: String
+        let html: String
+        if let collection = openCollection, collection.id == id, collection.kind == .emergency {
+            // Notfallmappe: dieselbe Übersicht wie im Export (mit Einträgen, ohne fehlende Dateien).
+            let plan = CollectionExporter.emergencyPlan(
+                collection: collection, categories: categories, items: overviewItems, entries: entries
+            )
+            guard let document = plan.emergency, !document.sections.isEmpty || !document.notes.isEmpty else {
+                throw CollectionError.emptyOverview
+            }
+            title = document.title
+            html = EmergencyOverviewRenderer.html(document)
+        } else {
+            guard let overview = overview(for: id) else { throw CollectionError.emptyOverview }
+            title = overview.title
+            html = OverviewRenderer.html(overview)
+        }
         let folder = Self.temporaryFolder(Self.overviewFolderName)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: Self.fileSafeName(overview.title) + " – Übersicht.pdf")
-        try await OverviewPDFRenderer.render(html: OverviewRenderer.html(overview), to: url)
+        let url = folder.appending(path: Self.fileSafeName(title) + " – Übersicht.pdf")
+        try await OverviewPDFRenderer.render(html: html, to: url)
         return url
     }
 
@@ -633,6 +649,15 @@ final class CollectionsController {
         guard let collection = try await store.collection(id: id) else { throw CollectionError.emptyOverview }
         let accepted = try await store.items(in: id).filter { $0.status == .accepted }
         guard !accepted.isEmpty else { throw CollectionError.emptyOverview }
+        if collection.kind == .emergency {
+            let categories = try await store.categories(in: id)
+            let entries = try await store.entries(in: id)
+            return await Task.detached(priority: .userInitiated) {
+                CollectionExporter.emergencyPlan(
+                    collection: collection, categories: categories, items: accepted, entries: entries
+                )
+            }.value
+        }
         return await Task.detached(priority: .userInitiated) {
             CollectionExporter.plan(collection: collection, items: accepted)
         }.value

@@ -22,7 +22,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.3.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
+> MacCortex ist in früher Entwicklung (**v0.4.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
 
 <!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
 
@@ -31,7 +31,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 - [✨ Funktionen](#-funktionen)
 - [📋 Voraussetzungen](#-voraussetzungen)
 - [🚀 Installation](#-installation)
-- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Chat](#chat) · [Mappen](#mappen) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
+- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
 - [📄 Unterstützte Formate](#-unterstützte-formate)
 - [⚙️ So funktioniert es](#%EF%B8%8F-so-funktioniert-es)
 - [🔐 Daten & Datenschutz](#-daten--datenschutz)
@@ -53,7 +53,8 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
-| 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert und lassen sich später aktualisieren. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
+| 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
+| 🆘 **Notfallmappe** | Wichtige persönliche Unterlagen nach Kategorien und Unterkategorien sammeln – mit Checkliste, Suchbereich je Kategorie und einer Notfall-Übersicht mit Anbieter, Nummern und Kontakten, die dein lokales Modell aus den Dokumenten übernimmt (nur wörtlich Belegtes) und du prüfst. **Export** verschlüsselt, mit Ordnern je Kategorie. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
 | 🤖 **Freie Modellwahl** | Jedes lokal installierte Ollama-Chat-Modell, per Dropdown. MacCortex startet Ollama bei Bedarf selbst. |
 
@@ -191,6 +192,7 @@ scripts/build-app.sh --install --open
 Eine Mappe sammelt die Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“.
 
 - ➕ **Anlegen:** *Mappen* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), Thema und optional einen Namen eingeben. MacCortex durchsucht deinen Index nach Bedeutung und nach Stichwörtern und listet Vorschläge auf.
+- 📁 **Suchbereich:** beim Anlegen oder Bearbeiten *Alle Ordner im Index* oder *Nur bestimmte Ordner* (samt Unterordnern) – z. B. nur „Finanzen“. Wählbar sind Ordner, die im Index liegen. In der Mappe steht dann „Durchsucht nur: …“.
 - ✅ **Prüfen:** Reiter *Vorschläge* · *In der Mappe* · *Ausgeschlossen*. <kbd>↩</kbd> nimmt auf, <kbd>⌫</kbd> schließt aus, <kbd>Leertaste</kbd> zeigt die Vorschau; Mehrfachauswahl ist möglich. Identische Kopien erscheinen nur einmal; ganze Ordner lassen sich über das Kontextmenü aus den Vorschlägen ausblenden.
 - 🔄 **Aktualisieren** findet neue passende Dokumente und markiert sie als neu – deine Entscheidungen bleiben erhalten, auch wenn du das Thema änderst.
 - ⋯ **Aktionen:** Der ⋯-Knopf neben jeder Mappe (oder ein Rechtsklick) bietet Aktualisieren, Bearbeiten und Löschen. Beim Löschen einer Mappe bleiben deine Dateien unberührt.
@@ -206,6 +208,19 @@ Eine Mappe sammelt die Dokumente zu einem Thema, z. B. „Agiles Projektmanageme
 | 🔓 ZIP ohne Verschlüsselung | keine | überall per Doppelklick |
 
 MacCortex speichert das Passwort nie – gib es dem Empfänger auf einem anderen Weg als die Datei.
+
+### Notfallmappe
+
+Eine Notfallmappe sammelt, was Angehörige im Ernstfall brauchen – Versicherungen, Verträge, Konten, Vollmachten.
+
+- 🆘 **Anlegen:** *Mappen* → **+** → *Neue Notfallmappe …*. Zehn Kategorien sind vorgegeben (Versicherungen mit Unterkategorien wie Haftpflicht oder Hausrat & Wohngebäude, Immobilie & Kredite, Steuern, Bank, Rente …). Abhaken, was zutrifft, Suchbegriffe anpassen, eigene Kategorien und Unterkategorien hinzufügen.
+- 📁 **Suchbereich je Kategorie:** Jede Kategorie und Unterkategorie sucht standardmäßig wie die Mappe – oder nur in bestimmten Ordnern, z. B. „Finanzen/Versicherungen/Haftpflicht“. Ein eigener Bereich ersetzt den übergeordneten.
+- ✅ **Checkliste:** der Stand je Kategorie auf einen Blick, Unterkategorien zum Aufklappen; *Trifft nicht zu* blendet Vorschläge aus. Per Rechtsklick ordnest du Dokumente einer anderen Kategorie zu – das bleibt auch nach dem Aktualisieren.
+- 📝 **Übersicht:** Auf Knopfdruck liest dein lokales Modell Anbieter, Vertrags- und Kundennummer, Kontakt, Beitrag und Kündigungsfrist aus den aufgenommenen Dokumenten. Nummern, Kontakt und Beträge werden nur übernommen, wenn sie wörtlich im Dokument stehen. Automatisch übernommene Einträge sind *nicht geprüft*, bis du sie abhakst; bearbeitete oder geprüfte Einträge werden nie überschrieben. Dazu eigene Einträge (z. B. Hausarzt) und *Wichtige Hinweise*.
+- 📦 **Exportieren …:** nur verschlüsselt (Disk-Image oder ZIP). Die Dokumente liegen in nummerierten Ordnern je Kategorie (`Dokumente/01 Versicherungen/01 Haftpflicht/…`); die Notfall-Übersicht (PDF, HTML, Markdown) verlinkt dorthin, markiert ungeprüfte Angaben und nennt Kategorien ohne Unterlagen.
+
+> [!IMPORTANT]
+> Die Notfallmappe ist eine Sammelhilfe, keine Rechtsberatung. Automatisch übernommene Angaben können falsch zugeordnet sein (z. B. die E-Mail eines Maklers statt der Versicherung) – bitte prüfen.
 
 ### Menüleiste & Start bei Anmeldung
 
@@ -284,7 +299,7 @@ MacCortex/
 | Was | Wo |
 |---|---|
 | 🗄️ Index (Texte & Embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
-| 💼 Mappen (Auswahl, Beschreibungen, Zusammenfassungen) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
+| 💼 Mappen (Auswahl, Beschreibungen, Zusammenfassungen, Einträge der Notfallmappe) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
 | 📄 Übersichts-PDF zum Ansehen | temporärer Ordner von macOS (`MacCortex-Übersicht`), wird beim nächsten Start entfernt |
 | 📦 Laufender Export | temporärer Ordner von macOS (`MacCortex-Export`) mit unverschlüsselten Kopien – wird gelöscht, sobald der Export fertig ist oder abgebrochen wird |
 | ⚙️ Einstellungen | macOS-Benutzereinstellungen (`com.netlusche.MacCortex`) |
@@ -293,6 +308,7 @@ MacCortex/
 - Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`).
 - MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
 - Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
+- 🔒 Die Mappen-Datenbank ist nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
 
 ## 🧹 Deinstallieren
 
@@ -402,9 +418,10 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
 - [x] 🎯 Vorschau in der App mit Sprung zur Fundstelle
-- [ ] 💼 **Mappen** – passende Dokumente sammeln, prüfen und mit Übersichtsdatei exportieren; Mappen bleiben gespeichert und lassen sich später aktualisieren
+- [x] 💼 **Mappen** – passende Dokumente sammeln, prüfen und mit Übersichtsdatei exportieren; Mappen bleiben gespeichert und lassen sich später aktualisieren
   - [x] 📁 Themenmappen – zu einem frei gewählten Thema (z. B. „Agiles Projektmanagement“), Übersicht mit Dokumentliste und Zusammenfassung mit Quellenverweisen; Export verschlüsselt oder unverschlüsselt
-  - [ ] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP)
+  - [x] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien und Unterkategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP) mit Ordnern je Kategorie
+  - [x] 📁 Suchbereich – Mappen und einzelne Kategorien nur in bestimmten Ordnern durchsuchen
 - [ ] 🗂️ Dauerhafter Chat-Verlauf
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
 - [ ] 🎨 App-Icon

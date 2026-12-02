@@ -3,7 +3,7 @@ import Foundation
 import Testing
 @testable import MacCortex
 
-@Suite("Mappen – Export")
+@Suite("Mappen – Export", .serialized) // seriell: ein Test prüft, dass der Zwischenordner leer ist
 struct CollectionExportTests {
     private let date = Date(timeIntervalSince1970: 1_796_000_000)
 
@@ -171,5 +171,33 @@ struct CollectionExportTests {
         let staging = CollectionsController.temporaryFolder(CollectionsController.exportFolderName)
         let leftovers = (try? FileManager.default.contentsOfDirectory(atPath: staging.path)) ?? []
         #expect(leftovers.isEmpty)
+    }
+
+    @Test @MainActor func exportsEmergencyPackageWithCategoryFolders() async throws {
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let police = try dir.write("Haftpflicht", to: "Police.pdf")
+        let bescheid = try dir.write("Steuer", to: "Bescheid.pdf")
+        var first = item(police.path)
+        first.category = "insurance-liability"
+        var second = item(bescheid.path)
+        second.category = "taxes"
+        let notfall = DocumentCollection(
+            id: 2, name: "Notfall", kind: .emergency, topic: EmergencyCategories.topic, createdAt: date,
+            updatedAt: date, lastRefresh: nil
+        )
+        let plan = CollectionExporter.emergencyPlan(
+            collection: notfall, categories: EmergencyCategories.defaults, items: [first, second], entries: [],
+            createdAt: date
+        )
+        let destination = dir.url.appending(path: "Notfall.zip")
+        try await CollectionExporter.export(plan, format: .aesZip, password: "geheim-123", to: destination) { _ in }
+
+        let entries = try readZip(destination, password: "geheim-123")
+        #expect(entries["Notfall/Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf"]?.text == "Haftpflicht")
+        #expect(entries["Notfall/Dokumente/02 Steuern/Bescheid.pdf"]?.text == "Steuer")
+        #expect(entries["Notfall/Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf"]?.encrypted == true)
+        #expect(entries["Notfall/Übersicht.html"]?.text.contains("Notfallmappe") == true)
+        #expect(entries["Notfall/Übersicht.pdf"]?.text.hasPrefix("%PDF") == true)
     }
 }

@@ -31,12 +31,24 @@ struct CollectionExportPlan: Sendable {
     let files: [File]
     /// Dateinamen aufgenommener Dokumente, die es nicht mehr gibt – sie werden weggelassen.
     let missing: [String]
+    /// Notfallmappe: Notfall-Übersicht mit Einträgen; die Dokumente liegen in Ordnern je Kategorie.
+    var emergency: EmergencyOverviewDocument? = nil
 
+    var isEmergency: Bool { emergency != nil }
+    var title: String { emergency?.title ?? overview.title }
     var totalBytes: Int64 { files.reduce(0) { $0 + $1.size } }
     /// Vorgeschlagener Dateiname, z. B. „PV Anlage.dmg“.
     func suggestedFileName(for format: CollectionExportFormat) -> String {
-        CollectionsController.fileSafeName(overview.title) + "." + format.fileExtension
+        CollectionsController.fileSafeName(title) + "." + format.fileExtension
     }
+
+    /// Notfallmappen werden nur verschlüsselt weitergegeben.
+    var formats: [CollectionExportFormat] {
+        isEmergency ? CollectionExportFormat.allCases.filter(\.isEncrypted) : CollectionExportFormat.allCases
+    }
+
+    func html() -> String { emergency.map(EmergencyOverviewRenderer.html) ?? OverviewRenderer.html(overview) }
+    func markdown() -> String { emergency.map(EmergencyOverviewRenderer.markdown) ?? OverviewRenderer.markdown(overview) }
 }
 
 /// Baut das Paket (Übersicht als PDF, HTML und Markdown + Ordner „Dokumente“) und verpackt es.
@@ -72,6 +84,36 @@ enum CollectionExporter {
         return CollectionExportPlan(overview: overview, files: files, missing: missing)
     }
 
+    /// Notfallmappe: wie `plan`, aber mit Notfall-Übersicht und nummerierten Ordnern je Kategorie.
+    static func emergencyPlan(
+        collection: DocumentCollection, categories: [EmergencyCategory], items: [CollectionItem],
+        entries: [EmergencyEntry], createdAt: Date = .now
+    ) -> CollectionExportPlan {
+        let fileManager = FileManager.default
+        var available: [(item: CollectionItem, source: URL)] = []
+        var missing: [String] = []
+        for item in items {
+            if let path = ([item.path] + item.copies).first(where: { fileManager.fileExists(atPath: $0) }) {
+                available.append((item, URL(fileURLWithPath: path)))
+            } else {
+                missing.append(item.fileName)
+            }
+        }
+        let (document, packagePaths) = EmergencyOverviewDocument.make(
+            collection: collection, categories: categories, items: available.map(\.item), entries: entries,
+            createdAt: createdAt
+        )
+        let files = available.compactMap { entry -> CollectionExportPlan.File? in
+            guard let packagePath = packagePaths[entry.item.path] else { return nil }
+            let size = (try? entry.source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            return CollectionExportPlan.File(source: entry.source, packagePath: packagePath, size: Int64(size))
+        }
+        return CollectionExportPlan(
+            overview: CollectionOverview.make(collection: collection, items: available.map(\.item), createdAt: createdAt),
+            files: files, missing: missing, emergency: document
+        )
+    }
+
     /// Erstellt das Paket und legt das Ergebnis unter `destination` ab (eine vorhandene Datei wird ersetzt).
     static func export(
         _ plan: CollectionExportPlan, format: CollectionExportFormat, password: String?, to destination: URL,
@@ -85,7 +127,7 @@ enum CollectionExporter {
             .appending(path: UUID().uuidString, directoryHint: .isDirectory)
         defer { try? fileManager.removeItem(at: staging) }
 
-        let root = staging.appending(path: CollectionsController.fileSafeName(plan.overview.title), directoryHint: .isDirectory)
+        let root = staging.appending(path: CollectionsController.fileSafeName(plan.title), directoryHint: .isDirectory)
         try fileManager.createDirectory(
             at: root.appending(path: CollectionOverview.documentsFolder, directoryHint: .isDirectory),
             withIntermediateDirectories: true
@@ -95,14 +137,17 @@ enum CollectionExporter {
         for (index, file) in plan.files.enumerated() {
             await progress(.copying(done: index, total: plan.files.count))
             try Task.checkCancellation()
-            try fileManager.copyItem(at: file.source, to: root.appending(path: file.packagePath))
+            let target = root.appending(path: file.packagePath)
+            // Notfallmappe: Ordner je Kategorie („Dokumente/01 Versicherungen/02 Hausrat …“).
+            try fileManager.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try fileManager.copyItem(at: file.source, to: target)
         }
 
         // 2. Übersicht in drei Formaten.
         await progress(.overview)
-        let html = OverviewRenderer.html(plan.overview)
+        let html = plan.html()
         try Data(html.utf8).write(to: root.appending(path: overviewBaseName + ".html"))
-        try Data(OverviewRenderer.markdown(plan.overview).utf8).write(to: root.appending(path: overviewBaseName + ".md"))
+        try Data(plan.markdown().utf8).write(to: root.appending(path: overviewBaseName + ".md"))
         try await OverviewPDFRenderer.render(html: html, to: root.appending(path: overviewBaseName + ".pdf"))
         try Task.checkCancellation()
 
@@ -111,7 +156,7 @@ enum CollectionExporter {
         let output = staging.appending(path: "export." + format.fileExtension)
         switch format {
         case .diskImage:
-            try await DiskImage.create(from: root, volumeName: plan.overview.title, password: password ?? "", to: output)
+            try await DiskImage.create(from: root, volumeName: plan.title, password: password ?? "", to: output)
         case .aesZip:
             try ZipWriter.write(folder: root, to: output, encryption: .aes256, password: password)
         case .classicZip:

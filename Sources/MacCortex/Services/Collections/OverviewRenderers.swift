@@ -89,7 +89,7 @@ enum OverviewRenderer {
             """
     }
 
-    private static let stylesheet = """
+    static let stylesheet = """
         :root { color-scheme: light; }
         * { box-sizing: border-box; }
         body {
