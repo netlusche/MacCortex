@@ -56,7 +56,7 @@ struct EmergencyCategoryTests {
     }
 
     @Test func detectsWhenSearchIsNeeded() {
-        let old = Array(EmergencyCategories.defaults.prefix(3))
+        let old = Array(EmergencyCategories.defaults.topLevel.prefix(3))
         #expect(!CollectionsController.needsSearch(old: old, new: old))
 
         var notApplicable = old
@@ -195,7 +195,7 @@ struct EmergencyStoreTests {
         defer { dir.remove() }
         let store = try CollectionStore(url: dir.url.appending(path: "collections.sqlite"))
         let id = try await store.create(name: "Notfallmappe", kind: .emergency, topic: EmergencyCategories.topic).id
-        var categories = Array(EmergencyCategories.defaults.prefix(3))
+        var categories = Array(EmergencyCategories.defaults.topLevel.prefix(3))
         categories[2].isApplicable = false
         categories.append(EmergencyCategories.custom(title: "Haustiere", terms: "Tierarzt"))
         try await store.setCategories(categories, in: id)
@@ -209,7 +209,7 @@ struct EmergencyStoreTests {
         defer { dir.remove() }
         let store = try CollectionStore(url: dir.url.appending(path: "collections.sqlite"))
         let id = try await store.create(name: "N", kind: .emergency, topic: "t").id
-        try await store.setCategories(Array(EmergencyCategories.defaults.prefix(3)), in: id)
+        try await store.setCategories(Array(EmergencyCategories.defaults.topLevel.prefix(3)), in: id)
 
         try await store.applyCandidates([candidate("/a.pdf", category: "insurance"), candidate("/b.pdf", category: "insurance")], to: id, markNew: false)
         try await store.setCategory("taxes", paths: ["/a.pdf"], in: id)
@@ -239,7 +239,7 @@ struct EmergencyStoreTests {
         defer { dir.remove() }
         let store = try CollectionStore(url: dir.url.appending(path: "collections.sqlite"))
         let id = try await store.create(name: "N", kind: .emergency, topic: "t").id
-        var categories = Array(EmergencyCategories.defaults.prefix(2))
+        var categories = Array(EmergencyCategories.defaults.topLevel.prefix(2))
         try await store.setCategories(categories, in: id)
         try await store.applyCandidates(
             [candidate("/a.pdf", category: "insurance"), candidate("/b.pdf", category: "property"), candidate("/c.pdf", category: "property")],

@@ -185,7 +185,7 @@ struct EmergencyEntryStoreTests {
         let dir = try TemporaryDirectory()
         let store = try CollectionStore(url: dir.url.appending(path: "collections.sqlite"))
         let id = try await store.create(name: "N", kind: .emergency, topic: "t").id
-        try await store.setCategories(Array(EmergencyCategories.defaults.prefix(3)), in: id)
+        try await store.setCategories(Array(EmergencyCategories.defaults.topLevel.prefix(3)), in: id)
         let candidates = ["/a.pdf", "/b.pdf", "/c.pdf"].map {
             CollectionCandidate(path: $0, score: 0.5, location: nil, passage: "", isKeywordMatch: false, category: "insurance")
         }
@@ -274,7 +274,7 @@ struct EmergencyEntryStoreTests {
         #expect(try await store.collections().first?.acceptedCount == 3)
 
         try await store.saveEntry(EmergencyEntry(category: "taxes", fields: fields("Finanzamt", number: "123/456"), origin: .manual), in: id)
-        try await store.setCategories(Array(EmergencyCategories.defaults.prefix(2)), in: id)
+        try await store.setCategories(Array(EmergencyCategories.defaults.topLevel.prefix(2)), in: id)
         #expect(try await store.entries(in: id).first?.category == nil)
     }
 

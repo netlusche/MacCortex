@@ -74,12 +74,13 @@ final class CollectionsController {
     /// Dokumente eines Reiters. Vorschläge aus ausgeschlossenen Ordnern sind ausgeblendet;
     /// aufgenommene und ausgeschlossene Dokumente bleiben sichtbar – das waren bewusste Entscheidungen.
     /// Notfallmappe: Vorschläge aus Kategorien, die „nicht zutreffen“, sind ebenfalls ausgeblendet.
-    /// `category` filtert auf eine Kategorie; `""` = Dokumente ohne Kategorie.
+    /// `category` filtert auf eine Kategorie samt ihren Unterkategorien; `""` = Dokumente ohne Kategorie.
     func items(_ status: CollectionItemStatus, category: String? = nil) -> [CollectionItem] {
-        let hiddenCategories = Set(categories.filter { !$0.isApplicable }.map(\.key))
+        let hiddenCategories = Set(categories.filter { !categories.isActive($0) }.map(\.key))
+        let family = category.map { $0.isEmpty ? [""] : categories.family(of: $0) }
         return items.filter { item in
             guard item.status == status else { return false }
-            if let category, (item.category ?? "") != category { return false }
+            if let family, !family.contains(item.category ?? "") { return false }
             guard status == .suggested else { return true }
             return !CollectionFolders.isHidden(item.path, by: excludedFolders)
                 && !(item.category.map(hiddenCategories.contains) ?? false)
@@ -178,7 +179,7 @@ final class CollectionsController {
             openCollection = collection
             items = []
             excludedFolders = []
-            self.categories = categories
+            self.categories = EmergencyCategories.ordered(categories)
             entries = []
             missingPaths = []
             path = [collection.id]
@@ -206,14 +207,14 @@ final class CollectionsController {
         }
     }
 
-    /// Neu suchen, wenn eine Kategorie hinzukommt, wieder zutrifft oder andere Suchbegriffe hat.
-    /// Wegnehmen oder „trifft nicht zu“ wirkt ohne Suche (Vorschläge werden nur ausgeblendet).
+    /// Neu suchen, wenn eine Kategorie hinzukommt, wieder zutrifft (auch über ihre Hauptkategorie)
+    /// oder andere Suchbegriffe hat. Wegnehmen oder „trifft nicht zu“ wirkt ohne Suche (Vorschläge werden nur ausgeblendet).
     nonisolated static func needsSearch(old: [EmergencyCategory], new: [EmergencyCategory]) -> Bool {
         let previous = Dictionary(old.map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first })
         return new.contains { category in
-            guard category.isApplicable else { return false }
+            guard new.isActive(category) else { return false }
             guard let before = previous[category.key] else { return true }
-            return !before.isApplicable || before.terms != category.terms
+            return !old.isActive(before) || before.terms != category.terms
         }
     }
 
@@ -475,7 +476,9 @@ final class CollectionsController {
         guard textJobs[id] == nil, let store, let indexStore = indexing.store, openCollection?.id == id else { return }
         let pending = pendingExtraction
         guard !pending.isEmpty else { return }
-        let titles = Dictionary(categories.map { ($0.key, $0.title) }, uniquingKeysWith: { first, _ in first })
+        let titles = Dictionary(
+            categories.map { ($0.key, categories.pathTitle(of: $0.key) ?? $0.title) }, uniquingKeysWith: { first, _ in first }
+        )
         textErrors[id] = nil
         textJobs[id] = TextJob(kind: .entries, total: pending.count)
         textTasks[id] = Task { [weak self] in

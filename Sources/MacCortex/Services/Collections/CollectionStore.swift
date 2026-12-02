@@ -7,7 +7,8 @@ actor CollectionStore {
     /// · 4 = Kurzbeschreibungen je Dokument und Themen-Zusammenfassung je Mappe
     /// · 5 = Notfallmappe: Kategorien je Mappe (`collection_categories`), Kategorie und Namens-Treffer je Dokument
     /// · 6 = Notfallmappe: Einträge (`emergency_entries`), „Wichtige Hinweise“, „schon ausgelesen“ je Dokument
-    static let schemaVersion = 6
+    /// · 7 = Notfallmappe: Unterkategorien (`collection_categories.parent_key`)
+    static let schemaVersion = 7
 
     private let database: SQLiteDatabase
     let url: URL
@@ -113,6 +114,10 @@ actor CollectionStore {
         if !columns.contains("entries_extracted") {
             try database.execute("ALTER TABLE collection_items ADD COLUMN entries_extracted INTEGER NOT NULL DEFAULT 0")
         }
+        // Schema 7: Unterkategorien.
+        if !(try Self.columnNames(of: "collection_categories", in: database)).contains("parent_key") {
+            try database.execute("ALTER TABLE collection_categories ADD COLUMN parent_key TEXT")
+        }
         let collectionColumns = try Self.columnNames(of: "collections", in: database)
         if !collectionColumns.contains("summary") {
             try database.execute("""
@@ -197,20 +202,24 @@ actor CollectionStore {
     }
 
     /// SQL: Das Dokument `i` liegt in einem ausgeschlossenen Ordner seiner Mappe (ohne LIKE – Ordnernamen enthalten oft „_“)
-    /// oder gehört zu einer Kategorie, die „nicht zutrifft“. Solche Vorschläge werden nicht gezählt.
+    /// oder gehört zu einer Kategorie, die „nicht zutrifft“ (auch über ihre Hauptkategorie). Solche Vorschläge werden nicht gezählt.
     private static let hiddenCondition = """
         (EXISTS (SELECT 1 FROM collection_excluded_folders x
                  WHERE x.collection_id = i.collection_id
                    AND substr(i.path, 1, length(x.folder) + 1) = x.folder || '/')
          OR EXISTS (SELECT 1 FROM collection_categories k
-                    WHERE k.collection_id = i.collection_id AND k.key = i.category AND k.applicable = 0))
+                    WHERE k.collection_id = i.collection_id AND k.key = i.category
+                      AND (k.applicable = 0
+                           OR EXISTS (SELECT 1 FROM collection_categories p
+                                      WHERE p.collection_id = k.collection_id AND p.key = k.parent_key
+                                        AND p.applicable = 0))))
         """
 
     // MARK: Kategorien (Notfallmappe)
 
     func categories(in collectionID: Int64) throws -> [EmergencyCategory] {
         let statement = try database.prepare("""
-            SELECT key, title, symbol, terms, applicable FROM collection_categories
+            SELECT key, title, symbol, terms, applicable, parent_key FROM collection_categories
             WHERE collection_id = ? ORDER BY position, key
             """)
         try statement.bind([.int(collectionID)])
@@ -221,25 +230,39 @@ actor CollectionStore {
                 title: statement.text(1) ?? "",
                 symbol: statement.text(2) ?? EmergencyCategories.customSymbol,
                 terms: statement.text(3) ?? "",
-                isApplicable: statement.int(4) != 0
+                isApplicable: statement.int(4) != 0,
+                parentKey: statement.text(5)
             ))
         }
-        return result
+        return EmergencyCategories.ordered(result)
     }
 
-    /// Ersetzt die Kategorien (Reihenfolge = Position). Dokumente einer entfernten Kategorie sind danach ohne Kategorie.
+    /// Ersetzt die Kategorien (Reihenfolge = Position). Dokumente und Einträge einer entfernten Unterkategorie
+    /// wandern in ihre Hauptkategorie; die einer entfernten Hauptkategorie sind danach ohne Kategorie.
     func setCategories(_ categories: [EmergencyCategory], in collectionID: Int64, now: Date = .now) throws {
+        let ordered = EmergencyCategories.ordered(categories)
         try database.transaction {
+            let previous = try self.categories(in: collectionID)
             try database.prepare("DELETE FROM collection_categories WHERE collection_id = ?").run([.int(collectionID)])
             let insert = try database.prepare("""
-                INSERT INTO collection_categories(collection_id, key, title, symbol, terms, position, applicable)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO collection_categories(collection_id, key, title, symbol, terms, position, applicable, parent_key)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 """)
-            for (position, category) in categories.enumerated() {
+            for (position, category) in ordered.enumerated() {
                 try insert.run([
                     .int(collectionID), .text(category.key), .text(category.title), .text(category.symbol),
-                    .text(category.terms), .int(Int64(position)), .int(category.isApplicable ? 1 : 0)
+                    .text(category.terms), .int(Int64(position)), .int(category.isApplicable ? 1 : 0),
+                    .optionalText(category.parentKey)
                 ])
+            }
+            // Entfernte Unterkategorie, deren Hauptkategorie bleibt: Inhalt wandert nach oben.
+            let keys = Set(ordered.map(\.key))
+            for removed in previous where !keys.contains(removed.key) {
+                guard let parent = removed.parentKey, keys.contains(parent) else { continue }
+                try database.prepare("UPDATE collection_items SET category = ? WHERE collection_id = ? AND category = ?")
+                    .run([.text(parent), .int(collectionID), .text(removed.key)])
+                try database.prepare("UPDATE emergency_entries SET category = ? WHERE collection_id = ? AND category = ?")
+                    .run([.text(parent), .int(collectionID), .text(removed.key)])
             }
             try database.prepare("""
                 UPDATE collection_items SET category = NULL, category_edited = 0

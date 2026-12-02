@@ -5,11 +5,14 @@ import Foundation
 ///
 /// Jedes Dokument kommt in genau eine Kategorie: in die mit der höchsten Bedeutungs-Ähnlichkeit.
 /// Nur über den Namen gefundene Dateien kommen in die Kategorie des Namens.
+/// Unterkategorien werden einzeln durchsucht (mit weniger Dokumenten); ihre Hauptkategorie fängt mit
+/// allgemeinen Begriffen auf, was zu keiner Unterkategorie passt.
 struct EmergencyFinder: Sendable {
     let store: IndexStore
     let embedder: TextEmbedder
 
     var documentsPerCategory = 40
+    var documentsPerSubcategory = 20
     var nameMatchesPerCategory = 25
     var home = NSHomeDirectory()
 
@@ -27,15 +30,15 @@ struct EmergencyFinder: Sendable {
         in index: VectorIndex,
         progress: (@Sendable (_ done: Int, _ total: Int) async -> Void)? = nil
     ) async throws -> [CollectionCandidate] {
-        let applicable = categories.filter(\.isApplicable)
+        let applicable = categories.filter { categories.isActive($0) }
         guard !applicable.isEmpty else { return [] }
 
         var finder = CollectionFinder(store: store, embedder: embedder)
-        finder.maxDocuments = documentsPerCategory
         var results: [(category: String, candidates: [CollectionCandidate])] = []
         for (offset, category) in applicable.enumerated() {
             try Task.checkCancellation()
             await progress?(offset, applicable.count)
+            finder.maxDocuments = category.isSubcategory ? documentsPerSubcategory : documentsPerCategory
             let found = index.isEmpty ? [] : try await finder.find(topic: category.terms, in: index)
             results.append((category.key, found))
         }
@@ -48,8 +51,13 @@ struct EmergencyFinder: Sendable {
         let allPaths = Set(results.flatMap { $0.candidates.flatMap(\.allPaths) } + nameMatches.map(\.path))
         let hashes = try await store.fileHashes(paths: Array(allPaths))
 
+        let parents = Dictionary(
+            applicable.compactMap { category in category.parentKey.map { (category.key, $0) } },
+            uniquingKeysWith: { first, _ in first }
+        )
         var merged = Self.assign(
-            results: results, nameMatches: nameMatches, hashes: hashes, nameMatchesPerCategory: nameMatchesPerCategory
+            results: results, nameMatches: nameMatches, hashes: hashes, nameMatchesPerCategory: nameMatchesPerCategory,
+            parents: parents
         )
         // Nur über den Namen gefunden: Anfang des Dokuments als Fundstelle (bei Scans ohne Text leer).
         for index in merged.indices where merged[index].folderMatch != nil && merged[index].passage.isEmpty {
@@ -61,11 +69,17 @@ struct EmergencyFinder: Sendable {
     }
 
     /// Dateien, deren Ordner- oder Dateiname zu einer Kategorie passt – je Kategorie die neuesten zuerst.
-    /// Passt ein Name zu mehreren Kategorien, zählt die erste.
+    /// Passt ein Name zu mehreren Kategorien, zählt die erste – Unterkategorien vor ihrer Hauptkategorie
+    /// („Hausratversicherung“ gehört zu „Hausrat & Wohngebäude“, nicht allgemein zu „Versicherungen“).
     static func nameMatches(
         files: [(path: String, mtime: Double)], categories: [EmergencyCategory], home: String
     ) -> [NameMatch] {
-        let keywords = categories.map { ($0.key, EmergencyCategories.keywords(for: $0)) }
+        let specificFirst = categories.filter { $0.parentKey == nil }.flatMap { parent in
+            categories.filter { $0.parentKey == parent.key } + [parent]
+        } + categories.filter { category in
+            category.parentKey.map { parent in !categories.contains { $0.key == parent } } ?? false
+        }
+        let keywords = specificFirst.map { ($0.key, EmergencyCategories.keywords(for: $0)) }
         var matches: [NameMatch] = []
         for file in files {
             for (key, words) in keywords {
@@ -81,13 +95,39 @@ struct EmergencyFinder: Sendable {
     /// Führt die Ergebnisse aller Kategorien zusammen: eine Kategorie je Dokument, identische Dateien
     /// (gleicher Hash) als ein Eintrag. Inhaltliche Treffer zuerst (nach Ähnlichkeit), danach Namens-Treffer
     /// bis `nameMatchesPerCategory` je Kategorie.
+    ///
+    /// Unterkategorie vor Hauptkategorie: Findet eine Unterkategorie (`parents`: Unter- → Hauptkategorie) dasselbe
+    /// Dokument fast so gut wie ihre Hauptkategorie (bis `subcategoryMargin` schlechter), gewinnt die Unterkategorie –
+    /// die allgemeinen Begriffe der Hauptkategorie („Versicherungsschein“) treffen sonst zu viel.
     static func assign(
         results: [(category: String, candidates: [CollectionCandidate])],
         nameMatches: [NameMatch],
         hashes: [String: String],
-        nameMatchesPerCategory: Int
+        nameMatchesPerCategory: Int,
+        parents: [String: String] = [:],
+        subcategoryMargin: Float = 0.05
     ) -> [CollectionCandidate] {
         func key(_ path: String) -> String { hashes[path].map { "hash:" + $0 } ?? "path:" + path }
+
+        // Beste Ähnlichkeit je Dokument und Hauptkategorie, gefunden über eine ihrer Unterkategorien.
+        var bestInSubcategory: [String: Float] = [:]
+        for result in results {
+            guard let parent = parents[result.category] else { continue }
+            for candidate in result.candidates {
+                for path in candidate.allPaths {
+                    let slot = parent + "|" + key(path)
+                    bestInSubcategory[slot] = max(bestInSubcategory[slot] ?? -.infinity, candidate.score)
+                }
+            }
+        }
+        let results = results.map { result in
+            (category: result.category, candidates: result.candidates.filter { candidate in
+                !candidate.allPaths.contains { path in
+                    guard let sub = bestInSubcategory[result.category + "|" + key(path)] else { return false }
+                    return sub >= candidate.score - subcategoryMargin
+                }
+            })
+        }
 
         let order = Dictionary(results.enumerated().map { ($1.category, $0) }, uniquingKeysWith: { first, _ in first })
         let semantic = results.flatMap { result in result.candidates.map { (category: result.category, candidate: $0) } }

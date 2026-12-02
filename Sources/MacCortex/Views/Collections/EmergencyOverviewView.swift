@@ -214,13 +214,29 @@ struct EmergencyOverviewView: View {
         var id: String { key }
     }
 
+    /// Ein Abschnitt je Hauptkategorie (Unterkategorien eingeschlossen) – darin erst die Unterkategorien
+    /// in ihrer Reihenfolge, dann „Allgemein“. Die Unterkategorie steht klein auf der Karte.
     private var sections: [Section] {
+        let categories = collections.categories
         let linked = Set(collections.entries.flatMap(\.documents))
         let unlinked = documents.filter { !linked.contains($0.path) }
-        let keys = Set(collections.categories.map(\.key))
-        var result = collections.categories.compactMap { category -> Section? in
-            let entries = collections.entries.filter { $0.category == category.key }
-            let documents = unlinked.filter { $0.category == category.key }
+        let keys = Set(categories.map(\.key))
+        let order = Dictionary(
+            categories.topLevel.flatMap { parent in categories.children(of: parent.key).map(\.key) + [parent.key] }
+                .enumerated().map { ($1, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        func rank(_ key: String?) -> Int { key.flatMap { order[$0] } ?? Int.max }
+        var result = categories.topLevel.compactMap { category -> Section? in
+            let family = categories.family(of: category.key)
+            let entries = collections.entries.enumerated()
+                .filter { $0.element.category.map(family.contains) ?? false }
+                .sorted { (rank($0.element.category), $0.offset) < (rank($1.element.category), $1.offset) }
+                .map(\.element)
+            let documents = unlinked.enumerated()
+                .filter { $0.element.category.map(family.contains) ?? false }
+                .sorted { (rank($0.element.category), $0.offset) < (rank($1.element.category), $1.offset) }
+                .map(\.element)
             guard !entries.isEmpty || !documents.isEmpty else { return nil }
             return Section(
                 key: category.key, title: category.title, symbol: category.symbol, entries: entries, documents: documents
@@ -270,6 +286,12 @@ struct EmergencyOverviewView: View {
                 Text(entry.displayTitle)
                     .font(.headline)
                     .textSelection(.enabled)
+                if let subcategory = collections.categories.category(entry.category), subcategory.isSubcategory {
+                    Text(subcategory.title)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .help("Unterkategorie")
+                }
                 if entry.origin == .automatic, !entry.isChecked {
                     Text("nicht geprüft")
                         .font(.caption.weight(.medium))

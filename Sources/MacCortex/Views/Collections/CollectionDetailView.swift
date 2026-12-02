@@ -33,11 +33,11 @@ struct CollectionDetailView: View {
 
     private var isEmergency: Bool { collection?.kind == .emergency }
 
-    /// Dokumente des Reiters. In der Notfallmappe ohne Filter nach Kategorien geordnet (für die Abschnitte).
+    /// Dokumente des Reiters. In der Notfallmappe nach Kategorien geordnet (für die Abschnitte).
     private var visibleItems: [CollectionItem] {
         guard collection != nil else { return [] }
         let list = collections.items(tab, category: categoryFilter)
-        guard isEmergency, categoryFilter == nil else { return list }
+        guard showsSections else { return list }
         let order = categoryOrder
         return list.enumerated()
             .sorted { lhs, rhs in
@@ -46,13 +46,23 @@ struct CollectionDetailView: View {
             .map(\.element)
     }
 
+    /// Reihenfolge der Abschnitte: je Hauptkategorie erst die Unterkategorien, dann „Allgemein“.
     private var categoryOrder: [String: Int] {
-        Dictionary(collections.categories.enumerated().map { ($1.key, $0) }, uniquingKeysWith: { first, _ in first })
+        let categories = collections.categories
+        let keys = categories.topLevel.flatMap { parent in categories.children(of: parent.key).map(\.key) + [parent.key] }
+        return Dictionary(keys.enumerated().map { ($1, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
-    /// Abschnitte je Kategorie – nur in der Notfallmappe ohne Kategorie-Filter.
+    /// Abschnitte: ohne Filter oder gefiltert auf eine Hauptkategorie mit Unterkategorien.
+    private var showsSections: Bool {
+        guard isEmergency else { return false }
+        guard let categoryFilter else { return true }
+        return !collections.categories.children(of: categoryFilter).isEmpty
+    }
+
+    /// Abschnitte je (Unter-)Kategorie – nur in der Notfallmappe.
     private var sections: [(key: String, title: String, items: [CollectionItem])]? {
-        guard isEmergency, categoryFilter == nil else { return nil }
+        guard showsSections else { return nil }
         var result: [(key: String, title: String, items: [CollectionItem])] = []
         for item in visibleItems {
             let key = item.category.flatMap { categoryOrder[$0] != nil ? $0 : nil } ?? ""
@@ -65,8 +75,14 @@ struct CollectionDetailView: View {
         return result
     }
 
+    /// „Versicherungen › Haftpflicht“, „Versicherungen › Allgemein“ oder nur „Steuern“.
     private func categoryTitle(_ key: String) -> String {
-        collections.categories.first { $0.key == key }?.title ?? "Ohne Kategorie"
+        let categories = collections.categories
+        guard let category = categories.category(key) else { return "Ohne Kategorie" }
+        if category.parentKey == nil, !categories.children(of: key).isEmpty {
+            return "\(category.title) › \(EmergencyCategories.generalTitle)"
+        }
+        return categories.pathTitle(of: key) ?? category.title
     }
 
     private var terms: [String] {
@@ -283,21 +299,38 @@ struct CollectionDetailView: View {
     }
 
     /// Notfallmappe: Dokumente einer Kategorie – oder alle, nach Kategorien gegliedert.
+    /// Hauptkategorien mit Unterkategorien öffnen ein Untermenü („Alle in …“ und die Unterkategorien).
     private var categoryPicker: some View {
-        Picker("Kategorie", selection: $categoryFilter) {
-            Text("Alle Kategorien").tag(String?.none)
+        let categories = collections.categories
+        let label = switch categoryFilter {
+        case nil: "Alle Kategorien"
+        case "": "Ohne Kategorie"
+        case let key?: categories.pathTitle(of: key) ?? "Alle Kategorien"
+        }
+        return Menu(label) {
+            filterButton("Alle Kategorien", key: nil)
             Divider()
-            ForEach(collections.categories) { category in
-                Text(category.title).tag(Optional(category.key))
+            ForEach(categories.topLevel) { parent in
+                let children = categories.children(of: parent.key)
+                if children.isEmpty {
+                    filterButton(parent.title, key: parent.key)
+                } else {
+                    Menu(parent.title) {
+                        filterButton("Alle in „\(parent.title)“", key: parent.key)
+                        Divider()
+                        ForEach(children) { child in
+                            filterButton(child.title, key: child.key)
+                        }
+                    }
+                }
             }
             if collections.hasUncategorizedItems {
                 Divider()
-                Text("Ohne Kategorie").tag(Optional(""))
+                filterButton("Ohne Kategorie", key: "")
             }
         }
-        .pickerStyle(.menu)
-        .labelsHidden()
         .fixedSize()
+        .help("Dokumente nach Kategorie filtern")
         .help("Nur Dokumente einer Kategorie zeigen")
     }
 
@@ -624,21 +657,50 @@ struct CollectionDetailView: View {
         .tag(item.id)
     }
 
+    private func filterButton(_ title: String, key: String?) -> some View {
+        Button {
+            categoryFilter = key
+        } label: {
+            if categoryFilter == key {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
+            }
+        }
+    }
+
     /// Notfallmappe: Dokumente einer anderen Kategorie zuordnen (Häkchen bei der aktuellen, wenn alle gleich sind).
+    /// Hauptkategorien mit Unterkategorien als Untermenü: „Allgemein“ und die Unterkategorien.
     @ViewBuilder
     private func categoryMenu(for ids: Set<CollectionItem.ID>) -> some View {
         let current = Set(visibleItems.filter { ids.contains($0.id) }.map { $0.category ?? "" })
+        let categories = collections.categories
         Menu("Kategorie") {
-            ForEach(collections.categories) { category in
-                Button {
-                    Task { await collections.setCategory(category.key, paths: Array(ids), in: id) }
-                } label: {
-                    if current == [category.key] {
-                        Label(category.title, systemImage: "checkmark")
-                    } else {
-                        Text(category.title)
+            ForEach(categories.topLevel) { parent in
+                let children = categories.children(of: parent.key)
+                if children.isEmpty {
+                    assignButton(parent.title, key: parent.key, ids: ids, current: current)
+                } else {
+                    Menu(parent.title) {
+                        assignButton(EmergencyCategories.generalTitle, key: parent.key, ids: ids, current: current)
+                        Divider()
+                        ForEach(children) { child in
+                            assignButton(child.title, key: child.key, ids: ids, current: current)
+                        }
                     }
                 }
+            }
+        }
+    }
+
+    private func assignButton(_ title: String, key: String, ids: Set<CollectionItem.ID>, current: Set<String>) -> some View {
+        Button {
+            Task { await collections.setCategory(key, paths: Array(ids), in: id) }
+        } label: {
+            if current == [key] {
+                Label(title, systemImage: "checkmark")
+            } else {
+                Text(title)
             }
         }
     }

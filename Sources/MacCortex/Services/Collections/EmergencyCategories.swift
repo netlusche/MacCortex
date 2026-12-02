@@ -1,6 +1,7 @@
 import Foundation
 
 /// Eine Kategorie der Notfallmappe, z. B. „Versicherungen“ – mit eigenen Suchbegriffen.
+/// Eine Ebene Unterkategorien: `parentKey` verweist auf die Hauptkategorie (z. B. „Haftpflicht“ unter „Versicherungen“).
 struct EmergencyCategory: Sendable, Identifiable, Equatable, Hashable {
     /// Fester Schlüssel: „insurance“ usw. für die Vorgaben, „custom-…“ für eigene Kategorien.
     var key: String
@@ -11,9 +12,12 @@ struct EmergencyCategory: Sendable, Identifiable, Equatable, Hashable {
     var terms: String
     /// „Trifft nicht zu“ (z. B. kein Auto): wird nicht durchsucht, ihre Vorschläge sind ausgeblendet.
     var isApplicable = true
+    /// Schlüssel der Hauptkategorie – nil für eine Hauptkategorie.
+    var parentKey: String? = nil
 
     var id: String { key }
     var isBuiltIn: Bool { EmergencyCategories.defaults.contains { $0.key == key } }
+    var isSubcategory: Bool { parentKey != nil }
 }
 
 enum EmergencyCategories {
@@ -26,7 +30,37 @@ enum EmergencyCategories {
     static let defaults: [EmergencyCategory] = [
         EmergencyCategory(
             key: "insurance", title: "Versicherungen", symbol: "shield.lefthalf.filled",
-            terms: "Versicherungsschein, Versicherungspolice, Haftpflichtversicherung, Hausratversicherung, Lebensversicherung, Berufsunfähigkeitsversicherung, Unfallversicherung, Krankenversicherung"
+            terms: "Versicherungsschein, Versicherungspolice, Versicherungsbedingungen, Nachtrag zum Versicherungsschein, Beitragsrechnung Versicherung"
+        ),
+        EmergencyCategory(
+            key: "insurance-liability", title: "Haftpflicht", symbol: "shield.lefthalf.filled",
+            terms: "Privathaftpflichtversicherung, Haftpflichtversicherung, Hundehalterhaftpflicht, Diensthaftpflicht",
+            parentKey: "insurance"
+        ),
+        EmergencyCategory(
+            key: "insurance-home", title: "Hausrat & Wohngebäude", symbol: "shield.lefthalf.filled",
+            terms: "Hausratversicherung, Wohngebäudeversicherung, Gebäudeversicherung, Elementarschadenversicherung, Glasversicherung",
+            parentKey: "insurance"
+        ),
+        EmergencyCategory(
+            key: "insurance-health", title: "Kranken & Pflege", symbol: "shield.lefthalf.filled",
+            terms: "Krankenversicherung, Krankenzusatzversicherung, Zahnzusatzversicherung, Pflegeversicherung, Pflegezusatzversicherung, Auslandsreisekrankenversicherung",
+            parentKey: "insurance"
+        ),
+        EmergencyCategory(
+            key: "insurance-life", title: "Leben & Berufsunfähigkeit", symbol: "shield.lefthalf.filled",
+            terms: "Lebensversicherung, Risikolebensversicherung, Berufsunfähigkeitsversicherung, private Rentenversicherung, Sterbegeldversicherung",
+            parentKey: "insurance"
+        ),
+        EmergencyCategory(
+            key: "insurance-accident", title: "Unfall", symbol: "shield.lefthalf.filled",
+            terms: "Unfallversicherung, Kinderunfallversicherung, Unfallpolice",
+            parentKey: "insurance"
+        ),
+        EmergencyCategory(
+            key: "insurance-legal", title: "Rechtsschutz", symbol: "shield.lefthalf.filled",
+            terms: "Rechtsschutzversicherung, Verkehrsrechtsschutz, Privatrechtsschutz",
+            parentKey: "insurance"
         ),
         EmergencyCategory(
             key: "property", title: "Immobilie, Kredite & Darlehen", symbol: "house",
@@ -71,6 +105,12 @@ enum EmergencyCategories {
     /// „versicherung“ passt so auch zu „Hausratversicherung“, „=bank“ aber nicht zu „Datenbank“.
     static let folderKeywords: [String: [String]] = [
         "insurance": ["versicherung", "=police", "=policen"],
+        "insurance-liability": ["haftpflicht"],
+        "insurance-home": ["hausrat", "wohngebäude", "gebäudeversicherung", "elementarschaden"],
+        "insurance-health": ["krankenversicherung", "krankenzusatz", "zahnzusatz", "pflegeversicherung", "pflegezusatz", "auslandsreisekranken"],
+        "insurance-life": ["lebensversicherung", "risikoleben", "berufsunfähig", "sterbegeld"],
+        "insurance-accident": ["unfallversicherung"],
+        "insurance-legal": ["rechtsschutz"],
         "property": ["immobilie", "grundbuch", "darlehen", "=kredit", "hypothek", "baufinanzierung", "eigentumswohnung"],
         "taxes": ["steuer", "finanzamt", "=elster"],
         "bank": ["=bank", "konto", "konten", "=depot", "sparkasse", "volksbank"],
@@ -93,11 +133,60 @@ enum EmergencyCategories {
             .map { $0.count < 6 ? "=" + $0 : $0 }
     }
 
-    /// Neue eigene Kategorie mit eindeutigem Schlüssel.
-    static func custom(title: String, terms: String) -> EmergencyCategory {
+    /// Neue eigene Kategorie mit eindeutigem Schlüssel – mit `parentKey` als Unterkategorie.
+    static func custom(title: String, terms: String, parentKey: String? = nil) -> EmergencyCategory {
         EmergencyCategory(
-            key: "custom-" + UUID().uuidString.lowercased(), title: title, symbol: customSymbol, terms: terms
+            key: "custom-" + UUID().uuidString.lowercased(), title: title, symbol: customSymbol, terms: terms,
+            parentKey: parentKey
         )
+    }
+
+    /// Name für Dokumente und Einträge, die direkt in einer Hauptkategorie mit Unterkategorien liegen.
+    static let generalTitle = "Allgemein"
+
+    /// Vorgegebene Unterkategorien einer Hauptkategorie.
+    static func defaultSubcategories(of key: String) -> [EmergencyCategory] {
+        defaults.filter { $0.parentKey == key }
+    }
+
+    /// Suchbegriffe der Vorgabe, bevor es Unterkategorien gab. Stehen sie noch so in einer Mappe,
+    /// werden sie beim Übernehmen der Unterkategorien durch die neue, allgemeinere Vorgabe ersetzt.
+    static let termsBeforeSubcategories: [String: String] = [
+        "insurance": "Versicherungsschein, Versicherungspolice, Haftpflichtversicherung, Hausratversicherung, Lebensversicherung, Berufsunfähigkeitsversicherung, Unfallversicherung, Krankenversicherung",
+    ]
+
+    /// Fehlende vorgegebene Unterkategorien einer Hauptkategorie – für bestehende Mappen.
+    static func missingSubcategories(of parent: EmergencyCategory, in categories: [EmergencyCategory]) -> [EmergencyCategory] {
+        let existing = Set(categories.map(\.key))
+        return defaultSubcategories(of: parent.key).filter { !existing.contains($0.key) }
+    }
+
+    /// Übernimmt die vorgegebenen Unterkategorien in eine bestehende Mappe (hinter die Hauptkategorie bzw. ihre
+    /// vorhandenen Unterkategorien). Unveränderte alte Suchbegriffe der Hauptkategorie werden aktualisiert.
+    static func addingDefaultSubcategories(of parentKey: String, to categories: [EmergencyCategory]) -> [EmergencyCategory] {
+        guard let parentIndex = categories.firstIndex(where: { $0.key == parentKey }) else { return categories }
+        var result = categories
+        if let oldTerms = termsBeforeSubcategories[parentKey], result[parentIndex].terms == oldTerms,
+           let newTerms = defaults.first(where: { $0.key == parentKey })?.terms {
+            result[parentIndex].terms = newTerms
+        }
+        let missing = missingSubcategories(of: result[parentIndex], in: result)
+        let insertAt = (result.lastIndex { $0.parentKey == parentKey } ?? parentIndex) + 1
+        result.insert(contentsOf: missing, at: insertAt)
+        return result
+    }
+
+    /// Bringt die Liste in Baum-Reihenfolge: jede Hauptkategorie, direkt gefolgt von ihren Unterkategorien.
+    /// Unterkategorien ohne (gültige) Hauptkategorie werden zu Hauptkategorien – es gibt nur eine Ebene.
+    static func ordered(_ categories: [EmergencyCategory]) -> [EmergencyCategory] {
+        let topKeys = Set(categories.filter { $0.parentKey == nil }.map(\.key))
+        var normalized = categories
+        for index in normalized.indices {
+            if let parent = normalized[index].parentKey, !topKeys.contains(parent) { normalized[index].parentKey = nil }
+        }
+        return normalized.filter { $0.parentKey == nil }.flatMap { parent in
+            [parent] + normalized.filter { $0.parentKey == parent.key }
+        }
     }
 
     // MARK: Ordner- und Dateinamen
@@ -139,5 +228,46 @@ enum EmergencyCategories {
     /// Kleinbuchstaben in zusammengesetzter Form – Dateinamen kommen unter macOS oft zerlegt (NFD).
     static func normalized(_ text: String) -> String {
         text.precomposedStringWithCanonicalMapping.lowercased()
+    }
+}
+
+// MARK: Baum
+
+extension Array where Element == EmergencyCategory {
+    /// Hauptkategorien in Reihenfolge.
+    var topLevel: [EmergencyCategory] { filter { $0.parentKey == nil } }
+
+    func category(_ key: String?) -> EmergencyCategory? {
+        guard let key else { return nil }
+        return first { $0.key == key }
+    }
+
+    func children(of key: String) -> [EmergencyCategory] {
+        filter { $0.parentKey == key }
+    }
+
+    /// Die Kategorie und ihre Unterkategorien.
+    func family(of key: String) -> Set<String> {
+        Set([key] + children(of: key).map(\.key))
+    }
+
+    /// Hauptkategorie einer Kategorie (für eine Hauptkategorie: sie selbst).
+    func topLevelKey(of key: String?) -> String? {
+        guard let category = category(key) else { return nil }
+        return category.parentKey ?? category.key
+    }
+
+    /// Wird durchsucht und gezählt: selbst zutreffend und – bei einer Unterkategorie – auch die Hauptkategorie.
+    func isActive(_ category: EmergencyCategory) -> Bool {
+        guard category.isApplicable else { return false }
+        guard let parentKey = category.parentKey else { return true }
+        return self.category(parentKey)?.isApplicable ?? true
+    }
+
+    /// „Versicherungen › Haftpflicht“ bzw. nur „Steuern“.
+    func pathTitle(of key: String?) -> String? {
+        guard let category = category(key) else { return nil }
+        guard let parent = self.category(category.parentKey) else { return category.title }
+        return "\(parent.title) › \(category.title)"
     }
 }

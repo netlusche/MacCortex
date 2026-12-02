@@ -29,8 +29,9 @@ struct EmergencyEntrySheet: View {
                     Picker("Kategorie", selection: $draft.category) {
                         Text("Ohne Kategorie").tag(String?.none)
                         Divider()
+                        // Unterkategorien mit Pfad („Versicherungen › Haftpflicht“), damit klar bleibt, wohin es gehört.
                         ForEach(categories) { category in
-                            Text(category.title).tag(Optional(category.key))
+                            Text(categories.pathTitle(of: category.key) ?? category.title).tag(Optional(category.key))
                         }
                     }
                     .fixedSize()
