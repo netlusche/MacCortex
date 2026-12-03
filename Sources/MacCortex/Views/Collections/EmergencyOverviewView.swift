@@ -32,7 +32,7 @@ struct EmergencyOverviewView: View {
                 notesSection
                 if sections.isEmpty {
                     Text("Add papers to the collection under “Documents” – then MacCortex takes provider, numbers and contact from them. Details without a document, e.g. your family doctor or tax advisor, you create with “Add Entry”.")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -44,7 +44,7 @@ struct EmergencyOverviewView: View {
                     "Automatically taken details come from your documents – please review and tick them. The categories are a suggestion, not legal advice.",
                     systemImage: "info.circle"
                 )
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
             }
             .frame(maxWidth: ContentWidth.reading, alignment: .leading)
@@ -91,7 +91,7 @@ struct EmergencyOverviewView: View {
                 ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
                     .frame(width: 120)
                 Text("Reading details … \(min(job.done + 1, job.total)) of \(job.total)")
-                    .font(.callout)
+                    .font(.hint)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
                 Button("Cancel") { collections.cancelTextJob(id) }
@@ -110,7 +110,7 @@ struct EmergencyOverviewView: View {
                 .help("Your local language model reads provider, numbers and contact from each added document. Numbers, contact and amounts are only taken if they appear verbatim in the document.")
             } else if !documents.isEmpty {
                 Label("All documents read", systemImage: "checkmark")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
             }
 
@@ -166,17 +166,17 @@ struct EmergencyOverviewView: View {
     private var notices: some View {
         if let pdfError {
             Label(pdfError, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
         if collections.chatModelProblem != nil, !documents.isEmpty {
             Label("Choose a chat model at the top right to take details.", systemImage: "exclamationmark.triangle")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
         if let error = collections.textErrors[id] {
             Label(error, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
     }
@@ -345,7 +345,7 @@ struct EmergencyOverviewView: View {
                     .textSelection(.enabled)
                 if entry.origin == .automatic, !entry.isChecked {
                     Text("not checked")
-                        .font(.caption.weight(.medium))
+                        .font(.detail.weight(.medium))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 1)
                         .foregroundStyle(.orange)
@@ -383,10 +383,10 @@ struct EmergencyOverviewView: View {
                         }
                     }
                 }
-                .font(.callout)
+                .font(.hint)
             } else if entry.origin == .manual, entry.fields.isEmpty {
                 Text("No details yet")
-                    .font(.callout)
+                    .font(.hint)
                     .italic()
                     .foregroundStyle(.tertiary)
             }
@@ -431,7 +431,7 @@ struct EmergencyOverviewView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .font(.callout)
+        .font(.hint)
         .foregroundStyle(previewedPath == path ? Color.accentColor : Color.primary)
         .help("Show in Preview")
     }

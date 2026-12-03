@@ -23,7 +23,7 @@ struct OverviewPDFSheet: View {
                         .font(.headline)
                     if let document {
                         Text(document.pageCount == 1 ? String(localized: "1 page · A4") : String(localized: "\(document.pageCount) pages · A4"))
-                            .font(.callout)
+                            .font(.hint)
                             .foregroundStyle(.secondary)
                     }
                 }

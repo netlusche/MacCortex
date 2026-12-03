@@ -34,7 +34,7 @@ struct EmergencyCollectionSheet: View {
                 Text(mode == .create ? String(localized: "New Emergency Folder") : String(localized: "Edit Emergency Folder"))
                     .font(.title2.weight(.semibold))
                 Text("Gathers important personal papers by category – so your family finds what they need in an emergency. MacCortex suggests, you decide.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -50,7 +50,7 @@ struct EmergencyCollectionSheet: View {
                 Text("Categories")
                     .font(.headline)
                 Text("Ticked categories are searched. Expand a category to adjust its search terms and subcategories.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -131,12 +131,12 @@ struct EmergencyCollectionSheet: View {
                                 .foregroundStyle(isActive ? .primary : .secondary)
                             if !value.isSubcategory, !children.isEmpty, !isExpanded {
                                 Text(children.count == 1 ? String(localized: "1 subcategory") : String(localized: "\(children.count) subcategories"))
-                                    .font(.caption)
+                                    .font(.detail)
                                     .foregroundStyle(.secondary)
                             }
                             if !value.searchFolders.isEmpty, !isExpanded {
                                 Image(systemName: "scope")
-                                    .font(.caption)
+                                    .font(.detail)
                                     .foregroundStyle(.secondary)
                                     .help(String(localized: "Own search scope: \(value.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))"))
                             }
@@ -182,7 +182,7 @@ struct EmergencyCollectionSheet: View {
                         Text(value.isSubcategory || children.isEmpty
                              ? String(localized: "Specific document types work best, e.g. “home contents insurance, insurance policy”.")
                              : String(localized: "General terms – anything that fits no subcategory ends up under “\(EmergencyCategories.generalTitle)”."))
-                            .font(.caption)
+                            .font(.detail)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                         Spacer(minLength: 8)
@@ -216,14 +216,14 @@ struct EmergencyCollectionSheet: View {
                     category.wrappedValue.terms = original.terms
                 }
                 .buttonStyle(.link)
-                .font(.caption)
+                .font(.detail)
             }
         } else {
             Button("Remove", role: .destructive) {
                 withAnimation { categories.removeAll { $0.key == value.key || $0.parentKey == value.key } }
             }
             .buttonStyle(.link)
-            .font(.caption)
+            .font(.detail)
         }
     }
 
@@ -264,7 +264,7 @@ struct EmergencyCollectionSheet: View {
                     .help(missing.map(\.title).joined(separator: ", "))
                 }
             }
-            .font(.callout)
+            .font(.hint)
             .padding(.top, 2)
         }
     }

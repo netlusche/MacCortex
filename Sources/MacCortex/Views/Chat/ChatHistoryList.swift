@@ -23,7 +23,7 @@ struct ChatHistoryList: View {
             }
             if !chat.savesChats {
                 Label("New chats are not saved.", systemImage: "nosign")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
@@ -103,10 +103,10 @@ struct ChatHistoryList: View {
     private func placeholder(title: String, text: String?) -> some View {
         VStack(spacing: 6) {
             Text(title)
-                .font(.callout.weight(.medium))
+                .font(.hint.weight(.medium))
             if let text {
                 Text(text)
-                    .font(.callout)
+                    .font(.hint)
                     .multilineTextAlignment(.center)
             }
         }
@@ -143,7 +143,7 @@ struct ChatHistoryList: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             if chat.selection.count > 1 {
                 Text("\(chat.selection.count) selected")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 16)

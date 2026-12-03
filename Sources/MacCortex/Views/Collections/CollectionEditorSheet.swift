@@ -33,7 +33,7 @@ struct CollectionEditorSheet: View {
                 Text(mode == .create
                      ? String(localized: "MacCortex suggests matching documents – you decide what goes into the collection.")
                      : String(localized: "If the topic changes, MacCortex immediately searches for new matching documents."))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -46,7 +46,7 @@ struct CollectionEditorSheet: View {
                     .textFieldStyle(.roundedBorder)
                     .focused($topicFocused)
                 Text("Separate several terms with commas – MacCortex searches for each one and for all of them together.")
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                 if let hint = TopicHint.message(for: topic) {
                     Label {
@@ -56,7 +56,7 @@ struct CollectionEditorSheet: View {
                         Image(systemName: "lightbulb")
                             .foregroundStyle(.yellow)
                     }
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                     .padding(8)
                     .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
@@ -70,7 +70,7 @@ struct CollectionEditorSheet: View {
                 TextField(CollectionsController.resolvedName("", topic: topic), text: $name)
                     .textFieldStyle(.roundedBorder)
                 Text("Optional – without a name, the collection is named after the first term.")
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
             }
 

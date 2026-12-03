@@ -29,7 +29,7 @@ struct PDFPreview: View {
 
     private var scannedHint: some View {
         Label("This page is mostly an image or scan – terms on it can’t be highlighted.", systemImage: "doc.viewfinder")
-            .font(.caption)
+            .font(.detail)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
             .padding(.vertical, 6)

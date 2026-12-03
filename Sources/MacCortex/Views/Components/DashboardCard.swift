@@ -53,7 +53,7 @@ struct NoticeRow<Action: View>: View {
             Spacer(minLength: 8)
             action
         }
-        .font(.callout)
+        .font(.hint)
         .padding(10)
         .background(tint.opacity(0.08), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }

@@ -35,7 +35,7 @@ struct TextPreview: View {
             hasTerms ? String(localized: "Passage not found exactly – search terms are highlighted.") : String(localized: "Passage not found exactly in the document."),
             systemImage: "text.magnifyingglass"
         )
-        .font(.caption)
+        .font(.detail)
         .foregroundStyle(.secondary)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)

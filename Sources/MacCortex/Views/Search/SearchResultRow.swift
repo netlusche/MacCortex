@@ -31,7 +31,7 @@ struct SearchResultRow: View {
                 }
 
                 Text(result.folderPath)
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -46,7 +46,7 @@ struct SearchResultRow: View {
                         withAnimation(.easeInOut(duration: 0.2)) { showMore.toggle() }
                     } label: {
                         Label(moreTitle, systemImage: showMore ? "chevron.down" : "chevron.right")
-                            .font(.caption)
+                            .font(.detail)
                             .foregroundStyle(.secondary)
                             .contentShape(Rectangle())
                     }
@@ -109,7 +109,7 @@ private struct PassageView: View {
             HStack(spacing: 6) {
                 if let location = passage.location {
                     Text(PassageLocation.displayName(location))
-                        .font(.caption2.weight(.medium))
+                        .font(.badge.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(
@@ -119,13 +119,13 @@ private struct PassageView: View {
                 }
                 if showsScore {
                     Text("\(RelevanceBadge.percent(passage.score)) %")
-                        .font(.caption2)
+                        .font(.badge)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                 }
             }
             Text(SnippetBuilder.highlighted(SnippetBuilder.snippet(from: passage.text, terms: terms), terms: terms))
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .lineLimit(lineLimit)
                 .fixedSize(horizontal: false, vertical: true)
@@ -137,7 +137,7 @@ private struct PassageView: View {
 struct KeywordBadge: View {
     var body: some View {
         Text("verbatim")
-            .font(.caption2.weight(.medium))
+            .font(.badge.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .foregroundStyle(.secondary)
@@ -164,7 +164,7 @@ struct RelevanceBadge: View {
                         .frame(width: 28 * CGFloat(max(0, min(1, score))), height: 4)
                 }
             Text("\(Self.percent(score)) %")
-                .font(.caption.weight(.medium))
+                .font(.detail.weight(.medium))
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }

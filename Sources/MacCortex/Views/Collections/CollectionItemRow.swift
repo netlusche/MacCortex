@@ -40,7 +40,7 @@ struct CollectionItemRow: View {
 
                 if isMissing {
                     Label("File not found – moved or deleted?", systemImage: "exclamationmark.triangle.fill")
-                        .font(.caption)
+                        .font(.detail)
                         .foregroundStyle(.orange)
                 } else {
                     HStack(spacing: 6) {
@@ -56,7 +56,7 @@ struct CollectionItemRow: View {
                                 .accessibilityLabel(copiesHelp)
                         }
                     }
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                 }
 
@@ -64,7 +64,7 @@ struct CollectionItemRow: View {
                 VStack(alignment: .leading, spacing: 3) {
                     if let location = item.location {
                         Text(PassageLocation.displayName(location))
-                            .font(.caption2.weight(.medium))
+                            .font(.badge.weight(.medium))
                             .lineLimit(1)
                             .truncationMode(.tail)
                             .padding(.horizontal, 6)
@@ -73,7 +73,7 @@ struct CollectionItemRow: View {
                             .help(location)
                     }
                     Text(SnippetBuilder.highlighted(SnippetBuilder.snippet(from: item.passage, terms: terms, maxLength: 240), terms: terms))
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -149,7 +149,7 @@ struct NameMatchBadge: View {
 
     var body: some View {
         Label(isFileName ? String(localized: "File Name") : String(localized: "Folder"), systemImage: isFileName ? "doc" : "folder")
-            .font(.caption2.weight(.medium))
+            .font(.badge.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .foregroundStyle(.secondary)

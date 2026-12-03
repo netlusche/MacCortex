@@ -42,7 +42,7 @@ struct CollectionOverviewView: View {
                         "Your local language model writes the summary and descriptions from your documents. Please review them before you share the collection.",
                         systemImage: "info.circle"
                     )
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                 }
                 .frame(maxWidth: ContentWidth.reading, alignment: .leading)
@@ -117,17 +117,17 @@ struct CollectionOverviewView: View {
     private var notices: some View {
         if let pdfError {
             Label(pdfError, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
         if let problem = collections.chatModelProblem {
             Label(problem, systemImage: "exclamationmark.triangle")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
         if let error = collections.textErrors[id] {
             Label(error, systemImage: "exclamationmark.triangle.fill")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.orange)
         }
     }
@@ -149,7 +149,7 @@ struct CollectionOverviewView: View {
                 ))
                 .toggleStyle(.switch)
                 .controlSize(.small)
-                .font(.callout)
+                .font(.hint)
             }
 
             if job?.kind == .summary {
@@ -175,7 +175,7 @@ struct CollectionOverviewView: View {
                         "The summary refers to documents that are no longer in the collection ([?]). Regenerate or adjust it.",
                         systemImage: "exclamationmark.triangle"
                     )
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.orange)
                 }
                 HStack(spacing: 12) {
@@ -217,7 +217,7 @@ struct CollectionOverviewView: View {
                     ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
                         .frame(width: 120)
                     Text("\(job.done) of \(job.total)")
-                        .font(.callout)
+                        .font(.hint)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                     Button("Cancel") { collections.cancelTextJob(id) }
@@ -263,7 +263,7 @@ struct CollectionOverviewView: View {
                         .help("Show in Preview")
                     if let location = item.location {
                         Text(PassageLocation.displayName(location))
-                            .font(.caption.weight(.medium))
+                            .font(.detail.weight(.medium))
                             .lineLimit(1)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1)
@@ -271,7 +271,7 @@ struct CollectionOverviewView: View {
                     }
                     if item.descriptionEdited {
                         Text("edited")
-                            .font(.caption)
+                            .font(.detail)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -322,11 +322,11 @@ struct CollectionOverviewView: View {
             ProgressView()
                 .controlSize(.small)
             Text(text)
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
             Button("Cancel") { collections.cancelTextJob(id) }
                 .buttonStyle(.link)
-                .font(.callout)
+                .font(.hint)
         }
     }
 
@@ -344,7 +344,7 @@ struct CollectionOverviewView: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.tertiary))
             HStack {
                 Text(hint)
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 8)
                 Button("Cancel", action: onCancel)
@@ -374,7 +374,7 @@ private struct OriginBadge: View {
         Text(isEdited
              ? String(localized: "Edited by you")
              : String(localized: "Created automatically · \(date.formatted(date: .abbreviated, time: .shortened))"))
-            .font(.caption.weight(.medium))
+            .font(.detail.weight(.medium))
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .foregroundStyle(isEdited ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))

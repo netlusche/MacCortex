@@ -109,7 +109,7 @@ struct ChatView: View {
                     .buttonStyle(.link)
                 Spacer(minLength: 0)
             }
-            .font(.callout)
+            .font(.hint)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 24)
             .padding(.top, 10)
@@ -119,7 +119,7 @@ struct ChatView: View {
             Text(chat.modelMismatch
                  ? String(localized: "To ask more, rebuild the index in the overview with the selected model.")
                  : String(localized: "To ask more, first index a folder in the overview."))
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 24)
                 .padding(.top, 10)
@@ -128,7 +128,7 @@ struct ChatView: View {
         }
         if let error = chat.storeError {
             Label("History could not be saved: \(error)", systemImage: "exclamationmark.triangle")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
                 .padding(.horizontal, 24)
@@ -148,7 +148,7 @@ struct ChatView: View {
             Text("Ask your documents")
                 .font(.title3.weight(.semibold))
             Text("Answers rely only on your indexed files – with source references.\nModel: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
 
@@ -159,7 +159,7 @@ struct ChatView: View {
                         inputFocused = true
                     } label: {
                         Text(example)
-                            .font(.callout)
+                            .font(.hint)
                             .frame(maxWidth: 420, alignment: .leading)
                     }
                     .buttonStyle(.bordered)
@@ -258,7 +258,7 @@ struct ChatView: View {
         .padding(.vertical, 12)
         .overlay(alignment: .bottomLeading) {
             Text("⏎ send · ⇧⏎ new line")
-                .font(.caption2)
+                .font(.badge)
                 .foregroundStyle(.tertiary)
                 .padding(.leading, 38)
                 .padding(.bottom, 1)

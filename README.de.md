@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧠 MacCortex
+<img src="docs/images/icon.png" width="128" height="128" alt="App-Icon von MacCortex">
+
+# MacCortex
 
 **Dein privates, vollständig lokales Second Brain für macOS.**<br>
 Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne dass ein einziges Byte deinen Mac verlässt.
@@ -24,7 +26,20 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 > [!NOTE]
 > MacCortex ist in früher Entwicklung (**v0.6.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
-<!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
+<!-- 🎬 Demo-Video (≈ 40 s): build/readme-media/maccortex-demo-de.mp4 im GitHub-Webeditor hochladen und diesen Kommentar durch den erzeugten Link https://github.com/user-attachments/assets/… ersetzen. -->
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/search-de.png" alt="Suche mit Vorschau und markierter Fundstelle"><br><sub>🔎 <b>Suche</b> – nach Bedeutung, mit Vorschau, die zur Fundstelle springt</sub></td>
+    <td width="50%"><img src="docs/images/chat-de.png" alt="Chat-Antwort mit anklickbaren Quellen"><br><sub>💬 <b>Chat</b> – Antworten aus deinen Dokumenten mit anklickbaren Quellen</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/collection-de.png" alt="Mappen-Übersicht mit Zusammenfassung"><br><sub>💼 <b>Mappen</b> – Zusammenfassung und Beschreibungen vom lokalen Modell</sub></td>
+    <td width="50%"><img src="docs/images/emergency-de.png" alt="Checkliste der Notfallmappe"><br><sub>🆘 <b>Notfallmappe</b> – wichtige Unterlagen nach Kategorien</sub></td>
+  </tr>
+</table>
+
+<sub>Die Screenshots zeigen Beispieldokumente – alle Namen und Nummern sind erfunden.</sub>
 
 ## 📑 Inhalt
 
@@ -79,7 +94,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 xcode-select --install
 ```
 
-> Xcode ist bereits installiert? Dann diesen Schritt überspringen. Prüfen mit `swift --version` (Swift 6 oder neuer).
+> Nur nötig, wenn du MacCortex selbst baust (Schritt 5, Variante B). Xcode ist bereits installiert? Dann diesen Schritt überspringen. Prüfen mit `swift --version` (Swift 6 oder neuer).
 
 ### 2 · Homebrew
 
@@ -119,7 +134,14 @@ ollama pull gemma4:26b
 
 > 💡 Große Modelle antworten besser, brauchen aber mehr Arbeitsspeicher. Mit 16 GB RAM lieber ein kleineres Modell aus der [Ollama-Bibliothek](https://ollama.com/library) wählen.
 
-### 5 · MacCortex bauen & installieren
+### 5 · MacCortex installieren
+
+**Variante A – Download (DMG):** `MacCortex-<Version>.dmg` von der Seite [Releases](https://github.com/netlusche/MacCortex/releases) laden, öffnen und **MacCortex** auf **Programme** ziehen.
+
+> [!IMPORTANT]
+> MacCortex ist noch nicht mit einer Apple Developer ID signiert, deshalb blockiert macOS den ersten Start. MacCortex einmal öffnen, dann **Systemeinstellungen → Datenschutz & Sicherheit** aufrufen, nach unten scrollen, beim Hinweis zu MacCortex auf **Dennoch öffnen** klicken und bestätigen. Danach startet die App ganz normal.
+
+**Variante B – selbst bauen:**
 
 ```bash
 git clone https://github.com/netlusche/MacCortex.git
@@ -330,9 +352,9 @@ MacCortex/
 <summary>MacCortex vollständig entfernen</summary>
 
 1. **Einstellungen → Allgemein → Beim Anmelden starten** ausschalten und MacCortex beenden.
-2. App löschen:
+2. App löschen (aus dem DMG installiert liegt sie in `/Applications`, selbst gebaut in `~/Applications`):
    ```bash
-   rm -rf ~/Applications/MacCortex.app
+   rm -rf ~/Applications/MacCortex.app /Applications/MacCortex.app
    ```
 3. Index, Mappen und Chat-Verlauf löschen:
    ```bash
@@ -417,6 +439,8 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 | `MACCORTEX_CHAT_MODEL=…` | Chat-Modell für den Integrationstest (Standard `gemma4-64k`) |
 | `scripts/build-app.sh [debug] [--install] [--open]` | App bauen (ohne `--install` bleibt sie in `build/`) |
 | `MACCORTEX_SIGN_IDENTITY=…` | Mit anderer Identität signieren (z. B. Developer ID) |
+| `scripts/make-dmg.sh` | App bauen und als `build/MacCortex-<Version>.dmg` verpacken |
+| `swift scripts/make-icon.swift` | App-Icon neu zeichnen und `Resources/AppIcon.icns` schreiben (nur nötig, wenn sich das Icon ändert) |
 
 ## 🗺️ Roadmap
 
@@ -438,8 +462,8 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
   - [x] 📁 Suchbereich – Mappen und einzelne Kategorien nur in bestimmten Ordnern durchsuchen
 - [x] 🗂️ Dauerhafter Chat-Verlauf – durchsuchbar, Chats anpinnen, mehrere auf einmal löschen
 - [x] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
-- [ ] 🎨 App-Icon
-- [ ] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
+- [x] 🎨 App-Icon
+- [x] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
 
 **Später**
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
@@ -450,7 +474,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 
 ## 📦 Veröffentlichung (für Maintainer)
 
-Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY`; Hardened Runtime, Notarisierung und DMG-Erstellung folgen noch.
+Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY`; `scripts/make-dmg.sh` erzeugt das Disk Image. Hardened Runtime und Notarisierung folgen noch.
 
 **Übersetzungen:** Die Texte im Code sind englisch und dienen als Schlüssel des String Catalogs `Resources/Localizable.xcstrings`; Deutsch ist die Übersetzung (`Resources/de.lproj/InfoPlist.strings` für die Zugriffstexte). `scripts/build-app.sh` kompiliert den Katalog in die App. Nach neuen oder geänderten Texten `scripts/l10n.py sync` ausführen (baut, übernimmt neue Texte in den Katalog und nennt fehlende Übersetzungen), die deutschen Werte ergänzen (in Xcode oder mit `scripts/l10n.py set`) und mit `scripts/l10n.py check` prüfen; auch `swift test` prüft den Katalog.
 

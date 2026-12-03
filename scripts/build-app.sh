@@ -39,6 +39,8 @@ rm -rf "$APP_DIR"
 mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP_DIR/Contents/MacOS/$APP_NAME"
 cp "Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
+# App-Icon (erzeugt mit scripts/make-icon.swift, liegt fertig im Repo).
+cp "Resources/AppIcon.icns" "$APP_DIR/Contents/Resources/AppIcon.icns"
 
 # Übersetzungen ins Haupt-Bundle: Dort sucht SwiftUI (Text("…")) und String(localized:).
 # Schlüssel sind die englischen Texte; der Katalog liefert de.lproj, InfoPlist.strings kommt dazu.

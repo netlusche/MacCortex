@@ -19,7 +19,7 @@ struct EmergencyEntrySheet: View {
                 Text(entry.origin == .automatic
                      ? String(localized: "Taken automatically from your documents – please review. Your changes are never overwritten automatically.")
                      : String(localized: "Details your family needs in an emergency. Empty fields don’t appear in the overview."))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -140,7 +140,7 @@ struct EmergencyEntrySheet: View {
                     .help("Unlink – the document stays in the collection")
                     .accessibilityLabel("Unlink \(URL(fileURLWithPath: path).lastPathComponent)")
                 }
-                .font(.callout)
+                .font(.hint)
             }
         }
     }

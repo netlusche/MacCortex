@@ -28,7 +28,7 @@ struct OllamaStatusBadge: View {
         HStack(spacing: 6) {
             StatusDot(state: ollama.state)
             Text(shortTitle)
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
         }
         .padding(.horizontal, 4)

@@ -21,12 +21,12 @@ struct QuickLookPreview: View {
     private var passage: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(SnippetBuilder.highlighted(SnippetBuilder.snippet(from: target.passageText, terms: target.terms), terms: target.terms))
-                .font(.callout)
+                .font(.hint)
                 .lineLimit(5)
                 .textSelection(.enabled)
                 .fixedSize(horizontal: false, vertical: true)
             Text(hint)
-                .font(.caption)
+                .font(.detail)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

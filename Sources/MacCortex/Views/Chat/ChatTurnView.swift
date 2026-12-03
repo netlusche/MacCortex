@@ -44,7 +44,7 @@ struct ChatTurnView: View {
                 }
                 if turn.state == .stopped {
                     Text("Stopped")
-                        .font(.caption)
+                        .font(.detail)
                         .foregroundStyle(.secondary)
                 }
                 if !turn.sources.isEmpty && turn.state != .retrieving {
@@ -60,13 +60,13 @@ struct ChatTurnView: View {
         switch turn.state {
         case .retrieving:
             Label("Searching for matching passages …", systemImage: "magnifyingglass")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
         case .generating where turn.text.isEmpty:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
                 Text("Writing answer from \(turn.sources.count) sources …")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
             }
         default:
@@ -93,7 +93,7 @@ private struct SourceList: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Sources")
-                .font(.caption.weight(.semibold))
+                .font(.detail.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(groups, id: \.path) { group in
                 SourceFileGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
@@ -137,7 +137,7 @@ private struct SourceFileGroup: View {
                         .resizable()
                         .frame(width: 14, height: 14)
                     Text(first.fileName)
-                        .font(.caption.weight(.medium))
+                        .font(.detail.weight(.medium))
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -182,7 +182,7 @@ private struct SourceChip: View {
                         .lineLimit(1)
                 }
             }
-            .font(.caption2)
+            .font(.badge)
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
             .background(

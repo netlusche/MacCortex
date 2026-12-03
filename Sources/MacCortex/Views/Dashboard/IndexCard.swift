@@ -84,7 +84,7 @@ struct IndexCard: View {
             case .indexing(let processed, let total, let file) where total > 0:
                 ProgressView(value: Double(processed), total: Double(total))
                 Text(progressText(processed: processed, total: total, file: file))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -92,7 +92,7 @@ struct IndexCard: View {
                 ProgressView()
                     .progressViewStyle(.linear)
                 Text("Scanning folders …")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
             }
 
@@ -129,14 +129,14 @@ struct IndexCard: View {
                     Text("Embedding model of the index: \(OllamaModel.normalizedName(model))")
                 }
             }
-            .font(.callout)
+            .font(.hint)
             .foregroundStyle(.secondary)
 
             Spacer()
 
             if !settings.hasEnabledFolders {
                 Label("Turn on a folder below first", systemImage: "arrow.down.circle")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.orange)
             }
 
@@ -194,7 +194,7 @@ private struct Metric: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(label)
-                .font(.caption)
+                .font(.detail)
                 .foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

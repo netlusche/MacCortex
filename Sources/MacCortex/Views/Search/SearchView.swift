@@ -187,7 +187,7 @@ struct SearchView: View {
     private var resultList: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(summary)
-                .font(.caption)
+                .font(.detail)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 20)
                 .padding(.vertical, 8)

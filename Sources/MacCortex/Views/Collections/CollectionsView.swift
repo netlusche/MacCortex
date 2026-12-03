@@ -199,11 +199,11 @@ private struct CollectionSummaryRow: View {
                     }
                 }
                 Text(summary.collection.kind == .emergency ? String(localized: "Emergency folder · important personal papers") : summary.collection.topic)
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Text(details)
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.tertiary)
             }
         }
@@ -242,7 +242,7 @@ struct NewBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.weight(.semibold))
+            .font(.badge.weight(.semibold))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .foregroundStyle(.white)

@@ -14,7 +14,7 @@ struct OllamaCard: View {
                     Text(ollama.state.title)
                         .font(.headline)
                     Text(subtitle)
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                         .textSelection(.enabled)
                 }
@@ -24,7 +24,7 @@ struct OllamaCard: View {
 
             if let error = ollama.lastError {
                 Label(error, systemImage: "exclamationmark.triangle")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.orange)
             }
 
@@ -112,7 +112,7 @@ private struct HintRow: View {
             Text(text)
             Spacer()
             Text(command)
-                .font(.system(.callout, design: .monospaced))
+                .font(.hint.monospaced())
                 .textSelection(.enabled)
             Button {
                 NSPasteboard.general.clearContents()
@@ -123,6 +123,6 @@ private struct HintRow: View {
             .buttonStyle(.borderless)
             .help("Copy command")
         }
-        .font(.callout)
+        .font(.hint)
     }
 }

@@ -46,7 +46,7 @@ struct SearchScopeSection: View {
             .overlay {
                 if isRestricted, folders.isEmpty {
                     Text("No folder chosen yet")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.tertiary)
                 }
             }
@@ -65,7 +65,7 @@ struct SearchScopeSection: View {
                         Text(caption)
                     }
                 }
-                .font(.caption)
+                .font(.detail)
                 .foregroundStyle(.secondary)
                 .lineLimit(2, reservesSpace: true)
                 .fixedSize(horizontal: false, vertical: true)
@@ -159,7 +159,7 @@ struct ScopeFolderRow: View {
                     .foregroundStyle(removable ? .primary : .secondary)
                     .lineLimit(1)
                 Text(isIndexed ? CollectionFolders.displayPath(folder) : String(localized: "No longer in the index – not searched"))
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -197,7 +197,7 @@ struct CategoryScopeControl: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Text("Search Scope")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                 Picker("Search Scope", selection: $ownScope) {
                     Text(inheritedTitle).tag(false)
@@ -242,7 +242,7 @@ struct CategoryScopeControl: View {
                                  : String(localized: "Replaces the parent search scope; subfolders are searched too."))
                         }
                     }
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 }

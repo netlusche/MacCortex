@@ -34,7 +34,7 @@ struct CollectionExportSheet: View {
                         if format.isEncrypted { passwordFields }
                         if let exportError {
                             Label(exportError, systemImage: "exclamationmark.triangle.fill")
-                                .font(.callout)
+                                .font(.hint)
                                 .foregroundStyle(.orange)
                         }
                     }
@@ -59,11 +59,11 @@ struct CollectionExportSheet: View {
                 .font(.title3.weight(.semibold))
             if let plan {
                 Text(summaryLine(plan))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
             } else if let loadError {
                 Label(loadError, systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.orange)
             } else {
                 ProgressView()
@@ -92,7 +92,7 @@ struct CollectionExportSheet: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
-            .font(.callout)
+            .font(.hint)
             .foregroundStyle(.orange)
         }
         if let emergency = plan.emergency, emergency.uncheckedCount > 0 {
@@ -105,12 +105,12 @@ struct CollectionExportSheet: View {
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
-            .font(.callout)
+            .font(.hint)
             .foregroundStyle(.orange)
         }
         if !plan.isEmergency, plan.overview.hasGeneratedText {
             Label("The overview contains texts from your language model that you haven’t edited. Please review them before you share the collection.", systemImage: "info.circle")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
         }
     }
@@ -141,15 +141,15 @@ struct CollectionExportSheet: View {
                 .onSubmit(startExport)
             if let problem = passwordProblem {
                 Text(problem)
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.orange)
             } else if password.count < 8 {
                 Text("Tip: At least 8 characters are much harder to guess.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
             }
             Text("MacCortex doesn’t store the password – without it, the export can’t be opened. Give it to the recipient through a different channel than the file.")
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -173,7 +173,7 @@ struct CollectionExportSheet: View {
                 ProgressView(value: progressValue(phase))
                     .frame(width: 120)
                 Text(progressText(phase))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
@@ -217,7 +217,7 @@ struct CollectionExportSheet: View {
             Text("Export Finished")
                 .font(.title3.weight(.semibold))
             Text(url.lastPathComponent)
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             HStack(spacing: 12) {
@@ -298,7 +298,7 @@ private struct FormatRow: View {
                                 .fontWeight(.medium)
                             if format == .diskImage {
                                 Text("Recommended")
-                                    .font(.caption2.weight(.semibold))
+                                    .font(.badge.weight(.semibold))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 1)
                                     .foregroundStyle(Color.accentColor)
@@ -306,10 +306,10 @@ private struct FormatRow: View {
                             }
                         }
                         Label(format.security, systemImage: format.securityIcon)
-                            .font(.callout)
+                            .font(.hint)
                             .foregroundStyle(format == .plainZip || format == .classicZip ? Color.orange : Color.secondary)
                         Label(format.opening, systemImage: "person.crop.circle")
-                            .font(.callout)
+                            .font(.hint)
                             .foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
@@ -331,7 +331,7 @@ private struct FormatRow: View {
             .accessibilityLabel("More about “\(format.title)”")
             .popover(isPresented: $showsInfo, arrowEdge: .trailing) {
                 Text(format.details)
-                    .font(.callout)
+                    .font(.hint)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(width: 300, alignment: .leading)
                     .padding(14)

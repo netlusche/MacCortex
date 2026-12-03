@@ -8,6 +8,8 @@
 	<string>MacCortex</string>
 	<key>CFBundleExecutable</key>
 	<string>MacCortex</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.netlusche.MacCortex</string>
 	<key>CFBundleInfoDictionaryVersion</key>

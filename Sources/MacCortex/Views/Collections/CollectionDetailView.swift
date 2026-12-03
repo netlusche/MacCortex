@@ -242,7 +242,7 @@ struct CollectionDetailView: View {
             if let collection {
                 if collection.kind == .emergency {
                     Label("Important personal papers by category", systemImage: "cross.case")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                 } else {
                     Label {
@@ -252,7 +252,7 @@ struct CollectionDetailView: View {
                     } icon: {
                         Image(systemName: "text.magnifyingglass")
                     }
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                 }
             }
@@ -401,7 +401,7 @@ struct CollectionDetailView: View {
                 Button("Cancel") { collections.cancelRefresh(id) }
                     .buttonStyle(.link)
             }
-            .font(.caption)
+            .font(.detail)
             .foregroundStyle(.secondary)
         case .failed(let message):
             HStack(spacing: 8) {
@@ -412,7 +412,7 @@ struct CollectionDetailView: View {
                 Button("Try Again") { collections.refresh(id) }
                     .buttonStyle(.link)
             }
-            .font(.caption)
+            .font(.detail)
         case .idle:
             HStack(spacing: 6) {
                 if let exclusion = collections.lastFolderExclusion[id] {
@@ -434,7 +434,7 @@ struct CollectionDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-            .font(.caption)
+            .font(.detail)
             .lineLimit(1)
         }
     }
@@ -498,7 +498,7 @@ struct CollectionDetailView: View {
                 Divider()
                 if visibleItems.isEmpty {
                     Text("No individually excluded documents.")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else {
@@ -516,7 +516,7 @@ struct CollectionDetailView: View {
     private var excludedFoldersSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Excluded Folders")
-                .font(.caption.weight(.semibold))
+                .font(.detail.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(collections.excludedFolders, id: \.self) { folder in
                 HStack(spacing: 8) {
@@ -524,9 +524,9 @@ struct CollectionDetailView: View {
                         .foregroundStyle(.secondary)
                     VStack(alignment: .leading, spacing: 1) {
                         Text(CollectionFolders.displayName(folder))
-                            .font(.callout.weight(.medium))
+                            .font(.hint.weight(.medium))
                         Text(folderDetails(folder))
-                            .font(.caption)
+                            .font(.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)

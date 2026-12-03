@@ -28,7 +28,7 @@ struct SettingsView: View {
                         Spacer()
                         Button("Restart Now") { AppLanguage.relaunch() }
                     }
-                    .font(.callout)
+                    .font(.hint)
                 }
 
                 Picker("Search Shortcut", selection: $settings.hotKey) {
@@ -40,16 +40,16 @@ struct SettingsView: View {
 
                 if SystemShortcuts.conflict(for: settings.hotKey) {
                     Label("This shortcut is already used by a system shortcut on your Mac (System Settings → Keyboard → Keyboard Shortcuts).", systemImage: "exclamationmark.triangle")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.orange)
                 } else if !coordinator.hotKeyRegistered {
                     Label("The shortcut could not be registered – another app is probably using it.", systemImage: "exclamationmark.triangle")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.orange)
                 }
 
                 Text("Other apps (e.g. Gemini, Raycast, Alfred) can use the same shortcut. If it doesn’t respond, choose another one.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
@@ -64,16 +64,16 @@ struct SettingsView: View {
                         Spacer()
                         Button("Open Login Items") { loginItem.openSystemSettings() }
                     }
-                    .font(.callout)
+                    .font(.hint)
                 }
                 if let error = loginItem.lastError {
                     Text(error)
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.orange)
                 }
                 if loginItem.isRunningFromBuildFolder {
                     Text("Tip: To launch at login, install MacCortex to ~/Applications with “scripts/build-app.sh --install” and start it from there.")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -82,7 +82,7 @@ struct SettingsView: View {
                     .onChange(of: settings.showInDock) { coordinator.applyDockPolicy() }
 
                 Text("When launched at login, MacCortex opens no window and doesn’t start Ollama until you search or chat. The menu bar icon always stays visible.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -95,7 +95,7 @@ struct SettingsView: View {
                     .disabled(!ollama.canLaunch)
 
                 Text("Starts the Ollama app when you open MacCortex or when you search, chat or sync – never in the background. MacCortex doesn’t quit Ollama.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -109,7 +109,7 @@ struct SettingsView: View {
                 }
 
                 Text("Separate folder names with commas and confirm with ⏎. Hidden files and Office lock files are always skipped. Changes apply from the next sync.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -125,14 +125,14 @@ struct SettingsView: View {
                 }
 
                 Text("When off, new questions and answers aren’t saved; existing chats remain. Chats are stored only on this Mac, unencrypted like the index – protect your Mac with FileVault.")
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .formStyle(.grouped)
         .frame(width: 480)
-        .fixedSize(horizontal: false, vertical: true)
+        .modifier(CappedHeight(maxHeight: CappedHeight.screenLimit))
         .onAppear {
             exclusionsText = settings.excludedFolderNames.joined(separator: ", ")
             loginItem.refresh()
@@ -174,5 +174,36 @@ struct SettingsView: View {
             settings.excludedFolderNames = unique
         }
         exclusionsText = unique.joined(separator: ", ")
+    }
+}
+
+// MARK: - Höhe begrenzen
+
+/// Das Fenster übernimmt die natürliche Höhe der Einstellungen, höchstens aber `maxHeight` –
+/// darüber scrollt das Formular. Wichtig bei kleinen Bildschirmen (z. B. 13-Zoll mit Skalierung „Standard“).
+private struct CappedHeight: ViewModifier {
+    let maxHeight: CGFloat
+
+    func body(content: Content) -> some View {
+        CappedHeightLayout(maxHeight: maxHeight) { content }
+    }
+
+    /// Bildschirmhöhe ohne Menüleiste und Dock, abzüglich Titelleiste und etwas Rand.
+    @MainActor static var screenLimit: CGFloat {
+        (NSScreen.main?.visibleFrame.height ?? 800) - 80
+    }
+}
+
+private struct CappedHeightLayout: Layout {
+    let maxHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let content = subviews.first else { return .zero }
+        let ideal = content.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(width: ideal.width, height: min(ideal.height, maxHeight))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
     }
 }

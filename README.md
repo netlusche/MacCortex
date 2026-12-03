@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🧠 MacCortex
+<img src="docs/images/icon.png" width="128" height="128" alt="MacCortex app icon">
+
+# MacCortex
 
 **Your private, fully local second brain for macOS.**<br>
 Index your documents, search them by meaning and chat with them — without a single byte leaving your Mac.
@@ -24,7 +26,20 @@ Index your documents, search them by meaning and chat with them — without a si
 > [!NOTE]
 > MacCortex is in early development (**v0.6.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
-<!-- 📸 Screenshots will be added here (dashboard, search, chat). -->
+<!-- 🎬 Demo video (≈ 40 s): upload build/readme-media/maccortex-demo-en.mp4 in the GitHub web editor and replace this comment with the generated https://github.com/user-attachments/assets/… link. -->
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/search-en.png" alt="Search with preview and highlighted passage"><br><sub>🔎 <b>Search</b> – by meaning, with a preview that jumps to the passage</sub></td>
+    <td width="50%"><img src="docs/images/chat-en.png" alt="Chat answer with clickable sources"><br><sub>💬 <b>Chat</b> – answers from your documents with clickable sources</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/collection-en.png" alt="Collection overview with summary"><br><sub>💼 <b>Collections</b> – summary and descriptions by your local model</sub></td>
+    <td width="50%"><img src="docs/images/emergency-en.png" alt="Emergency folder checklist"><br><sub>🆘 <b>Emergency folder</b> – important papers by category</sub></td>
+  </tr>
+</table>
+
+<sub>Screenshots show sample documents – all names and numbers are fictional.</sub>
 
 ## 📑 Contents
 
@@ -79,7 +94,7 @@ Index your documents, search them by meaning and chat with them — without a si
 xcode-select --install
 ```
 
-> Already have Xcode? Then you can skip this step. Check with `swift --version` (Swift 6 or newer).
+> Only needed if you build MacCortex yourself (step 5, option B). Already have Xcode? Then you can skip this step. Check with `swift --version` (Swift 6 or newer).
 
 ### 2 · Homebrew
 
@@ -119,7 +134,14 @@ ollama pull gemma4:26b
 
 > 💡 Large models give better answers but need more memory. With 16 GB of RAM pick a smaller model from the [Ollama library](https://ollama.com/library).
 
-### 5 · Build & install MacCortex
+### 5 · Install MacCortex
+
+**Option A – Download (DMG):** download `MacCortex-<version>.dmg` from the [Releases](https://github.com/netlusche/MacCortex/releases) page, open it and drag **MacCortex** onto **Applications**.
+
+> [!IMPORTANT]
+> MacCortex is not yet signed with an Apple Developer ID, so macOS blocks the first launch. Open MacCortex once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the MacCortex message, and confirm. After that it opens normally.
+
+**Option B – Build from source:**
 
 ```bash
 git clone https://github.com/netlusche/MacCortex.git
@@ -330,9 +352,9 @@ MacCortex/
 <summary>Remove MacCortex completely</summary>
 
 1. Switch off **Settings → General → Launch at Login** and quit MacCortex.
-2. Delete the app:
+2. Delete the app (installed from the DMG it is in `/Applications`, built yourself in `~/Applications`):
    ```bash
-   rm -rf ~/Applications/MacCortex.app
+   rm -rf ~/Applications/MacCortex.app /Applications/MacCortex.app
    ```
 3. Delete the index, the collections and the chat history:
    ```bash
@@ -417,6 +439,8 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 | `MACCORTEX_CHAT_MODEL=…` | Chat model for the integration test (default `gemma4-64k`) |
 | `scripts/build-app.sh [debug] [--install] [--open]` | Build the app bundle (without `--install` it stays in `build/`) |
 | `MACCORTEX_SIGN_IDENTITY=…` | Sign with another identity (e.g. Developer ID) |
+| `scripts/make-dmg.sh` | Build the app and package it as `build/MacCortex-<version>.dmg` |
+| `swift scripts/make-icon.swift` | Redraw the app icon and write `Resources/AppIcon.icns` (only needed when the icon changes) |
 
 ## 🗺️ Roadmap
 
@@ -438,8 +462,8 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
   - [x] 📁 Search scope — search collections and individual categories only in specific folders
 - [x] 🗂️ Persistent chat history — searchable, pin chats, delete several at once
 - [x] 🌍 English UI — follows the system language, switchable in the settings
-- [ ] 🎨 App icon
-- [ ] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
+- [x] 🎨 App icon
+- [x] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
 
 **Later**
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
@@ -450,7 +474,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 
 ## 📦 Distribution (maintainers)
 
-For distribution outside your own Mac (e.g. as a `.dmg` download) MacCortex needs to be signed with a **Developer ID** and **notarized** by Apple (Apple Developer Program). Running without App Sandbox is fine outside the Mac App Store. The build script already accepts another identity via `MACCORTEX_SIGN_IDENTITY`; hardened runtime, notarization and DMG creation are still to come.
+For distribution outside your own Mac (e.g. as a `.dmg` download) MacCortex needs to be signed with a **Developer ID** and **notarized** by Apple (Apple Developer Program). Running without App Sandbox is fine outside the Mac App Store. The build script already accepts another identity via `MACCORTEX_SIGN_IDENTITY`; `scripts/make-dmg.sh` creates the disk image. Hardened runtime and notarization are still to come.
 
 **Translations:** texts in the code are English and serve as keys of the String Catalog `Resources/Localizable.xcstrings`; German is the translation (`Resources/de.lproj/InfoPlist.strings` for the permission texts). `scripts/build-app.sh` compiles the catalog into the app. After adding or changing texts, run `scripts/l10n.py sync` (builds, adds new texts to the catalog and lists missing translations), add the German values (in Xcode or with `scripts/l10n.py set`) and check with `scripts/l10n.py check`; `swift test` also verifies the catalog.
 

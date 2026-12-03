@@ -50,7 +50,7 @@ struct EmergencyChecklistView: View {
                     "The categories are a suggestion, not legal advice. You decide what matters to you under “Edit Categories”.",
                     systemImage: "info.circle"
                 )
-                .font(.callout)
+                .font(.hint)
                 .foregroundStyle(.secondary)
             }
             .frame(maxWidth: ContentWidth.reading, alignment: .leading)
@@ -78,9 +78,9 @@ struct EmergencyChecklistView: View {
                             .help("Cancel the search – suggestions found so far remain")
                     }
                 }
-                .font(.callout)
+                .font(.hint)
                 SearchScopeHint(folders: collections.searchFolders)
-                    .font(.callout)
+                    .font(.hint)
             }
             Spacer(minLength: 12)
             Button("Edit Categories …", action: onEditCategories)
@@ -164,7 +164,7 @@ struct EmergencyChecklistView: View {
                 }
             } label: {
                 Image(systemName: "chevron.right")
-                    .font(.caption.weight(.semibold))
+                    .font(.detail.weight(.semibold))
                     .rotationEffect(.degrees(isExpanded ? 90 : 0))
                     .foregroundStyle(.secondary)
                     .frame(width: 24, height: 32)
@@ -206,7 +206,7 @@ struct EmergencyChecklistView: View {
                     }
                 }
                 Text(details(category, children: children, isActive: isActive, accepted: accepted, suggested: suggested))
-                    .font(.callout)
+                    .font(.hint)
                     .foregroundStyle(.secondary)
                     .help(category.searchFolders.isEmpty
                           ? String(localized: "View the documents of this category")
@@ -218,7 +218,7 @@ struct EmergencyChecklistView: View {
             statusIcon(children: children, isActive: isActive, accepted: accepted, suggested: suggested)
 
             Image(systemName: "chevron.right")
-                .font(.caption.weight(.semibold))
+                .font(.detail.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
         .padding(.leading, 0)

@@ -23,7 +23,7 @@ struct FoldersCard: View {
             }
 
             Text("Folders that are turned off or removed are taken out of the index at the next sync. Your files remain unchanged.")
-                .font(.caption)
+                .font(.detail)
                 .foregroundStyle(.secondary)
         }
     }
@@ -62,7 +62,7 @@ private struct FolderRow: View {
                 Text(folder.displayName)
                     .foregroundStyle(folder.isEnabled ? .primary : .secondary)
                 Text(folder.abbreviatedPath)
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -72,7 +72,7 @@ private struct FolderRow: View {
 
             if !folder.isReachable {
                 Label("Not Reachable", systemImage: "exclamationmark.triangle")
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.orange)
             }
 

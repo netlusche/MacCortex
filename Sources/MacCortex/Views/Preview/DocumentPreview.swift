@@ -59,7 +59,7 @@ private struct PreviewHeader: View {
                     .help(target.path)
                 if let location = target.location {
                     Text(PassageLocation.displayName(location))
-                        .font(.caption2.weight(.medium))
+                        .font(.badge.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
                         .background(.quaternary, in: Capsule())
@@ -105,14 +105,14 @@ struct PassageFallbackView: View {
             VStack(alignment: .leading, spacing: 12) {
                 if let notice {
                     Label(notice, systemImage: "exclamationmark.triangle")
-                        .font(.callout)
+                        .font(.hint)
                         .foregroundStyle(.secondary)
                 }
                 Text("Passage")
-                    .font(.caption.weight(.semibold))
+                    .font(.detail.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text(SnippetBuilder.highlighted(target.passageText, terms: target.terms))
-                    .font(.callout)
+                    .font(.hint)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }

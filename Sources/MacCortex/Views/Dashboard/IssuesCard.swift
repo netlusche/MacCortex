@@ -36,7 +36,7 @@ private struct IssueGroup: View {
                             Text(URL(fileURLWithPath: file.path).lastPathComponent)
                                 .lineLimit(1)
                             Text(file.error ?? (file.path as NSString).abbreviatingWithTildeInPath)
-                                .font(.caption)
+                                .font(.detail)
                                 .foregroundStyle(.secondary)
                                 .lineLimit(2)
                                 .truncationMode(.middle)
@@ -49,7 +49,7 @@ private struct IssueGroup: View {
                 }
                 if files.count > Self.visibleLimit {
                     Text("… and \(files.count - Self.visibleLimit) more")
-                        .font(.caption)
+                        .font(.detail)
                         .foregroundStyle(.secondary)
                 }
             }
@@ -66,7 +66,7 @@ private struct IssueGroup: View {
                     .foregroundStyle(.secondary)
                 Spacer()
                 Text(explanation)
-                    .font(.caption)
+                    .font(.detail)
                     .foregroundStyle(.secondary)
             }
         }
