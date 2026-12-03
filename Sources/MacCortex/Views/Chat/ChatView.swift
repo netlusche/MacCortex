@@ -4,6 +4,7 @@ import SwiftUI
 struct ChatView: View {
     @Environment(ChatController.self) private var chat
     @FocusState private var inputFocused: Bool
+    @AppStorage("chatHistoryVisible") private var isHistoryVisible = true
 
     var onShowDashboard: () -> Void
 
@@ -16,31 +17,13 @@ struct ChatView: View {
     var body: some View {
         @Bindable var chat = chat
 
-        VStack(spacing: 0) {
-            if chat.modelMismatch {
-                ContentUnavailableView {
-                    Label("Index passt nicht zum Embedding-Modell", systemImage: "arrow.triangle.2.circlepath")
-                } description: {
-                    Text("Baue den Index in der Übersicht mit dem gewählten Modell neu auf.")
-                } actions: {
-                    Button("Zur Übersicht", action: onShowDashboard)
-                }
-            } else if !chat.hasIndex {
-                ContentUnavailableView {
-                    Label("Noch nichts indexiert", systemImage: "books.vertical")
-                } description: {
-                    Text("Füge in der Übersicht einen Ordner hinzu. Danach kannst du hier Fragen zu deinen Dokumenten stellen.")
-                } actions: {
-                    Button("Zur Übersicht", action: onShowDashboard)
-                }
-            } else if chat.turns.isEmpty {
-                emptyState
-            } else {
-                transcript
+        HStack(spacing: 0) {
+            if isHistoryVisible {
+                ChatHistoryList()
+                    .frame(width: 230)
+                Divider()
             }
-
-            Divider()
-            inputBar
+            conversation
         }
         .inspector(isPresented: $chat.isPreviewVisible) {
             DocumentPreview(target: chat.preview, placeholder: "Klicke auf eine Quelle, um sie hier anzusehen.")
@@ -56,7 +39,13 @@ struct ChatView: View {
                 .help(chat.isPreviewVisible ? "Vorschau ausblenden" : "Vorschau einblenden")
                 .disabled(chat.preview == nil)
             }
-            ToolbarItem(placement: .navigation) {
+            ToolbarItemGroup(placement: .navigation) {
+                Button {
+                    isHistoryVisible.toggle()
+                } label: {
+                    Label("Verlauf", systemImage: "clock.arrow.circlepath")
+                }
+                .help(isHistoryVisible ? "Verlauf ausblenden" : "Verlauf einblenden")
                 Button("Neuer Chat", systemImage: "square.and.pencil") {
                     chat.newChat()
                     inputFocused = true
@@ -65,7 +54,88 @@ struct ChatView: View {
                 .help("Neuer Chat")
             }
         }
+        .task {
+            if !chat.isLoaded { await chat.loadChats() }
+        }
         .onAppear { inputFocused = true }
+    }
+
+    /// Der sichtbare Chat mit Eingabe. Alte Chats bleiben lesbar, auch ohne passenden Index.
+    private var conversation: some View {
+        VStack(spacing: 0) {
+            if !chat.turns.isEmpty {
+                transcript
+            } else if chat.modelMismatch {
+                ContentUnavailableView {
+                    Label("Index passt nicht zum Embedding-Modell", systemImage: "arrow.triangle.2.circlepath")
+                } description: {
+                    Text("Baue den Index in der Übersicht mit dem gewählten Modell neu auf.")
+                } actions: {
+                    Button("Zur Übersicht", action: onShowDashboard)
+                }
+            } else if !chat.hasIndex {
+                ContentUnavailableView {
+                    Label("Noch nichts indexiert", systemImage: "books.vertical")
+                } description: {
+                    Text("Füge in der Übersicht einen Ordner hinzu. Danach kannst du hier Fragen zu deinen Dokumenten stellen.")
+                } actions: {
+                    Button("Zur Übersicht", action: onShowDashboard)
+                }
+            } else {
+                emptyState
+            }
+
+            Divider()
+            notices
+            inputBar
+        }
+    }
+
+    // MARK: Hinweise über der Eingabe
+
+    @ViewBuilder
+    private var notices: some View {
+        if let title = chat.respondingElsewhereTitle {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Antwort in „\(title)“ läuft noch.")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Button("Anzeigen") {
+                    if let id = chat.activeResponse?.chatID { Task { await chat.open(id) } }
+                }
+                .buttonStyle(.link)
+                Button("Stoppen") { chat.stop() }
+                    .buttonStyle(.link)
+                Spacer(minLength: 0)
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 24)
+            .padding(.top, 10)
+            .frame(maxWidth: ContentWidth.reading)
+            .frame(maxWidth: .infinity)
+        } else if !chat.turns.isEmpty && !chat.canWrite {
+            Text(chat.modelMismatch
+                 ? "Zum Weiterfragen den Index in der Übersicht mit dem gewählten Modell neu aufbauen."
+                 : "Zum Weiterfragen zuerst in der Übersicht einen Ordner indexieren.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .frame(maxWidth: ContentWidth.reading, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
+        if let error = chat.storeError {
+            Label("Verlauf konnte nicht gespeichert werden: \(error)", systemImage: "exclamationmark.triangle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .frame(maxWidth: ContentWidth.reading, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
     }
 
     // MARK: Leerer Zustand
@@ -118,6 +188,9 @@ struct ChatView: View {
                 .frame(maxWidth: ContentWidth.reading)
                 .frame(maxWidth: .infinity)
             }
+            .id(chat.currentChatID)
+            .onAppear { proxy.scrollTo("bottom", anchor: .bottom) }
+            .onChange(of: chat.currentChatID) { proxy.scrollTo("bottom", anchor: .bottom) }
             .onChange(of: chat.turns.last?.text) {
                 proxy.scrollTo("bottom", anchor: .bottom)
             }
@@ -152,9 +225,9 @@ struct ChatView: View {
                     RoundedRectangle(cornerRadius: 10, style: .continuous)
                         .strokeBorder(.separator.opacity(0.6))
                 )
-                .disabled(!chat.hasIndex || chat.modelMismatch)
+                .disabled(!chat.canWrite)
 
-            if chat.isResponding {
+            if chat.isRespondingHere {
                 Button {
                     chat.stop()
                 } label: {

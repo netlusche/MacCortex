@@ -46,6 +46,7 @@ final class AppSettings {
         static let maxFileSizeMB = "maxFileSizeMB"
         static let hotKey = "hotKey"
         static let showInDock = "showInDock"
+        static let saveChats = "saveChats"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -86,6 +87,11 @@ final class AppSettings {
         didSet { defaults.set(showInDock, forKey: Key.showInDock) }
     }
 
+    /// Aus: Fragen und Antworten werden nicht mehr gespeichert; vorhandene Chats bleiben.
+    var saveChats: Bool {
+        didSet { defaults.set(saveChats, forKey: Key.saveChats) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         ollamaBaseURLString = defaults.string(forKey: Key.ollamaBaseURL) ?? OllamaService.defaultBaseURL.absoluteString
@@ -100,6 +106,7 @@ final class AppSettings {
         maxFileSizeMB = storedSize > 0 ? storedSize : Int(ScanConfiguration.defaultMaxFileSize / 1_048_576)
         hotKey = defaults.string(forKey: Key.hotKey).flatMap(HotKeyShortcut.init(rawValue:)) ?? .default
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
+        saveChats = defaults.object(forKey: Key.saveChats) as? Bool ?? true
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.

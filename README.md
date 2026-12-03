@@ -52,7 +52,7 @@ Index your documents, search them by meaning and chat with them — without a si
 | ⚡ **Incremental sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. Cloud placeholders are skipped, never downloaded. |
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *“wörtlich”* (verbatim) badge and **Show in Finder**. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
-| 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. |
+| 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
 | 🆘 **Emergency folder** | Gather important personal documents by category and subcategory — with a checklist, a search scope per category and an emergency overview with provider, numbers and contacts that your local model takes from the documents (only what is literally there) and you review. **Export** encrypted, with a folder per category. |
 | ⌨️ **Global hotkey & menu bar** | Bring up the search from any app (default <kbd>⌥</kbd> <kbd>Space</kbd>), menu bar icon, optional launch at login without a window. |
@@ -170,6 +170,7 @@ scripts/build-app.sh --install --open
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Show the document in Finder |
 | <kbd>esc</kbd> | Clear the search |
 | <kbd>↩</kbd> / <kbd>⇧</kbd> <kbd>↩</kbd> | Chat: send / new line |
+| <kbd>⌫</kbd> | Chat history: delete the selected chats (asks first) |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
 ### Preview
@@ -186,6 +187,17 @@ scripts/build-app.sh --install --open
 - Every statement carries a citation like `[1]` — click it to see the passage in the preview sidebar; “Open” and “Show in Finder” are in the source’s context menu.
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
+- Short follow-up questions (“And 1900?”, “Summarize that.”) keep the context of the previous question.
+
+**Chat history** — a column on the left, shown or hidden with **Verlauf** (history) in the toolbar:
+
+- 🗂️ Chats are saved automatically as soon as you ask the first question; the title is that question. MacCortex starts with an empty chat.
+- 🔎 The search field searches titles, questions and answers (case and umlauts don’t matter).
+- 📌 Pinned chats stay on top, the rest are grouped by day (*Heute*, *Gestern*, *Letzte 7 Tage*, *Älter*). Via “⋯” or right-click: pin, rename, delete.
+- ⌘-/⇧-click selects several chats to pin or delete them together.
+- ⏳ An answer keeps running when you switch chats; a notice takes you back. Only one answer runs at a time.
+- Old answers stay readable with their sources — even if the index changes or a file was moved.
+- ⚙️ **Settings → Chat-Verlauf** (chat history): turn saving off (existing chats stay) or delete all chats — optionally keeping the pinned ones.
 
 ### Collections
 
@@ -285,7 +297,7 @@ MacCortex/
 │  │  │  └─ Extraction/          PDF, TextKit, ZIP/XML, Spotlight extractors
 │  │  ├─ Storage/                SQLite wrapper & index store
 │  │  ├─ Search/                 Vector index & search service
-│  │  ├─ Chat/                   Retrieval & prompt building
+│  │  ├─ Chat/                   Retrieval, prompt building & history
 │  │  └─ Collections/            Collections: store, finder, texts, overview (HTML · Markdown · PDF), export
 │  ├─ ViewModels/                Observable controllers
 │  └─ Views/                     SwiftUI (dashboard, search, chat, collections, settings)
@@ -300,6 +312,7 @@ MacCortex/
 |---|---|
 | 🗄️ Index (texts & embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
 | 💼 Collections (selection, descriptions, summaries, emergency folder entries) | `~/Library/Application Support/MacCortex/collections.sqlite` — kept when you reset the index |
+| 💬 Chat history (questions, answers, cited passages) | `~/Library/Application Support/MacCortex/chats.sqlite` — kept when you reset the index |
 | 📄 Overview PDF for viewing | temporary folder of macOS (`MacCortex-Übersicht`), removed at the next start |
 | 📦 Export in progress | temporary folder of macOS (`MacCortex-Export`) with unencrypted copies — deleted as soon as the export is finished or cancelled |
 | ⚙️ Settings | macOS user defaults (`com.netlusche.MacCortex`) |
@@ -308,7 +321,7 @@ MacCortex/
 - No network access except to your local Ollama (`localhost:11434`).
 - MacCortex **only reads** your files — it never changes, moves or deletes them.
 - The app runs **without App Sandbox** so it can read your folders directly; macOS still asks before granting access to protected locations.
-- 🔒 The collections database is not encrypted by MacCortex itself. Since an emergency folder contains contract numbers and contacts, turn on **FileVault** (*System Settings → Privacy & Security → FileVault*) — then it is protected together with your whole Mac.
+- 🔒 The collections and chat databases are not encrypted by MacCortex itself. Since an emergency folder contains contract numbers and contacts, turn on **FileVault** (*System Settings → Privacy & Security → FileVault*) — then it is protected together with your whole Mac.
 
 ## 🧹 Uninstall
 
@@ -320,7 +333,7 @@ MacCortex/
    ```bash
    rm -rf ~/Applications/MacCortex.app
    ```
-3. Delete the index and the collections:
+3. Delete the index, the collections and the chat history:
    ```bash
    rm -rf ~/Library/Application\ Support/MacCortex
    ```
@@ -422,7 +435,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
   - [x] 📁 Topic collections — for any topic you choose (e.g. “Agile project management”), overview with a document list and a summary with source references; encrypted or unencrypted export
   - [x] 🆘 Emergency folder — important personal documents by category and subcategory, overview with contract details and contacts; encrypted export (disk image or ZIP) with a folder per category
   - [x] 📁 Search scope — search collections and individual categories only in specific folders
-- [ ] 🗂️ Persistent chat history
+- [x] 🗂️ Persistent chat history — searchable, pin chats, delete several at once
 - [ ] 🌍 English UI — follows the system language, switchable in the settings
 - [ ] 🎨 App icon
 - [ ] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
@@ -431,6 +444,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes
 - [ ] 🖼️ OCR for image files (`.jpg` `.png` `.heic` `.tiff`) — optional, switchable
+- [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
 
 ## 📦 Distribution (maintainers)
 

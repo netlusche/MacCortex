@@ -2,11 +2,11 @@ import AppKit
 import Foundation
 import Observation
 
-/// Eine Nachricht im Chat-Verlauf (nur für die laufende Sitzung).
-struct ChatTurn: Identifiable, Equatable {
-    enum Role: Equatable { case user, assistant }
+/// Eine Nachricht im Chat-Verlauf.
+struct ChatTurn: Identifiable, Equatable, Sendable {
+    enum Role: Equatable, Sendable { case user, assistant }
 
-    enum State: Equatable {
+    enum State: Equatable, Sendable {
         case retrieving
         case generating
         case done
@@ -15,11 +15,20 @@ struct ChatTurn: Identifiable, Equatable {
         case failed(String)
     }
 
-    let id = UUID()
+    /// Fest, weil sie in den `[n]`-Verweisen steckt und mitgespeichert wird.
+    let id: UUID
     let role: Role
     var text: String
-    var sources: [ChatSource] = []
-    var state: State = .done
+    var sources: [ChatSource]
+    var state: State
+
+    init(id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done) {
+        self.id = id
+        self.role = role
+        self.text = text
+        self.sources = sources
+        self.state = state
+    }
 
     var isInProgress: Bool { state == .retrieving || state == .generating }
 }
@@ -27,8 +36,26 @@ struct ChatTurn: Identifiable, Equatable {
 @MainActor
 @Observable
 final class ChatController {
-    private(set) var turns: [ChatTurn] = []
+    /// Gespeicherte Chats, zuletzt benutzte zuerst.
+    private(set) var chats: [ChatSummary] = []
+    private(set) var isLoaded = false
+    /// Der sichtbare Chat. Ein neuer Chat hat schon eine ID, wird aber erst beim ersten Senden gespeichert.
+    private(set) var currentChatID = UUID()
+    /// Auswahl in der Verlaufsliste: meist nur der sichtbare Chat, mit ⌘/⇧-Klick auch mehrere.
+    private(set) var selection: Set<UUID> = []
+    /// Nachrichten der Chats im Speicher: der sichtbare und der, dessen Antwort gerade läuft.
+    private var conversations: [UUID: [ChatTurn]] = [:]
+    /// Die laufende Antwort – höchstens eine zur Zeit, weil Ollama lokal rechnet. Sie läuft weiter,
+    /// wenn man den Chat wechselt.
+    private(set) var activeResponse: ActiveResponse?
+    /// Letzter Fehler beim Laden oder Speichern des Verlaufs; der Chat selbst funktioniert weiter.
+    private(set) var storeError: String?
     var input = ""
+
+    struct ActiveResponse: Equatable {
+        let chatID: UUID
+        let turnID: UUID
+    }
 
     /// Quelle, die in der Vorschau-Seitenleiste zu sehen ist.
     private(set) var preview: PreviewTarget?
@@ -40,56 +67,236 @@ final class ChatController {
         let number: Int
     }
 
-    var isResponding: Bool { responseTask != nil }
-    var canSend: Bool { !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isResponding }
+    var turns: [ChatTurn] { conversations[currentChatID] ?? [] }
+    var isResponding: Bool { activeResponse != nil }
+    /// Die laufende Antwort gehört zum sichtbaren Chat.
+    var isRespondingHere: Bool { activeResponse?.chatID == currentChatID }
+    /// Titel des Chats, dessen Antwort gerade in einem anderen Chat läuft.
+    var respondingElsewhereTitle: String? {
+        guard let id = activeResponse?.chatID, id != currentChatID else { return nil }
+        return chats.first { $0.id == id }?.title ?? "Neuer Chat"
+    }
+    var isCurrentChatSaved: Bool { chats.contains { $0.id == currentChatID } }
+    /// Weiterfragen braucht einen passenden Index; lesen geht immer.
+    var canWrite: Bool { hasIndex && !modelMismatch }
+    var canSend: Bool {
+        !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isResponding && canWrite
+    }
 
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let ollama: OllamaController
     @ObservationIgnored private let indexing: IndexingController
     @ObservationIgnored private let search: SearchController
-    private var responseTask: Task<Void, Never>?
+    @ObservationIgnored private let store: ChatStore?
+    @ObservationIgnored private var responseTask: Task<Void, Never>?
+    @ObservationIgnored private var requestedChatID: UUID?
 
     init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController, search: SearchController) {
         self.settings = settings
         self.ollama = ollama
         self.indexing = indexing
         self.search = search
+        do {
+            store = try ChatStore(url: ChatStore.defaultURL())
+        } catch {
+            store = nil
+            storeError = error.localizedDescription
+        }
     }
+
+    /// Einstellung „Chats speichern“.
+    var savesChats: Bool { settings.saveChats }
 
     var hasIndex: Bool { search.hasIndex }
     var modelMismatch: Bool { indexing.modelMismatch != nil }
     var chatModelName: String { OllamaModel.normalizedName(settings.chatModel) }
 
+    // MARK: Verlauf
+
+    func loadChats() async {
+        guard let store else { return }
+        do {
+            chats = try await store.chats()
+            selection.formIntersection(Set(chats.map(\.id)))
+            if selection.isEmpty, chats.contains(where: { $0.id == currentChatID }) { selection = [currentChatID] }
+            isLoaded = true
+        } catch {
+            storeError = error.localizedDescription
+        }
+    }
+
+    /// Auswahl aus der Liste: Genau ein Chat wird geöffnet; bei mehreren bleibt der sichtbare Chat stehen.
+    func select(_ ids: Set<UUID>) {
+        selection = ids
+        if ids.count == 1, let id = ids.first, id != currentChatID {
+            Task { await open(id) }
+        }
+    }
+
+    /// Chats, auf die eine Aktion an `summary` wirkt: die ganze Auswahl, wenn er dazugehört.
+    func targets(for summary: ChatSummary) -> [ChatSummary] {
+        guard selection.contains(summary.id), selection.count > 1 else { return [summary] }
+        return chats.filter { selection.contains($0.id) }
+    }
+
+    /// Ausgewählte Chats (z. B. für ⌫); ohne Auswahl der sichtbare, falls gespeichert.
+    var selectedChats: [ChatSummary] {
+        let ids = selection.isEmpty ? [currentChatID] : selection
+        return chats.filter { ids.contains($0.id) }
+    }
+
+    /// IDs der Chats, die zur Suche passen; `nil` = keine Suche.
+    func search(_ query: String) async -> Set<UUID>? {
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !query.isEmpty, let store else { return nil }
+        do {
+            return try await store.chatIDs(matching: query)
+        } catch {
+            storeError = error.localizedDescription
+            return []
+        }
+    }
+
+    /// Öffnet einen gespeicherten Chat. Eine laufende Antwort in einem anderen Chat läuft weiter.
+    func open(_ id: UUID) async {
+        guard id != currentChatID else { return }
+        requestedChatID = id
+        if conversations[id] == nil {
+            guard let store else { return }
+            do {
+                let loaded = try await store.turns(in: id)
+                guard requestedChatID == id else { return }
+                conversations[id] = loaded
+            } catch {
+                storeError = error.localizedDescription
+                return
+            }
+        }
+        guard requestedChatID == id else { return }
+        show(id)
+    }
+
+    /// Leerer neuer Chat. Eine laufende Antwort läuft im Hintergrund weiter.
+    func newChat() {
+        requestedChatID = nil
+        show(UUID())
+        input = ""
+    }
+
+    func rename(_ id: UUID, to title: String) async {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty, let store else { return }
+        do {
+            try await store.rename(id: id, title: title)
+            if let index = chats.firstIndex(where: { $0.id == id }) { chats[index].title = title }
+        } catch {
+            storeError = error.localizedDescription
+        }
+    }
+
+    func setPinned(_ pinned: Bool, ids: Set<UUID>) async {
+        guard let store, !ids.isEmpty else { return }
+        let now = Date.now
+        do {
+            try await store.setPinned(pinned, ids: ids, now: now)
+        } catch {
+            storeError = error.localizedDescription
+            return
+        }
+        for index in chats.indices where ids.contains(chats[index].id) {
+            chats[index].pinnedAt = pinned ? (chats[index].pinnedAt ?? now) : nil
+        }
+        chats.sort(by: ChatSummary.listOrder)
+    }
+
+    /// Löscht Chats endgültig; eine laufende Antwort darin wird vorher gestoppt.
+    func delete(_ ids: Set<UUID>) async {
+        guard let store, !ids.isEmpty else { return }
+        if let active = activeResponse?.chatID, ids.contains(active) {
+            responseTask?.cancel()
+            await responseTask?.value
+        }
+        do {
+            try await store.delete(ids: ids)
+        } catch {
+            storeError = error.localizedDescription
+            return
+        }
+        chats.removeAll { ids.contains($0.id) }
+        selection.subtract(ids)
+        if ids.contains(currentChatID) {
+            newChat()
+        }
+        for id in ids where id != currentChatID {
+            conversations[id] = nil
+        }
+    }
+
+    /// „Alle Chats löschen“ aus den Einstellungen – auf Wunsch ohne die angepinnten.
+    func deleteAll(keepingPinned: Bool) async {
+        await loadChats()
+        await delete(Set(chats.filter { !keepingPinned || !$0.isPinned }.map(\.id)))
+    }
+
+    private func show(_ id: UUID) {
+        let previous = currentChatID
+        currentChatID = id
+        selection = chats.contains { $0.id == id } ? [id] : []
+        preview = nil
+        previewedSource = nil
+        isPreviewVisible = false
+        releaseIfUnused(previous)
+    }
+
+    /// Nachrichten eines Chats, der weder sichtbar ist noch antwortet, werden aus dem Speicher genommen.
+    private func releaseIfUnused(_ id: UUID) {
+        guard id != currentChatID, activeResponse?.chatID != id else { return }
+        conversations[id] = nil
+    }
+
     // MARK: Aktionen
 
     func send() {
         let question = input.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !question.isEmpty, !isResponding else { return }
+        guard !question.isEmpty, !isResponding, canWrite else { return }
 
-        let previousQuestions = turns.filter { $0.role == .user }.map(\.text)
-        let history = completedHistory()
+        let chatID = currentChatID
+        let previous = turns
+        let previousQuestions = previous.filter { $0.role == .user }.map(\.text)
+        let history = completedHistory(previous)
+        let model = settings.chatModel
+        let isNewChat = !isCurrentChatSaved
+        let persistent = settings.saveChats
+        let title = ChatStore.title(from: question)
         input = ""
-        turns.append(ChatTurn(role: .user, text: question))
+
+        let questionTurn = ChatTurn(role: .user, text: question)
         let answer = ChatTurn(role: .assistant, text: "", state: .retrieving)
-        turns.append(answer)
+        conversations[chatID, default: []] += [questionTurn, answer]
+        activeResponse = ActiveResponse(chatID: chatID, turnID: answer.id)
+        if persistent {
+            markUsed(chatID, newTitle: isNewChat ? title : nil)
+            if chatID == currentChatID { selection = [chatID] }
+        }
 
         responseTask = Task { [weak self] in
-            await self?.respond(to: question, previousQuestions: previousQuestions, history: history, turnID: answer.id)
-            self?.responseTask = nil
+            guard let self else { return }
+            if isNewChat && persistent { await self.createChat(chatID, title: title) }
+            await self.persist(questionTurn.id, in: chatID)
+            await self.persist(answer.id, in: chatID, model: model)
+            await self.respond(
+                to: question, previousQuestions: previousQuestions, history: history,
+                chatID: chatID, turnID: answer.id, model: model
+            )
+            await self.persist(answer.id, in: chatID, model: model)
+            self.responseTask = nil
+            self.activeResponse = nil
+            self.releaseIfUnused(chatID)
         }
     }
 
     func stop() {
         responseTask?.cancel()
-    }
-
-    func newChat() {
-        stop()
-        turns = []
-        input = ""
-        preview = nil
-        previewedSource = nil
-        isPreviewVisible = false
     }
 
     /// Zeigt eine Quelle in der Vorschau; markiert werden die Begriffe der zugehörigen Frage.
@@ -143,18 +350,20 @@ final class ChatController {
 
     // MARK: Antwort erzeugen
 
-    private func respond(to question: String, previousQuestions: [String], history: [ChatMessage], turnID: ChatTurn.ID) async {
+    private func respond(
+        to question: String, previousQuestions: [String], history: [ChatMessage],
+        chatID: UUID, turnID: ChatTurn.ID, model: String
+    ) async {
         guard let store = indexing.store else {
-            update(turnID) { $0.state = .failed("Der Index ist nicht verfügbar.") }
+            update(turnID, in: chatID) { $0.state = .failed("Der Index ist nicht verfügbar.") }
             return
         }
         guard await ollama.ensureRunning() else {
-            update(turnID) { $0.state = .failed(SearchError.ollamaUnavailable.localizedDescription) }
+            update(turnID, in: chatID) { $0.state = .failed(SearchError.ollamaUnavailable.localizedDescription) }
             return
         }
-        let model = settings.chatModel
         guard !model.isEmpty, ollama.chatModels.contains(where: { $0.name == model }) else {
-            update(turnID) { $0.state = .failed("Bitte oben rechts ein Chat-Modell wählen.") }
+            update(turnID, in: chatID) { $0.state = .failed("Bitte oben rechts ein Chat-Modell wählen.") }
             return
         }
 
@@ -169,43 +378,50 @@ final class ChatController {
                 question: question, previousQuestions: previousQuestions, index: search.currentIndex
             )
             guard !sources.isEmpty else {
-                update(turnID) {
+                update(turnID, in: chatID) {
                     $0.text = ChatPrompt.noSourcesAnswer
                     $0.state = .noSources
                 }
                 return
             }
-            update(turnID) {
+            update(turnID, in: chatID) {
                 $0.sources = sources
                 $0.state = .generating
             }
+            await persist(turnID, in: chatID)
 
             let think: Bool? = ollama.selectedChatModel?.supportsThinking == true ? false : nil
             let numCtx = await ollama.contextLengthOverride(for: model)
+            // Zwischenstände gelegentlich sichern – falls die App mitten in der Antwort beendet wird.
+            var lastSave = Date.now
             for try await chunk in service.answer(
                 model: model, question: question, sources: sources, history: history, think: think, numCtx: numCtx
             ) {
                 let content = chunk.content
-                if !content.isEmpty { update(turnID) { $0.text += content } }
+                if !content.isEmpty { update(turnID, in: chatID) { $0.text += content } }
+                if Date.now.timeIntervalSince(lastSave) > 2 {
+                    lastSave = .now
+                    await persist(turnID, in: chatID)
+                }
             }
             try Task.checkCancellation()
-            update(turnID) {
+            update(turnID, in: chatID) {
                 $0.text = $0.text.trimmingCharacters(in: .whitespacesAndNewlines)
                 $0.state = .done
             }
         } catch is CancellationError {
-            update(turnID) { $0.state = .stopped }
+            update(turnID, in: chatID) { $0.state = .stopped }
         } catch {
             if Task.isCancelled {
-                update(turnID) { $0.state = .stopped }
+                update(turnID, in: chatID) { $0.state = .stopped }
             } else {
-                update(turnID) { $0.state = .failed(error.localizedDescription) }
+                update(turnID, in: chatID) { $0.state = .failed(error.localizedDescription) }
             }
         }
     }
 
     /// Bisherige, abgeschlossene Fragen und Antworten (ohne Quellentexte) als Gesprächskontext.
-    private func completedHistory() -> [ChatMessage] {
+    private func completedHistory(_ turns: [ChatTurn]) -> [ChatMessage] {
         turns.compactMap { turn in
             switch (turn.role, turn.state) {
             case (.user, _):
@@ -218,8 +434,43 @@ final class ChatController {
         }
     }
 
-    private func update(_ id: ChatTurn.ID, _ change: (inout ChatTurn) -> Void) {
-        guard let index = turns.firstIndex(where: { $0.id == id }) else { return }
-        change(&turns[index])
+    private func update(_ id: ChatTurn.ID, in chatID: UUID, _ change: (inout ChatTurn) -> Void) {
+        guard let index = conversations[chatID]?.firstIndex(where: { $0.id == id }) else { return }
+        change(&conversations[chatID]![index])
+    }
+
+    // MARK: Speichern
+
+    /// Neuer oder weiter benutzter Chat steht oben in der Liste – sofort, noch vor dem Speichern.
+    private func markUsed(_ chatID: UUID, newTitle: String?) {
+        let now = Date.now
+        if let index = chats.firstIndex(where: { $0.id == chatID }) {
+            chats[index].updatedAt = now
+        } else {
+            chats.append(ChatSummary(id: chatID, title: newTitle ?? "Neuer Chat", createdAt: now, updatedAt: now))
+        }
+        chats.sort(by: ChatSummary.listOrder)
+    }
+
+    private func createChat(_ id: UUID, title: String) async {
+        guard let store else { return }
+        do {
+            try await store.createChat(id: id, title: title)
+        } catch {
+            storeError = error.localizedDescription
+        }
+    }
+
+    /// Gespeichert wird nur, solange „Chats speichern“ an ist und der Chat in der Liste steht.
+    private func persist(_ turnID: ChatTurn.ID, in chatID: UUID, model: String? = nil) async {
+        guard settings.saveChats, chats.contains(where: { $0.id == chatID }),
+              let store, let turns = conversations[chatID],
+              let position = turns.firstIndex(where: { $0.id == turnID }) else { return }
+        do {
+            try await store.saveTurn(turns[position], in: chatID, position: position, model: model)
+            storeError = nil
+        } catch {
+            storeError = error.localizedDescription
+        }
     }
 }

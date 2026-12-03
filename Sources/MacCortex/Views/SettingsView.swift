@@ -5,7 +5,9 @@ struct SettingsView: View {
     @Environment(OllamaController.self) private var ollama
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(LoginItem.self) private var loginItem
+    @Environment(ChatController.self) private var chat
     @State private var exclusionsText = ""
+    @State private var confirmDeleteChats = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -94,6 +96,22 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            Section("Chat-Verlauf") {
+                Toggle("Chats speichern", isOn: $settings.saveChats)
+
+                HStack {
+                    Text(chatCountText)
+                    Spacer()
+                    Button("Alle Chats löschen …", role: .destructive) { confirmDeleteChats = true }
+                        .disabled(chat.chats.isEmpty)
+                }
+
+                Text("Ausgeschaltet werden neue Fragen und Antworten nicht gespeichert; vorhandene Chats bleiben. Chats liegen nur auf diesem Mac, unverschlüsselt wie der Index – schütze deinen Mac mit FileVault.")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .formStyle(.grouped)
         .frame(width: 480)
@@ -103,6 +121,27 @@ struct SettingsView: View {
             loginItem.refresh()
         }
         .onDisappear(perform: applyExclusions)
+        .task { await chat.loadChats() }
+        .confirmationDialog("Alle Chats löschen?", isPresented: $confirmDeleteChats) {
+            Button("Alle löschen", role: .destructive) {
+                Task { await chat.deleteAll(keepingPinned: false) }
+            }
+            if pinnedChatCount > 0 && pinnedChatCount < chat.chats.count {
+                Button("Alle außer angepinnten löschen", role: .destructive) {
+                    Task { await chat.deleteAll(keepingPinned: true) }
+                }
+            }
+        } message: {
+            Text("Gelöschte Chats lassen sich nicht wiederherstellen. Deine Dateien bleiben unverändert.")
+        }
+    }
+
+    private var pinnedChatCount: Int { chat.chats.filter(\.isPinned).count }
+
+    private var chatCountText: String {
+        let count = chat.chats.count
+        let total = count == 1 ? "1 Chat gespeichert" : "\(count) Chats gespeichert"
+        return pinnedChatCount > 0 ? "\(total), davon \(pinnedChatCount) angepinnt" : total
     }
 
     private func applyExclusions() {

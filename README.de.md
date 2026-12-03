@@ -52,7 +52,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 | ⚡ **Inkrementeller Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
-| 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. |
+| 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
 | 🆘 **Notfallmappe** | Wichtige persönliche Unterlagen nach Kategorien und Unterkategorien sammeln – mit Checkliste, Suchbereich je Kategorie und einer Notfall-Übersicht mit Anbieter, Nummern und Kontakten, die dein lokales Modell aus den Dokumenten übernimmt (nur wörtlich Belegtes) und du prüfst. **Export** verschlüsselt, mit Ordnern je Kategorie. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
@@ -170,6 +170,7 @@ scripts/build-app.sh --install --open
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Dokument im Finder zeigen |
 | <kbd>esc</kbd> | Suche leeren |
 | <kbd>↩</kbd> / <kbd>⇧</kbd> <kbd>↩</kbd> | Chat: senden / neue Zeile |
+| <kbd>⌫</kbd> | Chat-Verlauf: ausgewählte Chats löschen (mit Rückfrage) |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Einstellungen |
 
 ### Vorschau
@@ -186,6 +187,17 @@ scripts/build-app.sh --install --open
 - Jede Aussage trägt einen Verweis wie `[1]` – ein Klick zeigt die Stelle in der Vorschau-Seitenleiste; „Öffnen“ und „Im Finder anzeigen“ gibt es im Kontextmenü der Quelle.
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
+- Kurze Folgefragen („Und 1900?“, „Fasse das zusammen.“) behalten den Bezug zur vorigen Frage.
+
+**Chat-Verlauf** – Spalte links, ein- und ausblendbar über *Verlauf* in der Symbolleiste:
+
+- 🗂️ Chats werden automatisch gespeichert, sobald du die erste Frage stellst; der Titel ist die erste Frage. Beim Start beginnt MacCortex mit einem leeren Chat.
+- 🔎 Das Suchfeld durchsucht Titel, Fragen und Antworten (Groß-/Kleinschreibung und Umlaute egal).
+- 📌 Angepinnte Chats stehen oben, die übrigen nach *Heute*, *Gestern*, *Letzte 7 Tage*, *Älter*. Über „⋯“ oder Rechtsklick: anpinnen, umbenennen, löschen.
+- ⌘-/⇧-Klick wählt mehrere Chats aus, um sie gemeinsam anzupinnen oder zu löschen.
+- ⏳ Eine Antwort läuft weiter, wenn du den Chat wechselst; ein Hinweis führt zurück. Es läuft immer nur eine Antwort zur Zeit.
+- Alte Antworten bleiben samt Quellen lesbar – auch wenn sich der Index ändert oder eine Datei verschoben wurde.
+- ⚙️ *Einstellungen → Chat-Verlauf*: Speichern ausschalten (vorhandene Chats bleiben) oder alle Chats löschen – wahlweise ohne die angepinnten.
 
 ### Mappen
 
@@ -285,7 +297,7 @@ MacCortex/
 │  │  │  └─ Extraction/          PDF-, TextKit-, ZIP/XML-, Spotlight-Extraktoren
 │  │  ├─ Storage/                SQLite-Wrapper & Index
 │  │  ├─ Search/                 Vektorindex & Suche
-│  │  ├─ Chat/                   Quellenauswahl & Prompt
+│  │  ├─ Chat/                   Quellenauswahl, Prompt & Verlauf
 │  │  └─ Collections/            Mappen: Speicher, Vorschläge, Texte, Übersicht (HTML · Markdown · PDF), Export
 │  ├─ ViewModels/                Beobachtbare Controller
 │  └─ Views/                     SwiftUI (Übersicht, Suche, Chat, Mappen, Einstellungen)
@@ -300,6 +312,7 @@ MacCortex/
 |---|---|
 | 🗄️ Index (Texte & Embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
 | 💼 Mappen (Auswahl, Beschreibungen, Zusammenfassungen, Einträge der Notfallmappe) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
+| 💬 Chat-Verlauf (Fragen, Antworten, zitierte Stellen) | `~/Library/Application Support/MacCortex/chats.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
 | 📄 Übersichts-PDF zum Ansehen | temporärer Ordner von macOS (`MacCortex-Übersicht`), wird beim nächsten Start entfernt |
 | 📦 Laufender Export | temporärer Ordner von macOS (`MacCortex-Export`) mit unverschlüsselten Kopien – wird gelöscht, sobald der Export fertig ist oder abgebrochen wird |
 | ⚙️ Einstellungen | macOS-Benutzereinstellungen (`com.netlusche.MacCortex`) |
@@ -308,7 +321,7 @@ MacCortex/
 - Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`).
 - MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
 - Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
-- 🔒 Die Mappen-Datenbank ist nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
+- 🔒 Mappen- und Chat-Datenbank sind nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
 
 ## 🧹 Deinstallieren
 
@@ -320,7 +333,7 @@ MacCortex/
    ```bash
    rm -rf ~/Applications/MacCortex.app
    ```
-3. Index und Mappen löschen:
+3. Index, Mappen und Chat-Verlauf löschen:
    ```bash
    rm -rf ~/Library/Application\ Support/MacCortex
    ```
@@ -422,7 +435,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
   - [x] 📁 Themenmappen – zu einem frei gewählten Thema (z. B. „Agiles Projektmanagement“), Übersicht mit Dokumentliste und Zusammenfassung mit Quellenverweisen; Export verschlüsselt oder unverschlüsselt
   - [x] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien und Unterkategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP) mit Ordnern je Kategorie
   - [x] 📁 Suchbereich – Mappen und einzelne Kategorien nur in bestimmten Ordnern durchsuchen
-- [ ] 🗂️ Dauerhafter Chat-Verlauf
+- [x] 🗂️ Dauerhafter Chat-Verlauf – durchsuchbar, Chats anpinnen, mehrere auf einmal löschen
 - [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
 - [ ] 🎨 App-Icon
 - [ ] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
@@ -431,6 +444,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
 - [ ] 🖼️ OCR für Bilddateien (`.jpg` `.png` `.heic` `.tiff`) – optional, abschaltbar
+- [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell
 
 ## 📦 Veröffentlichung (für Maintainer)
 

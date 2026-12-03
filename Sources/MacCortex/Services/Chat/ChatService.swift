@@ -1,7 +1,7 @@
 import Foundation
 
 /// Eine nummerierte Quelle, die dem Sprachmodell als Kontext mitgegeben wird.
-struct ChatSource: Sendable, Identifiable, Equatable {
+struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     let number: Int
     let path: String
     let location: String?
@@ -35,12 +35,13 @@ struct ChatService: Sendable {
         guard !index.isEmpty else { return [] }
         let query = ChatPrompt.retrievalQuery(question: question, previousQuestions: previousQuestions)
 
-        // Bedeutung: Frage (ggf. mit Vorfrage) · Stichwörter: nur die aktuelle Frage
+        // Bedeutung und Stichwörter: Frage, bei Folgefragen samt Vorfrage – sonst ziehen reine
+        // Arbeitsanweisungen („Fasse … zusammen“) wörtlich passende, aber fremde Dokumente nach vorn.
         let retriever = HybridRetriever(
             store: store, embedder: embedder,
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
         )
-        let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: question, index: index)
+        let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: query, index: index)
         let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
         return ChatPrompt.selectSources(matches: matches, details: details, maxSources: maxSources, characterBudget: characterBudget)
@@ -76,12 +77,42 @@ enum ChatPrompt {
         - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
         """
 
-    /// Kurze Nachfragen („Und 1900?“) werden um die vorige Frage ergänzt, damit die Suche den Bezug behält.
+    /// Folgefragen („Und 1900?“, „Fasse das zusammen.“) werden um die vorige Frage ergänzt,
+    /// damit die Suche den Bezug behält.
+    /// Folgt eine Folgefrage auf eine andere, geht es weiter zurück bis zur Frage, die das Thema
+    /// setzt – höchstens zwei Vorfragen, gleiche Fragen nur einmal.
     static func retrievalQuery(question: String, previousQuestions: [String]) -> String {
-        let words = question.split(whereSeparator: \.isWhitespace).count
-        guard words < 6, let previous = previousQuestions.last else { return question }
-        return previous + " " + question
+        guard isFollowUp(question) else { return question }
+        var context: [String] = []
+        for previous in previousQuestions.reversed() where previous != question && !context.contains(previous) {
+            context.insert(previous, at: 0)
+            if context.count == 2 || !dependsOnPrevious(previous) { break }
+        }
+        return (context + [question]).joined(separator: " ")
     }
+
+    /// Strenger als `isFollowUp`: sehr kurz oder mit Verweis. Eine kurze, eigenständige Frage
+    /// („Was steht zu Scrum in meinen Dokumenten?“) setzt dagegen ein Thema.
+    static func dependsOnPrevious(_ question: String) -> Bool {
+        guard question.split(whereSeparator: \.isWhitespace).count >= 5 else { return true }
+        let words = question.lowercased().split { !$0.isLetter }
+        return words.contains { referenceWords.contains(String($0)) }
+    }
+
+    /// Kurz (unter 9 Wörtern) oder mit einem Wort, das auf Vorheriges verweist.
+    static func isFollowUp(_ question: String) -> Bool {
+        guard question.split(whereSeparator: \.isWhitespace).count >= 9 else { return true }
+        let words = question.lowercased().split { !$0.isLetter }
+        return words.contains { referenceWords.contains(String($0)) }
+    }
+
+    /// Verweise auf Vorheriges. Nicht dabei: „es“ und „sie“ – zu häufig in neuen Fragen („Gibt es …?“).
+    static let referenceWords: Set<String> = [
+        "das", "dies", "diese", "dieser", "dieses", "diesen", "diesem",
+        "davon", "dazu", "darüber", "daraus", "darin", "dabei", "damit",
+        "oben", "vorher", "zuvor",
+        "that", "this", "it", "them", "those", "above"
+    ]
 
     /// Beste Stellen nach Score, ohne doppelte Texte, innerhalb des Zeichenbudgets; nummeriert ab 1.
     static func selectSources(
