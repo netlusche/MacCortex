@@ -41,11 +41,11 @@ enum ExtractionError: LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case .unreadable(let detail): "Datei nicht lesbar: \(detail)"
-        case .corrupt(let detail): "Datei beschädigt oder unbekanntes Format: \(detail)"
-        case .passwordProtected: "Dokument ist passwortgeschützt."
-        case .timeout: "Zeitüberschreitung beim Auslesen."
-        case .unsupported: "Dateiformat wird nicht unterstützt."
+        case .unreadable(let detail): String(localized: "File not readable: \(detail)")
+        case .corrupt(let detail): String(localized: "File damaged or unknown format: \(detail)")
+        case .passwordProtected: String(localized: "Document is password-protected.")
+        case .timeout: String(localized: "Timed out while reading.")
+        case .unsupported: String(localized: "File format is not supported.")
         }
     }
 }

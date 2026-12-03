@@ -31,7 +31,7 @@ struct EmergencyOverviewView: View {
                 notices
                 notesSection
                 if sections.isEmpty {
-                    Text("Nimm unter „Dokumente“ Unterlagen in die Mappe auf – dann übernimmt MacCortex daraus Anbieter, Nummern und Kontakt. Angaben ohne Dokument, z. B. Hausarzt oder Steuerberater, legst du mit „Eintrag hinzufügen“ an.")
+                    Text("Add papers to the collection under “Documents” – then MacCortex takes provider, numbers and contact from them. Details without a document, e.g. your family doctor or tax advisor, you create with “Add Entry”.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -41,7 +41,7 @@ struct EmergencyOverviewView: View {
                     }
                 }
                 Label(
-                    "Automatisch übernommene Angaben stammen aus deinen Dokumenten – bitte prüfen und abhaken. Die Kategorien sind ein Vorschlag, keine Rechtsberatung.",
+                    "Automatically taken details come from your documents – please review and tick them. The categories are a suggestion, not legal advice.",
                     systemImage: "info.circle"
                 )
                 .font(.callout)
@@ -61,25 +61,25 @@ struct EmergencyOverviewView: View {
             OverviewPDFSheet(pdf: pdf)
         }
         .sheet(isPresented: $exporting) {
-            CollectionExportSheet(collectionID: id, name: collections.openCollection?.name ?? "Notfallmappe")
+            CollectionExportSheet(collectionID: id, name: collections.openCollection?.name ?? EmergencyCategories.defaultName)
         }
         .confirmationDialog(
-            "„\(deleting?.displayTitle ?? "")“ löschen?",
+            String(localized: "Delete “\(deleting?.displayTitle ?? "")”?"),
             isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
             presenting: deleting
         ) { entry in
-            Button("Löschen", role: .destructive) {
+            Button("Delete", role: .destructive) {
                 Task { await collections.deleteEntry(entry.id, in: id) }
             }
         } message: { entry in
             Text(entry.isUntouched
-                 ? "Deine Dokumente bleiben unverändert. Beim „Neu auslesen“ kann der Eintrag wieder entstehen."
-                 : "Deine Dokumente bleiben unverändert.")
+                 ? String(localized: "Your documents remain unchanged. “Read Again” may bring the entry back.")
+                 : String(localized: "Your documents remain unchanged."))
         }
-        .confirmationDialog("Alle Dokumente neu auslesen?", isPresented: $confirmsReextract) {
-            Button("Neu auslesen") { Task { await collections.reextractEntries(in: id) } }
+        .confirmationDialog("Read all documents again?", isPresented: $confirmsReextract) {
+            Button("Read Again") { Task { await collections.reextractEntries(in: id) } }
         } message: {
-            Text("Automatisch übernommene Einträge, die du weder bearbeitet noch geprüft hast, werden ersetzt. Gelöschte automatische Einträge können wiederkommen.")
+            Text("Automatic entries you have neither edited nor checked will be replaced. Deleted automatic entries may come back.")
         }
     }
 
@@ -90,26 +90,26 @@ struct EmergencyOverviewView: View {
             if let job, job.kind == .entries {
                 ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
                     .frame(width: 120)
-                Text("Lese Angaben aus … \(min(job.done + 1, job.total)) von \(job.total)")
+                Text("Reading details … \(min(job.done + 1, job.total)) of \(job.total)")
                     .font(.callout)
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
-                Button("Abbrechen") { collections.cancelTextJob(id) }
+                Button("Cancel") { collections.cancelTextJob(id) }
             } else if !collections.pendingExtraction.isEmpty {
                 let pending = collections.pendingExtraction.count
                 Button {
                     collections.extractEntries(in: id)
                 } label: {
                     Label(
-                        pending == 1 ? "Angaben übernehmen (1 Dokument)" : "Angaben übernehmen (\(pending) Dokumente)",
+                        pending == 1 ? String(localized: "Take Details (1 document)") : String(localized: "Take Details (\(pending) documents)"),
                         systemImage: "text.viewfinder"
                     )
                 }
                 .buttonStyle(.borderedProminent)
                 .disabled(job != nil || collections.chatModelProblem != nil)
-                .help("Dein lokales Sprachmodell liest Anbieter, Nummern und Kontakt aus jedem aufgenommenen Dokument. Nummern, Kontakt und Beträge werden nur übernommen, wenn sie wörtlich im Dokument stehen.")
+                .help("Your local language model reads provider, numbers and contact from each added document. Numbers, contact and amounts are only taken if they appear verbatim in the document.")
             } else if !documents.isEmpty {
-                Label("Alle Dokumente ausgelesen", systemImage: "checkmark")
+                Label("All documents read", systemImage: "checkmark")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -119,32 +119,32 @@ struct EmergencyOverviewView: View {
             Button {
                 editing = EmergencyEntry()
             } label: {
-                Label("Eintrag hinzufügen", systemImage: "plus")
+                Label("Add Entry", systemImage: "plus")
             }
-            .help("Angaben ohne Dokument, z. B. Hausarzt, Steuerberater oder Arbeitgeber")
+            .help("Details without a document, e.g. family doctor, tax advisor or employer")
 
             Button {
                 exporting = true
             } label: {
-                Label("Exportieren …", systemImage: "square.and.arrow.up")
+                Label("Export …", systemImage: "square.and.arrow.up")
             }
             .disabled(documents.isEmpty)
-            .help("Notfallmappe mit Übersicht und Dokumenten in Ordnern je Kategorie verschlüsselt sichern")
+            .help("Save the emergency folder encrypted, with overview and documents in folders per category")
 
             Menu {
-                Button("Als PDF ansehen") { showPDF() }
+                Button("View as PDF") { showPDF() }
                     .disabled(rendersPDF || (documents.isEmpty && collections.entries.isEmpty))
                 Divider()
-                Button("Alle Dokumente neu auslesen …") { confirmsReextract = true }
+                Button("Read All Documents Again …") { confirmsReextract = true }
                     .disabled(documents.isEmpty || job != nil || collections.chatModelProblem != nil)
             } label: {
-                Label("Mehr", systemImage: "ellipsis.circle")
+                Label("More", systemImage: "ellipsis.circle")
                     .labelStyle(.iconOnly)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Weitere Aktionen")
+            .help("More Actions")
         }
     }
 
@@ -170,7 +170,7 @@ struct EmergencyOverviewView: View {
                 .foregroundStyle(.orange)
         }
         if collections.chatModelProblem != nil, !documents.isEmpty {
-            Label("Zum Übernehmen der Angaben oben rechts ein Chat-Modell wählen.", systemImage: "exclamationmark.triangle")
+            Label("Choose a chat model at the top right to take details.", systemImage: "exclamationmark.triangle")
                 .font(.callout)
                 .foregroundStyle(.orange)
         }
@@ -186,7 +186,7 @@ struct EmergencyOverviewView: View {
     private var notesSection: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text("Wichtige Hinweise")
+                Text("Important Notes")
                     .font(.title3.weight(.semibold))
                 Spacer(minLength: 8)
                 if !editingNotes {
@@ -199,8 +199,8 @@ struct EmergencyOverviewView: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .help("Hinweise bearbeiten")
-                    .accessibilityLabel("Wichtige Hinweise bearbeiten")
+                    .help("Edit notes")
+                    .accessibilityLabel("Edit important notes")
                 }
             }
 
@@ -215,9 +215,9 @@ struct EmergencyOverviewView: View {
                         .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.tertiary))
                     HStack {
                         Spacer()
-                        Button("Abbrechen") { editingNotes = false }
+                        Button("Cancel") { editingNotes = false }
                             .keyboardShortcut(.cancelAction)
-                        Button("Sichern") {
+                        Button("Save") {
                             let text = notesDraft
                             editingNotes = false
                             Task { await collections.saveNotes(text, in: id) }
@@ -232,7 +232,7 @@ struct EmergencyOverviewView: View {
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             } else {
-                Text("Zum Beispiel: Wo liegt das Original-Testament? Wen sollen Angehörige zuerst anrufen?")
+                Text("For example: Where is the original will? Whom should your family call first?")
                     .italic()
                     .foregroundStyle(.tertiary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -295,7 +295,7 @@ struct EmergencyOverviewView: View {
             documents: unlinked.filter { $0.category.map { !keys.contains($0) } ?? true }
         )
         if !other.isEmpty {
-            result.append(Section(key: "", title: "Ohne Kategorie", symbol: "tray", groups: [other]))
+            result.append(Section(key: "", title: String(localized: "No Category"), symbol: "tray", groups: [other]))
         }
         return result
     }
@@ -317,7 +317,7 @@ struct EmergencyOverviewView: View {
                     }
                     if !group.documents.isEmpty {
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(group.entries.isEmpty ? "Dokumente" : "Weitere Dokumente")
+                            Text(EmergencyOverviewRenderer.documentsLabel(group.entries.isEmpty))
                                 .font(.subheadline.weight(.medium))
                                 .foregroundStyle(.secondary)
                             ForEach(group.documents) { item in
@@ -344,31 +344,31 @@ struct EmergencyOverviewView: View {
                     .font(.headline)
                     .textSelection(.enabled)
                 if entry.origin == .automatic, !entry.isChecked {
-                    Text("nicht geprüft")
+                    Text("not checked")
                         .font(.caption.weight(.medium))
                         .padding(.horizontal, 7)
                         .padding(.vertical, 1)
                         .foregroundStyle(.orange)
                         .overlay(Capsule().strokeBorder(Color.orange.opacity(0.5)))
-                        .help("Automatisch aus dem Dokument übernommen – bitte prüfen.")
+                        .help("Taken automatically from the document – please review.")
                 }
                 Spacer(minLength: 8)
-                Toggle("Geprüft", isOn: Binding(
+                Toggle("Checked", isOn: Binding(
                     get: { entry.isChecked },
                     set: { checked in Task { await collections.setChecked(checked, entry: entry.id, in: id) } }
                 ))
                 .toggleStyle(.checkbox)
-                .help("Angaben stimmen – kommt so in die Übersicht")
+                .help("Details are correct – goes into the overview like this")
                 Menu {
                     entryActions(entry)
                 } label: {
-                    Label("Aktionen", systemImage: "ellipsis.circle")
+                    Label("Actions", systemImage: "ellipsis.circle")
                         .labelStyle(.iconOnly)
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("Eintrag bearbeiten oder löschen")
+                .help("Edit or delete entry")
             }
 
             if !shown.isEmpty {
@@ -385,7 +385,7 @@ struct EmergencyOverviewView: View {
                 }
                 .font(.callout)
             } else if entry.origin == .manual, entry.fields.isEmpty {
-                Text("Noch keine Angaben")
+                Text("No details yet")
                     .font(.callout)
                     .italic()
                     .foregroundStyle(.tertiary)
@@ -408,12 +408,12 @@ struct EmergencyOverviewView: View {
 
     @ViewBuilder
     private func entryActions(_ entry: EmergencyEntry) -> some View {
-        Button("Bearbeiten …") { editing = entry }
-        Button(entry.isChecked ? "Als nicht geprüft markieren" : "Als geprüft markieren") {
+        Button("Edit …") { editing = entry }
+        Button(entry.isChecked ? String(localized: "Mark as Not Checked") : String(localized: "Mark as Checked")) {
             Task { await collections.setChecked(!entry.isChecked, entry: entry.id, in: id) }
         }
         Divider()
-        Button("Löschen …", role: .destructive) { deleting = entry }
+        Button("Delete …", role: .destructive) { deleting = entry }
     }
 
     private func documentLink(_ path: String) -> some View {
@@ -433,6 +433,6 @@ struct EmergencyOverviewView: View {
         .buttonStyle(.plain)
         .font(.callout)
         .foregroundStyle(previewedPath == path ? Color.accentColor : Color.primary)
-        .help("In der Vorschau zeigen")
+        .help("Show in Preview")
     }
 }

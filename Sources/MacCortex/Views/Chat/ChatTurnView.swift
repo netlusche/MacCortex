@@ -30,7 +30,8 @@ struct ChatTurnView: View {
             VStack(alignment: .leading, spacing: 10) {
                 status
                 if !turn.text.isEmpty {
-                    Text(renderedAnswer)
+                    // Ohne Quellen: fester Hinweis in der aktuellen Sprache (auch für ältere Chats).
+                    Text(turn.state == .noSources ? AttributedString(ChatPrompt.noSourcesAnswer) : renderedAnswer)
                         .textSelection(.enabled)
                         .foregroundStyle(turn.state == .noSources ? .secondary : .primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -42,7 +43,7 @@ struct ChatTurnView: View {
                     NoticeRow(systemImage: "exclamationmark.triangle", tint: .orange, text: message)
                 }
                 if turn.state == .stopped {
-                    Text("Abgebrochen")
+                    Text("Stopped")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -58,13 +59,13 @@ struct ChatTurnView: View {
     private var status: some View {
         switch turn.state {
         case .retrieving:
-            Label("Suche passende Stellen …", systemImage: "magnifyingglass")
+            Label("Searching for matching passages …", systemImage: "magnifyingglass")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         case .generating where turn.text.isEmpty:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Formuliere Antwort aus \(turn.sources.count) Quellen …")
+                Text("Writing answer from \(turn.sources.count) sources …")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -91,7 +92,7 @@ private struct SourceList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Quellen")
+            Text("Sources")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.secondary)
             ForEach(groups, id: \.path) { group in
@@ -143,7 +144,7 @@ private struct SourceFileGroup: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .help("In der Vorschau zeigen")
+            .help("Show in Preview")
             .opacity(isFinal && !anyCited ? 0.55 : 1)
 
             FlowLayout(spacing: 4, lineSpacing: 4) {
@@ -154,9 +155,9 @@ private struct SourceFileGroup: View {
             .padding(.leading, 20)
         }
         .contextMenu {
-            Button("In der Vorschau zeigen") { chat.showPreview(first, in: turnID) }
-            Button("Öffnen") { chat.openSource(first) }
-            Button("Im Finder anzeigen") { chat.revealSource(first) }
+            Button("Show in Preview") { chat.showPreview(first, in: turnID) }
+            Button("Open") { chat.openSource(first) }
+            Button("Reveal in Finder") { chat.revealSource(first) }
         }
     }
 }
@@ -177,7 +178,7 @@ private struct SourceChip: View {
                     .monospacedDigit()
                     .fontWeight(.semibold)
                 if let location = source.location {
-                    Text(location)
+                    Text(PassageLocation.displayName(location))
                         .lineLimit(1)
                 }
             }

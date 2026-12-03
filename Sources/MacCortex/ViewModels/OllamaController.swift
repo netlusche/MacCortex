@@ -15,11 +15,11 @@ enum OllamaConnectionState: Equatable {
 
     var title: String {
         switch self {
-        case .unknown: "Ollama wird geprüft …"
-        case .connected: "Ollama verbunden"
-        case .starting: "Ollama wird gestartet …"
-        case .unreachable: "Ollama nicht erreichbar"
-        case .notInstalled: "Ollama nicht installiert"
+        case .unknown: String(localized: "Checking Ollama …")
+        case .connected: String(localized: "Ollama connected")
+        case .starting: String(localized: "Starting Ollama …")
+        case .unreachable: String(localized: "Ollama not reachable")
+        case .notInstalled: String(localized: "Ollama not installed")
         }
     }
 }
@@ -144,7 +144,7 @@ final class OllamaController {
 
     private func performLaunch() async -> Bool {
         guard canLaunch else {
-            lastError = "Autostart ist nur für eine lokale Ollama-Adresse möglich."
+            lastError = String(localized: "Automatic start is only possible for a local Ollama address.")
             return false
         }
         guard OllamaLauncher.isInstalled else {
@@ -174,7 +174,7 @@ final class OllamaController {
         }
 
         state = .unreachable
-        lastError = "Ollama hat nach dem Start nicht rechtzeitig geantwortet."
+        lastError = String(localized: "Ollama didn’t respond in time after starting.")
         return false
     }
 

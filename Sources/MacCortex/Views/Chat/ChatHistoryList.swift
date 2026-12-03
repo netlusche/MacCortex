@@ -22,18 +22,18 @@ struct ChatHistoryList: View {
                 searchField
             }
             if !chat.savesChats {
-                Label("Neue Chats werden nicht gespeichert.", systemImage: "nosign")
+                Label("New chats are not saved.", systemImage: "nosign")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 6)
-                    .help("Einstellungen → Chat-Verlauf → Chats speichern")
+                    .help("Settings → Chat History → Save Chats")
             }
             if chat.chats.isEmpty {
-                placeholder(title: "Noch keine Chats", text: chat.savesChats ? "Deine Chats werden hier gespeichert." : nil)
+                placeholder(title: String(localized: "No chats yet"), text: chat.savesChats ? String(localized: "Your chats are saved here.") : nil)
             } else if visibleChats.isEmpty && matches != nil {
-                placeholder(title: "Keine Treffer", text: "Kein Chat enthält „\(query.trimmingCharacters(in: .whitespaces))“.")
+                placeholder(title: String(localized: "No Matches"), text: String(localized: "No chat contains “\(query.trimmingCharacters(in: .whitespaces))”."))
             } else {
                 list
             }
@@ -48,26 +48,26 @@ struct ChatHistoryList: View {
             guard !Task.isCancelled else { return }
             matches = await chat.search(query)
         }
-        .alert("Chat umbenennen", isPresented: isPresented($renaming), presenting: renaming) { summary in
-            TextField("Titel", text: $renameText)
-            Button("Umbenennen") {
+        .alert("Rename Chat", isPresented: isPresented($renaming), presenting: renaming) { summary in
+            TextField("Title", text: $renameText)
+            Button("Rename") {
                 Task { await chat.rename(summary.id, to: renameText) }
             }
             .disabled(renameText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            Button("Abbrechen", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         }
         .confirmationDialog(
             deleteTitle,
             isPresented: Binding(get: { !deleting.isEmpty }, set: { if !$0 { deleting = [] } }),
             presenting: deleting
         ) { summaries in
-            Button(summaries.count == 1 ? "Chat löschen" : "\(summaries.count) Chats löschen", role: .destructive) {
+            Button(summaries.count == 1 ? String(localized: "Delete Chat") : String(localized: "Delete \(summaries.count) Chats"), role: .destructive) {
                 Task { await chat.delete(Set(summaries.map(\.id))) }
             }
         } message: { summaries in
             Text(summaries.count == 1
-                 ? "Der Chat wird endgültig gelöscht. Deine Dateien bleiben unverändert."
-                 : "Die Chats werden endgültig gelöscht. Deine Dateien bleiben unverändert.")
+                 ? String(localized: "The chat will be deleted permanently. Your files remain unchanged.")
+                 : String(localized: "The chats will be deleted permanently. Your files remain unchanged."))
         }
     }
 
@@ -77,7 +77,7 @@ struct ChatHistoryList: View {
         HStack(spacing: 6) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
-            TextField("Chats durchsuchen", text: $query)
+            TextField("Search Chats", text: $query)
                 .textFieldStyle(.plain)
                 .onExitCommand { query = "" }
             if !query.isEmpty {
@@ -88,8 +88,8 @@ struct ChatHistoryList: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help("Suche löschen")
-                .accessibilityLabel("Suche löschen")
+                .help("Clear Search")
+                .accessibilityLabel("Clear Search")
             }
         }
         .padding(.horizontal, 8)
@@ -118,7 +118,7 @@ struct ChatHistoryList: View {
     // MARK: Liste
 
     private var deleteTitle: String {
-        deleting.count == 1 ? "„\(deleting[0].title)“ löschen?" : "\(deleting.count) Chats löschen?"
+        deleting.count == 1 ? String(localized: "Delete “\(deleting[0].title)”?") : String(localized: "Delete \(deleting.count) Chats?")
     }
 
     private var list: some View {
@@ -130,7 +130,7 @@ struct ChatHistoryList: View {
                 Section {
                     ForEach(pinned) { row($0) }
                 } header: {
-                    Label("Angepinnt", systemImage: "pin.fill")
+                    Label("Pinned", systemImage: "pin.fill")
                 }
             }
             ForEach(groups.keys.sorted(), id: \.self) { group in
@@ -142,7 +142,7 @@ struct ChatHistoryList: View {
         .listStyle(.sidebar)
         .safeAreaInset(edge: .top, spacing: 0) {
             if chat.selection.count > 1 {
-                Text("\(chat.selection.count) ausgewählt")
+                Text("\(chat.selection.count) selected")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -170,8 +170,8 @@ struct ChatHistoryList: View {
             if chat.activeResponse?.chatID == summary.id {
                 ProgressView()
                     .controlSize(.small)
-                    .help("Antwort läuft")
-                    .accessibilityLabel("Antwort läuft")
+                    .help("Answer in progress")
+                    .accessibilityLabel("Answer in progress")
             }
             Menu {
                 actions(for: summary)
@@ -181,8 +181,8 @@ struct ChatHistoryList: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Anpinnen, umbenennen oder löschen")
-            .accessibilityLabel("Aktionen für „\(summary.title)“")
+            .help("Pin, rename or delete")
+            .accessibilityLabel("Actions for “\(summary.title)”")
         }
         .padding(.vertical, 2)
         .tag(summary.id)
@@ -196,17 +196,17 @@ struct ChatHistoryList: View {
         let ids = Set(targets.map(\.id))
         let allPinned = targets.allSatisfy(\.isPinned)
 
-        Button(allPinned ? "Lösen" : "Anpinnen") {
+        Button(allPinned ? String(localized: "Unpin") : String(localized: "Pin")) {
             Task { await chat.setPinned(!allPinned, ids: ids) }
         }
         if targets.count == 1 {
-            Button("Umbenennen …") {
+            Button("Rename …") {
                 renameText = summary.title
                 renaming = summary
             }
         }
         Divider()
-        Button(targets.count == 1 ? "Löschen …" : "\(targets.count) Chats löschen …", role: .destructive) {
+        Button(targets.count == 1 ? String(localized: "Delete …") : String(localized: "Delete \(targets.count) Chats …"), role: .destructive) {
             deleting = targets
         }
     }

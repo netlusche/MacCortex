@@ -5,23 +5,26 @@ import Foundation
 /// Beide verlinken die Dokumente relativ (`Dokumente/…`) – die Links funktionieren, sobald die
 /// Übersicht neben dem Ordner „Dokumente“ im Paket liegt.
 enum OverviewRenderer {
-    static let locale = Locale(identifier: "de_DE")
+    /// Datum und Sprache der Übersicht folgen der Oberfläche.
+    static var locale: Locale { .current }
+    static var htmlLanguage: String { AppLanguage.running }
 
     // MARK: HTML
 
     static func html(_ overview: CollectionOverview) -> String {
         var body = """
             <header>
-              <p class="eyebrow">Mappe</p>
+              <p class="eyebrow">\(escapeHTML(String(localized: "Collection")))</p>
               <h1>\(escapeHTML(overview.title))</h1>
-              <p class="meta">Thema: \(escapeHTML(overview.topic))</p>
+              <p class="meta">\(escapeHTML(String(localized: "Topic: \(overview.topic)")))</p>
               <p class="meta">\(escapeHTML(metaLine(overview)))</p>
             </header>
 
             """
 
         if let summary = overview.summary {
-            let badge = summary.isGenerated ? #" <span class="badge">Automatisch erstellt</span>"# : ""
+            let badge = summary.isGenerated
+                ? #" <span class="badge">"# + escapeHTML(String(localized: "Created automatically")) + "</span>" : ""
             let paragraphs = paragraphs(in: summary.text).map { paragraph in
                 "<p>" + CollectionPrompt.mapCitations(
                     in: paragraph,
@@ -36,7 +39,7 @@ enum OverviewRenderer {
             }
             body += """
                 <section class="summary">
-                  <h2>Zusammenfassung\(badge)</h2>
+                  <h2>\(escapeHTML(String(localized: "Summary")))\(badge)</h2>
                   \(paragraphs.joined(separator: "\n  "))
                 </section>
 
@@ -57,7 +60,7 @@ enum OverviewRenderer {
         }
         body += """
             <section>
-              <h2>Dokumente</h2>
+              <h2>\(escapeHTML(String(localized: "Documents")))</h2>
               <ol class="documents">
             \(rows.joined(separator: "\n"))
               </ol>
@@ -70,11 +73,11 @@ enum OverviewRenderer {
 
         return """
             <!doctype html>
-            <html lang="de">
+            <html lang="\(htmlLanguage)">
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>\(escapeHTML(overview.title)) – Übersicht</title>
+            <title>\(escapeHTML(overview.title)) – \(escapeHTML(String(localized: "Overview")))</title>
             <style>
             \(stylesheet)
             </style>
@@ -153,14 +156,14 @@ enum OverviewRenderer {
         var lines = [
             "# \(escapeMarkdown(overview.title))",
             "",
-            "Thema: \(escapeMarkdown(overview.topic))  ",
+            escapeMarkdown(String(localized: "Topic: \(overview.topic)")) + "  ",
             escapeMarkdown(metaLine(overview)),
             "",
         ]
 
         if let summary = overview.summary {
-            lines += ["## Zusammenfassung", ""]
-            if summary.isGenerated { lines += ["*Automatisch erstellt*", ""] }
+            lines += ["## " + String(localized: "Summary"), ""]
+            if summary.isGenerated { lines += ["*" + String(localized: "Created automatically") + "*", ""] }
             let text = CollectionPrompt.mapCitations(
                 in: summary.text,
                 plain: escapeMarkdown,
@@ -175,7 +178,7 @@ enum OverviewRenderer {
             lines += [text, ""]
         }
 
-        lines += ["## Dokumente", ""]
+        lines += ["## " + String(localized: "Documents"), ""]
         for document in overview.documents {
             let marker = "\(document.number)."
             let indent = String(repeating: " ", count: marker.count + 1)
@@ -196,7 +199,8 @@ enum OverviewRenderer {
     // MARK: Gemeinsame Texte
 
     static func metaLine(_ overview: CollectionOverview) -> String {
-        let count = overview.documents.count == 1 ? "1 Dokument" : "\(overview.documents.count) Dokumente"
+        let count = overview.documents.count == 1
+            ? String(localized: "1 document") : String(localized: "\(overview.documents.count) documents")
         let date = overview.createdAt.formatted(.dateTime.day().month(.wide).year().locale(locale))
         return "\(count) · \(date)"
     }
@@ -204,9 +208,9 @@ enum OverviewRenderer {
     static func footerLines(_ overview: CollectionOverview) -> [String] {
         var lines: [String] = []
         if overview.hasGeneratedText {
-            lines.append("Zusammenfassung und Kurzbeschreibungen hat ein lokales Sprachmodell aus den Dokumenten erstellt – sie können Fehler enthalten.")
+            lines.append(String(localized: "The summary and short descriptions were created from the documents by a local language model – they may contain errors."))
         }
-        lines.append("Erstellt mit MacCortex.")
+        lines.append(String(localized: "Created with MacCortex."))
         return lines
     }
 

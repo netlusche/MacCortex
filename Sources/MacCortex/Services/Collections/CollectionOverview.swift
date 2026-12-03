@@ -29,7 +29,7 @@ struct CollectionOverview: Sendable, Equatable {
     let hasGeneratedText: Bool
 
     /// Ordner im Paket, in den die Dokumente kopiert werden.
-    static let documentsFolder = "Dokumente"
+    static var documentsFolder: String { String(localized: "Documents") }
 
     /// Baut die Übersicht aus der Mappe und ihren aufgenommenen Dokumenten (in Anzeigereihenfolge).
     static func make(collection: DocumentCollection, items: [CollectionItem], createdAt: Date = .now) -> CollectionOverview {
@@ -68,7 +68,7 @@ struct CollectionOverview: Sendable, Equatable {
     static func packageFileNames(for fileNames: [String]) -> [String] {
         var used = Set<String>()
         return fileNames.map { original in
-            let name = original.isEmpty ? "Dokument" : original
+            let name = original.isEmpty ? String(localized: "Document") : original
             var candidate = name
             var counter = 2
             while used.contains(candidate.lowercased()) {

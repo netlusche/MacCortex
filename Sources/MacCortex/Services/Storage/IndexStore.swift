@@ -464,7 +464,7 @@ actor IndexStore {
     private func fileID(for path: String) throws -> Int64 {
         let statement = try database.prepare("SELECT id FROM files WHERE path = ?")
         try statement.bind([.text(path)])
-        guard try statement.step() else { throw SQLiteError.step("Datei-ID nicht gefunden") }
+        guard try statement.step() else { throw SQLiteError.step(String(localized: "File ID not found")) }
         return statement.int64(0)
     }
 

@@ -9,9 +9,9 @@ struct ChatView: View {
     var onShowDashboard: () -> Void
 
     private let examples = [
-        "Fasse die wichtigsten Punkte zu einem Thema aus meinen Notizen zusammen.",
-        "Welche Zahlen oder Fakten stehen in meinen Tabellen zu …?",
-        "Was habe ich mir zu … aufgeschrieben?"
+        String(localized: "Summarize the key points on a topic from my notes."),
+        String(localized: "Which numbers or facts do my spreadsheets contain about …?"),
+        String(localized: "What did I write down about …?")
     ]
 
     var body: some View {
@@ -26,7 +26,7 @@ struct ChatView: View {
             conversation
         }
         .inspector(isPresented: $chat.isPreviewVisible) {
-            DocumentPreview(target: chat.preview, placeholder: "Klicke auf eine Quelle, um sie hier anzusehen.")
+            DocumentPreview(target: chat.preview, placeholder: "Click a source to view it here.")
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
         }
         .toolbar {
@@ -34,24 +34,24 @@ struct ChatView: View {
                 Button {
                     withAnimation { chat.isPreviewVisible.toggle() }
                 } label: {
-                    Label("Vorschau", systemImage: "sidebar.trailing")
+                    Label("Preview", systemImage: "sidebar.trailing")
                 }
-                .help(chat.isPreviewVisible ? "Vorschau ausblenden" : "Vorschau einblenden")
+                .help(chat.isPreviewVisible ? String(localized: "Hide Preview") : String(localized: "Show Preview"))
                 .disabled(chat.preview == nil)
             }
             ToolbarItemGroup(placement: .navigation) {
                 Button {
                     isHistoryVisible.toggle()
                 } label: {
-                    Label("Verlauf", systemImage: "clock.arrow.circlepath")
+                    Label("History", systemImage: "clock.arrow.circlepath")
                 }
-                .help(isHistoryVisible ? "Verlauf ausblenden" : "Verlauf einblenden")
-                Button("Neuer Chat", systemImage: "square.and.pencil") {
+                .help(isHistoryVisible ? String(localized: "Hide History") : String(localized: "Show History"))
+                Button("New Chat", systemImage: "square.and.pencil") {
                     chat.newChat()
                     inputFocused = true
                 }
                 .disabled(chat.turns.isEmpty)
-                .help("Neuer Chat")
+                .help("New Chat")
             }
         }
         .task {
@@ -67,19 +67,19 @@ struct ChatView: View {
                 transcript
             } else if chat.modelMismatch {
                 ContentUnavailableView {
-                    Label("Index passt nicht zum Embedding-Modell", systemImage: "arrow.triangle.2.circlepath")
+                    Label("Index doesn’t match the embedding model", systemImage: "arrow.triangle.2.circlepath")
                 } description: {
-                    Text("Baue den Index in der Übersicht mit dem gewählten Modell neu auf.")
+                    Text("Rebuild the index in the overview with the selected model.")
                 } actions: {
-                    Button("Zur Übersicht", action: onShowDashboard)
+                    Button("Go to Overview", action: onShowDashboard)
                 }
             } else if !chat.hasIndex {
                 ContentUnavailableView {
-                    Label("Noch nichts indexiert", systemImage: "books.vertical")
+                    Label("Nothing indexed yet", systemImage: "books.vertical")
                 } description: {
-                    Text("Füge in der Übersicht einen Ordner hinzu. Danach kannst du hier Fragen zu deinen Dokumenten stellen.")
+                    Text("Add a folder in the overview. Then you can ask questions about your documents here.")
                 } actions: {
-                    Button("Zur Übersicht", action: onShowDashboard)
+                    Button("Go to Overview", action: onShowDashboard)
                 }
             } else {
                 emptyState
@@ -98,14 +98,14 @@ struct ChatView: View {
         if let title = chat.respondingElsewhereTitle {
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Antwort in „\(title)“ läuft noch.")
+                Text("Answer in “\(title)” is still running.")
                     .lineLimit(1)
                     .truncationMode(.middle)
-                Button("Anzeigen") {
+                Button("Show") {
                     if let id = chat.activeResponse?.chatID { Task { await chat.open(id) } }
                 }
                 .buttonStyle(.link)
-                Button("Stoppen") { chat.stop() }
+                Button("Stop") { chat.stop() }
                     .buttonStyle(.link)
                 Spacer(minLength: 0)
             }
@@ -117,8 +117,8 @@ struct ChatView: View {
             .frame(maxWidth: .infinity)
         } else if !chat.turns.isEmpty && !chat.canWrite {
             Text(chat.modelMismatch
-                 ? "Zum Weiterfragen den Index in der Übersicht mit dem gewählten Modell neu aufbauen."
-                 : "Zum Weiterfragen zuerst in der Übersicht einen Ordner indexieren.")
+                 ? String(localized: "To ask more, rebuild the index in the overview with the selected model.")
+                 : String(localized: "To ask more, first index a folder in the overview."))
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 24)
@@ -127,7 +127,7 @@ struct ChatView: View {
                 .frame(maxWidth: .infinity)
         }
         if let error = chat.storeError {
-            Label("Verlauf konnte nicht gespeichert werden: \(error)", systemImage: "exclamationmark.triangle")
+            Label("History could not be saved: \(error)", systemImage: "exclamationmark.triangle")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)
@@ -145,9 +145,9 @@ struct ChatView: View {
             Image(systemName: "bubble.left.and.text.bubble.right")
                 .font(.system(size: 34))
                 .foregroundStyle(.secondary)
-            Text("Frag deine Dokumente")
+            Text("Ask your documents")
                 .font(.title3.weight(.semibold))
-            Text("Antworten stützen sich nur auf deine indexierten Dateien – mit Quellenangaben.\nModell: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)")
+            Text("Answers rely only on your indexed files – with source references.\nModel: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -206,7 +206,7 @@ struct ChatView: View {
         @Bindable var chat = chat
 
         return HStack(alignment: .bottom, spacing: 10) {
-            TextField("Frag deine Dokumente …", text: $chat.input, axis: .vertical)
+            TextField("Ask your documents …", text: $chat.input, axis: .vertical)
                 .textFieldStyle(.plain)
                 .font(.body)
                 .lineLimit(1...6)
@@ -236,8 +236,8 @@ struct ChatView: View {
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help("Antwort abbrechen")
-                .accessibilityLabel("Antwort abbrechen")
+                .help("Stop Answer")
+                .accessibilityLabel("Stop Answer")
             } else {
                 Button {
                     chat.send()
@@ -249,15 +249,15 @@ struct ChatView: View {
                 .foregroundStyle(chat.canSend ? Color.accentColor : Color.secondary)
                 .disabled(!chat.canSend)
                 .keyboardShortcut(.return, modifiers: .command)
-                .help("Senden (⏎)")
-                .accessibilityLabel("Senden")
+                .help("Send (⏎)")
+                .accessibilityLabel("Send")
             }
         }
         // Gleicher Rand und gleiche Spalte wie der Verlauf – das Feld steht bündig unter den Antworten.
         .padding(.horizontal, 24)
         .padding(.vertical, 12)
         .overlay(alignment: .bottomLeading) {
-            Text("⏎ senden · ⇧⏎ neue Zeile")
+            Text("⏎ send · ⇧⏎ new line")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
                 .padding(.leading, 38)

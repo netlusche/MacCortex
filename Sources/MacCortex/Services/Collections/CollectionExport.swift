@@ -62,7 +62,7 @@ enum CollectionExporter {
         case packing(CollectionExportFormat)
     }
 
-    static let overviewBaseName = "Übersicht"
+    static var overviewBaseName: String { String(localized: "Overview") }
 
     /// Prüft, welche aufgenommenen Dokumente es noch gibt. Fehlt ein Dokument, wird eine identische Kopie genommen.
     static func plan(collection: DocumentCollection, items: [CollectionItem], createdAt: Date = .now) -> CollectionExportPlan {
@@ -178,7 +178,7 @@ enum CollectionExporter {
 
         var errorDescription: String? {
             switch self {
-            case .missingPassword: "Bitte ein Passwort eingeben."
+            case .missingPassword: String(localized: "Please enter a password.")
             }
         }
     }
@@ -191,7 +191,7 @@ enum DiskImage {
 
         var errorDescription: String? {
             switch self {
-            case .failed(let message): "Das Disk-Image konnte nicht erstellt werden (\(message))."
+            case .failed(let message): String(localized: "The disk image could not be created (\(message)).")
             }
         }
     }
@@ -234,7 +234,7 @@ enum DiskImage {
         guard status == 0 else {
             let message = String(data: errors.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            throw DiskImageError.failed(message.isEmpty ? "Fehler \(status)" : message)
+            throw DiskImageError.failed(message.isEmpty ? String(localized: "Error \(status)") : message)
         }
     }
 

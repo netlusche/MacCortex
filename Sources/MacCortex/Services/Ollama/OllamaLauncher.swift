@@ -12,7 +12,7 @@ enum OllamaLauncher {
         case notInstalled
 
         var errorDescription: String? {
-            "Die Ollama-App wurde nicht gefunden. Installiere sie z. B. mit „brew install --cask ollama-app“."
+            String(localized: "The Ollama app was not found. Install it, for example with “brew install --cask ollama-app”.")
         }
     }
 

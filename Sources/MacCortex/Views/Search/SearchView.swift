@@ -44,9 +44,9 @@ struct SearchView: View {
                 Button {
                     withAnimation { previewVisible.toggle() }
                 } label: {
-                    Label("Vorschau", systemImage: "sidebar.trailing")
+                    Label("Preview", systemImage: "sidebar.trailing")
                 }
-                .help(previewVisible ? "Vorschau ausblenden (Leertaste)" : "Vorschau einblenden (Leertaste)")
+                .help(previewVisible ? String(localized: "Hide Preview (Space)") : String(localized: "Show Preview (Space)"))
                 .disabled(!showsResultList)
             }
         }
@@ -96,7 +96,7 @@ struct SearchView: View {
                 .font(.title3)
                 .foregroundStyle(.secondary)
 
-            TextField("Frag dein Second Brain …", text: query)
+            TextField("Ask your Second Brain …", text: query)
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .focused($focus, equals: .field)
@@ -127,7 +127,7 @@ struct SearchView: View {
                         .foregroundStyle(.tertiary)
                 }
                 .buttonStyle(.plain)
-                .help("Suche leeren (esc)")
+                .help("Clear search (esc)")
             }
         }
         .padding(.horizontal, 20)
@@ -140,41 +140,41 @@ struct SearchView: View {
     private var content: some View {
         if search.modelMismatch {
             ContentUnavailableView {
-                Label("Index passt nicht zum Embedding-Modell", systemImage: "arrow.triangle.2.circlepath")
+                Label("Index doesn’t match the embedding model", systemImage: "arrow.triangle.2.circlepath")
             } description: {
-                Text("Baue den Index in der Übersicht mit dem gewählten Modell neu auf, damit die Suche vergleichbare Ergebnisse liefert.")
+                Text("Rebuild the index in the overview with the selected model so that search returns comparable results.")
             } actions: {
-                Button("Zur Übersicht", action: onShowDashboard)
+                Button("Go to Overview", action: onShowDashboard)
             }
         } else if !search.hasIndex && !search.isLoadingIndex {
             ContentUnavailableView {
-                Label("Noch nichts indexiert", systemImage: "books.vertical")
+                Label("Nothing indexed yet", systemImage: "books.vertical")
             } description: {
-                Text("Füge in der Übersicht einen Ordner hinzu. Sobald Dokumente indexiert sind, kannst du hier suchen.")
+                Text("Add a folder in the overview. As soon as documents are indexed, you can search here.")
             } actions: {
-                Button("Zur Übersicht", action: onShowDashboard)
+                Button("Go to Overview", action: onShowDashboard)
             }
         } else {
             switch search.phase {
             case .idle:
                 ContentUnavailableView(
-                    "Frag dein Second Brain",
+                    "Ask your Second Brain",
                     systemImage: "sparkle.magnifyingglass",
-                    description: Text("Beschreibe, was du suchst – gern als ganze Frage.\n↓ wählt einen Treffer · Leertaste zeigt die Vorschau · ⏎ öffnet · ⌘⏎ zeigt im Finder")
+                    description: Text("Describe what you’re looking for – a whole question works well.\n↓ selects a result · Space shows the preview · ⏎ opens · ⌘⏎ reveals in Finder")
                 )
             case .noResults:
                 ContentUnavailableView(
-                    "Keine passenden Stellen gefunden",
+                    "No matching passages found",
                     systemImage: "magnifyingglass",
-                    description: Text("Versuch es mit anderen Worten oder einer ganzen Frage.")
+                    description: Text("Try other words or a whole question.")
                 )
             case .failed(let message):
                 ContentUnavailableView {
-                    Label("Suche nicht möglich", systemImage: "exclamationmark.triangle")
+                    Label("Search not possible", systemImage: "exclamationmark.triangle")
                 } description: {
                     Text(message)
                 } actions: {
-                    Button("Erneut versuchen") { search.searchNow() }
+                    Button("Try Again") { search.searchNow() }
                 }
             case .searching where search.results.isEmpty:
                 ProgressView()
@@ -210,10 +210,10 @@ struct SearchView: View {
             .focused($focus, equals: .results)
             .contextMenu(forSelectionType: DocumentResult.ID.self) { ids in
                 if let result = result(for: ids.first) {
-                    Button("Öffnen") { search.open(result) }
-                    Button("Im Finder anzeigen") { search.revealInFinder(result) }
+                    Button("Open") { search.open(result) }
+                    Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
-                    Button("Pfad kopieren") { search.copyPath(result) }
+                    Button("Copy Path") { search.copyPath(result) }
                 }
             } primaryAction: { ids in
                 // Doppelklick bzw. ⏎
@@ -238,7 +238,7 @@ struct SearchView: View {
 
     private var summary: String {
         let count = search.results.count
-        var text = count == 1 ? "1 Dokument" : "\(count) Dokumente"
+        var text = count == 1 ? String(localized: "1 document") : String(localized: "\(count) documents")
         if let duration = search.lastDuration {
             text += " · \(String(format: "%.2f", duration)) s"
         }

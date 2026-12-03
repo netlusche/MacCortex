@@ -4,7 +4,7 @@ struct IssuesCard: View {
     @Environment(IndexingController.self) private var indexing
 
     var body: some View {
-        DashboardCard(title: "Hinweise", systemImage: "exclamationmark.bubble") {
+        DashboardCard(title: "Notices", systemImage: "exclamationmark.bubble") {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(IndexingController.issueStatuses, id: \.self) { status in
                     if let files = indexing.issues[status], !files.isEmpty {
@@ -45,10 +45,10 @@ private struct IssueGroup: View {
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .help("Im Finder zeigen")
+                    .help("Show in Finder")
                 }
                 if files.count > Self.visibleLimit {
-                    Text("… und \(files.count - Self.visibleLimit) weitere")
+                    Text("… and \(files.count - Self.visibleLimit) more")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -88,10 +88,10 @@ private struct IssueGroup: View {
 
     private var explanation: String {
         switch status {
-        case .failed: "Konnte nicht gelesen werden"
-        case .noText: "Leer oder nur Bilder/Scans"
-        case .cloudOnly: "Nicht heruntergeladen – wird übersprungen"
-        case .tooLarge: "Über der Größengrenze"
+        case .failed: String(localized: "Could not be read")
+        case .noText: String(localized: "Empty or only images/scans")
+        case .cloudOnly: String(localized: "Not downloaded – skipped")
+        case .tooLarge: String(localized: "Above the size limit")
         case .indexed: ""
         }
     }

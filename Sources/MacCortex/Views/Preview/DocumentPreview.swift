@@ -5,7 +5,7 @@ import SwiftUI
 struct DocumentPreview: View {
     let target: PreviewTarget?
     /// Hinweis, wenn nichts ausgewählt ist.
-    var placeholder = "Wähle einen Treffer, um ihn hier anzusehen."
+    var placeholder: LocalizedStringKey = "Select a result to view it here."
     /// Zusätzlicher Knopf im Kopf (z. B. „Ordner ausschließen“ in Mappen).
     var headerAccessory: AnyView?
 
@@ -19,7 +19,7 @@ struct DocumentPreview: View {
             }
         } else {
             ContentUnavailableView {
-                Label("Vorschau", systemImage: "doc.text.magnifyingglass")
+                Label("Preview", systemImage: "doc.text.magnifyingglass")
             } description: {
                 Text(placeholder)
             }
@@ -58,7 +58,7 @@ private struct PreviewHeader: View {
                     .truncationMode(.middle)
                     .help(target.path)
                 if let location = target.location {
-                    Text(location)
+                    Text(PassageLocation.displayName(location))
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -76,16 +76,16 @@ private struct PreviewHeader: View {
                 } label: {
                     Image(systemName: "arrow.up.forward.app")
                 }
-                .help("Öffnen")
-                .accessibilityLabel("Öffnen")
+                .help("Open")
+                .accessibilityLabel("Open")
 
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([target.url])
                 } label: {
                     Image(systemName: "folder")
                 }
-                .help("Im Finder anzeigen")
-                .accessibilityLabel("Im Finder anzeigen")
+                .help("Reveal in Finder")
+                .accessibilityLabel("Reveal in Finder")
             }
             .buttonStyle(.borderless)
         }
@@ -108,7 +108,7 @@ struct PassageFallbackView: View {
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
-                Text("Fundstelle")
+                Text("Passage")
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(.secondary)
                 Text(SnippetBuilder.highlighted(target.passageText, terms: target.terms))

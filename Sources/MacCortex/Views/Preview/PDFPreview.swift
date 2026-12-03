@@ -28,7 +28,7 @@ struct PDFPreview: View {
     }
 
     private var scannedHint: some View {
-        Label("Seite ist überwiegend Bild oder Scan – Begriffe darin lassen sich nicht markieren.", systemImage: "doc.viewfinder")
+        Label("This page is mostly an image or scan – terms on it can’t be highlighted.", systemImage: "doc.viewfinder")
             .font(.caption)
             .foregroundStyle(.secondary)
             .padding(.horizontal, 10)
@@ -102,9 +102,9 @@ enum PreviewError: Error {
 
     var message: String {
         switch self {
-        case .missing: "Die Datei wurde nicht gefunden – vielleicht verschoben oder gelöscht."
-        case .unreadable: "Die Datei lässt sich nicht anzeigen – vielleicht liegt sie nur in der iCloud."
-        case .locked: "Das Dokument ist passwortgeschützt."
+        case .missing: String(localized: "The file was not found – maybe it was moved or deleted.")
+        case .unreadable: String(localized: "The file can’t be displayed – maybe it’s only in iCloud.")
+        case .locked: String(localized: "The document is password-protected.")
         }
     }
 }

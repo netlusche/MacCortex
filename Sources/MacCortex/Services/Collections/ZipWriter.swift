@@ -27,7 +27,7 @@ enum ZipWriter {
 
         var errorDescription: String? {
             switch self {
-            case .failed(let message): "Das ZIP-Archiv konnte nicht geschrieben werden (\(message))."
+            case .failed(let message): String(localized: "The ZIP archive could not be written (\(message)).")
             }
         }
     }
@@ -38,13 +38,13 @@ enum ZipWriter {
         folder: URL, to destination: URL, encryption: Encryption, password: String?,
         onFile: @Sendable () -> Void = {}
     ) throws {
-        guard let archive = archive_write_new() else { throw ZipError.failed("libarchive nicht verfügbar") }
+        guard let archive = archive_write_new() else { throw ZipError.failed(String(localized: "libarchive not available")) }
         defer { archive_write_free(archive) }
 
         try check(archive_write_set_format_zip(archive), archive)
         var options = "zip:hdrcharset=UTF-8"
         if let method = encryption.option {
-            guard let password, !password.isEmpty else { throw ZipError.failed("Passwort fehlt") }
+            guard let password, !password.isEmpty else { throw ZipError.failed(String(localized: "Password missing")) }
             options += ",zip:encryption=\(method)"
             try check(archive_write_set_options(archive, options), archive)
             try check(archive_write_set_passphrase(archive, password), archive)
@@ -59,7 +59,7 @@ enum ZipWriter {
 
         let keys: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey, .fileSizeKey]
         guard let enumerator = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else {
-            throw ZipError.failed("Ordner nicht lesbar")
+            throw ZipError.failed(String(localized: "Folder not readable"))
         }
         // Feste Reihenfolge – gleiche Mappe, gleiches Archiv.
         let urls = enumerator.compactMap { $0 as? URL }.sorted { $0.path < $1.path }
@@ -120,6 +120,6 @@ enum ZipWriter {
     }
 
     private static func errorString(_ archive: OpaquePointer) -> String {
-        archive_error_string(archive).map { String(cString: $0) } ?? "unbekannter Fehler"
+        archive_error_string(archive).map { String(cString: $0) } ?? String(localized: "unknown error")
     }
 }

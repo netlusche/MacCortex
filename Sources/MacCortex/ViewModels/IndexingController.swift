@@ -90,7 +90,7 @@ final class IndexingController {
             try await store.prepareKeywordIndex()
             try await store.prepareContentHashes()
         } catch {
-            notice = .failed("Index-Aktualisierung fehlgeschlagen: \(error.localizedDescription)")
+            notice = .failed(String(localized: "Index update failed: \(error.localizedDescription)"))
         }
     }
 

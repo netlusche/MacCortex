@@ -12,8 +12,8 @@ final class OverviewPDFRenderer: NSObject, WKNavigationDelegate {
 
         var errorDescription: String? {
             switch self {
-            case .loadFailed(let message): "Die Übersicht ließ sich nicht aufbereiten: \(message)"
-            case .printFailed: "Das PDF ließ sich nicht erstellen."
+            case .loadFailed(let message): String(localized: "The overview could not be prepared: \(message)")
+            case .printFailed: String(localized: "The PDF could not be created.")
             }
         }
     }

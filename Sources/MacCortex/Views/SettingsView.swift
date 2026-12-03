@@ -8,13 +8,30 @@ struct SettingsView: View {
     @Environment(ChatController.self) private var chat
     @State private var exclusionsText = ""
     @State private var confirmDeleteChats = false
+    @State private var language = AppLanguage.stored
 
     var body: some View {
         @Bindable var settings = settings
 
         Form {
-            Section("Allgemein") {
-                Picker("Kurzbefehl für die Suche", selection: $settings.hotKey) {
+            Section("General") {
+                Picker("Language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Text(verbatim: language.title).tag(language)
+                    }
+                }
+                .onChange(of: language) { AppLanguage.store(language) }
+
+                if language.effectiveLocalization != AppLanguage.running {
+                    HStack {
+                        Text("The new language takes effect after MacCortex restarts.")
+                        Spacer()
+                        Button("Restart Now") { AppLanguage.relaunch() }
+                    }
+                    .font(.callout)
+                }
+
+                Picker("Search Shortcut", selection: $settings.hotKey) {
                     ForEach(HotKeyShortcut.allCases) { shortcut in
                         Text(shortcut.title).tag(shortcut)
                     }
@@ -22,30 +39,30 @@ struct SettingsView: View {
                 .onChange(of: settings.hotKey) { coordinator.applyHotKey() }
 
                 if SystemShortcuts.conflict(for: settings.hotKey) {
-                    Label("Dieses Kürzel ist auf deinem Mac bereits mit einem Systemkurzbefehl belegt (Systemeinstellungen → Tastatur → Tastaturkurzbefehle).", systemImage: "exclamationmark.triangle")
+                    Label("This shortcut is already used by a system shortcut on your Mac (System Settings → Keyboard → Keyboard Shortcuts).", systemImage: "exclamationmark.triangle")
                         .font(.callout)
                         .foregroundStyle(.orange)
                 } else if !coordinator.hotKeyRegistered {
-                    Label("Das Kürzel konnte nicht registriert werden – vermutlich nutzt eine andere App es bereits.", systemImage: "exclamationmark.triangle")
+                    Label("The shortcut could not be registered – another app is probably using it.", systemImage: "exclamationmark.triangle")
                         .font(.callout)
                         .foregroundStyle(.orange)
                 }
 
-                Text("Auch andere Apps (z. B. Gemini, Raycast, Alfred) können dasselbe Kürzel belegen. Reagiert es nicht, wähle ein anderes.")
+                Text("Other apps (e.g. Gemini, Raycast, Alfred) can use the same shortcut. If it doesn’t respond, choose another one.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Toggle("Beim Anmelden starten", isOn: Binding(
+                Toggle("Launch at Login", isOn: Binding(
                     get: { loginItem.isEnabled || loginItem.needsApproval },
                     set: { loginItem.setEnabled($0) }
                 ))
 
                 if loginItem.needsApproval {
                     HStack {
-                        Text("macOS muss den Start noch erlauben.")
+                        Text("macOS still needs to allow MacCortex to launch.")
                         Spacer()
-                        Button("Anmeldeobjekte öffnen") { loginItem.openSystemSettings() }
+                        Button("Open Login Items") { loginItem.openSystemSettings() }
                     }
                     .font(.callout)
                 }
@@ -55,59 +72,59 @@ struct SettingsView: View {
                         .foregroundStyle(.orange)
                 }
                 if loginItem.isRunningFromBuildFolder {
-                    Text("Tipp: Für den Start bei Anmeldung MacCortex mit „scripts/build-app.sh --install“ nach ~/Applications installieren und von dort starten.")
+                    Text("Tip: To launch at login, install MacCortex to ~/Applications with “scripts/build-app.sh --install” and start it from there.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                Toggle("Im Dock anzeigen", isOn: $settings.showInDock)
+                Toggle("Show in Dock", isOn: $settings.showInDock)
                     .onChange(of: settings.showInDock) { coordinator.applyDockPolicy() }
 
-                Text("Beim Start per Anmeldung öffnet MacCortex kein Fenster und startet Ollama nicht – erst wenn du suchst oder chattest. Das Menüleisten-Symbol bleibt immer sichtbar.")
+                Text("When launched at login, MacCortex opens no window and doesn’t start Ollama until you search or chat. The menu bar icon always stays visible.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             Section("Ollama") {
-                TextField("Adresse", text: $settings.ollamaBaseURLString, prompt: Text("http://localhost:11434"))
+                TextField("Address", text: $settings.ollamaBaseURLString, prompt: Text(verbatim: "http://localhost:11434"))
                     .onSubmit { Task { await ollama.refreshStatus() } }
 
-                Toggle("Ollama bei Bedarf automatisch starten", isOn: $settings.autoStartOllama)
+                Toggle("Start Ollama automatically when needed", isOn: $settings.autoStartOllama)
                     .disabled(!ollama.canLaunch)
 
-                Text("Startet die Ollama-App beim Öffnen von MacCortex oder wenn du suchst, chattest oder synchronisierst – nie im Hintergrund. MacCortex beendet Ollama nicht.")
+                Text("Starts the Ollama app when you open MacCortex or when you search, chat or sync – never in the background. MacCortex doesn’t quit Ollama.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Section("Indexierung") {
-                TextField("Ausgeschlossene Ordner", text: $exclusionsText, prompt: Text("node_modules, DerivedData"))
+            Section("Indexing") {
+                TextField("Excluded Folders", text: $exclusionsText, prompt: Text(verbatim: "node_modules, DerivedData"))
                     .onSubmit(applyExclusions)
 
                 Stepper(value: $settings.maxFileSizeMB, in: 5...500, step: 5) {
-                    LabeledContent("Maximale Dateigröße", value: "\(settings.maxFileSizeMB) MB")
+                    LabeledContent("Maximum File Size", value: "\(settings.maxFileSizeMB) MB")
                 }
 
-                Text("Ordnernamen durch Komma trennen und mit ⏎ bestätigen. Versteckte Dateien und Office-Sperrdateien werden immer übersprungen. Änderungen gelten ab dem nächsten Sync.")
+                Text("Separate folder names with commas and confirm with ⏎. Hidden files and Office lock files are always skipped. Changes apply from the next sync.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Section("Chat-Verlauf") {
-                Toggle("Chats speichern", isOn: $settings.saveChats)
+            Section("Chat History") {
+                Toggle("Save Chats", isOn: $settings.saveChats)
 
                 HStack {
                     Text(chatCountText)
                     Spacer()
-                    Button("Alle Chats löschen …", role: .destructive) { confirmDeleteChats = true }
+                    Button("Delete All Chats …", role: .destructive) { confirmDeleteChats = true }
                         .disabled(chat.chats.isEmpty)
                 }
 
-                Text("Ausgeschaltet werden neue Fragen und Antworten nicht gespeichert; vorhandene Chats bleiben. Chats liegen nur auf diesem Mac, unverschlüsselt wie der Index – schütze deinen Mac mit FileVault.")
+                Text("When off, new questions and answers aren’t saved; existing chats remain. Chats are stored only on this Mac, unencrypted like the index – protect your Mac with FileVault.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -122,17 +139,17 @@ struct SettingsView: View {
         }
         .onDisappear(perform: applyExclusions)
         .task { await chat.loadChats() }
-        .confirmationDialog("Alle Chats löschen?", isPresented: $confirmDeleteChats) {
-            Button("Alle löschen", role: .destructive) {
+        .confirmationDialog("Delete All Chats?", isPresented: $confirmDeleteChats) {
+            Button("Delete All", role: .destructive) {
                 Task { await chat.deleteAll(keepingPinned: false) }
             }
             if pinnedChatCount > 0 && pinnedChatCount < chat.chats.count {
-                Button("Alle außer angepinnten löschen", role: .destructive) {
+                Button("Delete All Except Pinned", role: .destructive) {
                     Task { await chat.deleteAll(keepingPinned: true) }
                 }
             }
         } message: {
-            Text("Gelöschte Chats lassen sich nicht wiederherstellen. Deine Dateien bleiben unverändert.")
+            Text("Deleted chats can’t be restored. Your files remain unchanged.")
         }
     }
 
@@ -140,8 +157,8 @@ struct SettingsView: View {
 
     private var chatCountText: String {
         let count = chat.chats.count
-        let total = count == 1 ? "1 Chat gespeichert" : "\(count) Chats gespeichert"
-        return pinnedChatCount > 0 ? "\(total), davon \(pinnedChatCount) angepinnt" : total
+        let total = count == 1 ? String(localized: "1 chat saved") : String(localized: "\(count) chats saved")
+        return pinnedChatCount > 0 ? String(localized: "\(total), \(pinnedChatCount) of them pinned") : total
     }
 
     private func applyExclusions() {

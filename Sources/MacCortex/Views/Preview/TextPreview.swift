@@ -32,7 +32,7 @@ struct TextPreview: View {
 
     private func notFoundHint(hasTerms: Bool) -> some View {
         Label(
-            hasTerms ? "Stelle nicht genau gefunden – Suchbegriffe sind markiert." : "Stelle im Dokument nicht genau gefunden.",
+            hasTerms ? String(localized: "Passage not found exactly – search terms are highlighted.") : String(localized: "Passage not found exactly in the document."),
             systemImage: "text.magnifyingglass"
         )
         .font(.caption)

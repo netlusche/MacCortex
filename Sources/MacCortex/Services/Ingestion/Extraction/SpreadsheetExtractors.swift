@@ -29,7 +29,7 @@ struct ExcelExtractor: DocumentExtractor {
 
     func extract(from zip: ZipArchive) throws -> ExtractedDocument {
         let workbookPath = "xl/workbook.xml"
-        guard zip.contains(workbookPath) else { throw ExtractionError.corrupt("workbook.xml fehlt") }
+        guard zip.contains(workbookPath) else { throw ExtractionError.corrupt(String(localized: "workbook.xml missing")) }
 
         let sharedStrings = try loadSharedStrings(zip)
         let relationships = try XMLSupport.relationships(in: zip, for: workbookPath)
@@ -195,7 +195,7 @@ struct OpenDocumentSpreadsheetExtractor: DocumentExtractor {
     }
 
     func extract(from zip: ZipArchive) throws -> ExtractedDocument {
-        guard zip.contains("content.xml") else { throw ExtractionError.corrupt("content.xml fehlt") }
+        guard zip.contains("content.xml") else { throw ExtractionError.corrupt(String(localized: "content.xml missing")) }
         let parser = OpenDocumentTableParser()
         try XMLSupport.parse(try zip.data(for: "content.xml"), delegate: parser)
         let sections = parser.sheets.filter { !$0.rows.isEmpty }.map { DocumentSection.table(sheet: $0.name, rows: $0.rows) }

@@ -67,7 +67,7 @@ struct SearchResultRow: View {
                                     .contentShape(Rectangle())
                                 }
                                 .buttonStyle(.plain)
-                                .help("In der Vorschau zeigen")
+                                .help("Show in Preview")
                             }
                         }
                         .padding(.leading, 14)
@@ -83,15 +83,17 @@ struct SearchResultRow: View {
                 Image(systemName: "folder")
             }
             .buttonStyle(.borderless)
-            .help("Im Finder anzeigen (⌘⏎)")
-            .accessibilityLabel("Im Finder anzeigen")
+            .help("Reveal in Finder (⌘⏎)")
+            .accessibilityLabel("Reveal in Finder")
         }
         .padding(.vertical, 6)
     }
 
     private var moreTitle: String {
-        if showMore { return "Weitere Stellen ausblenden" }
-        return result.more.count == 1 ? "1 weitere Stelle anzeigen" : "\(result.more.count) weitere Stellen anzeigen"
+        if showMore { return String(localized: "Hide more passages") }
+        return result.more.count == 1
+            ? String(localized: "Show 1 more passage")
+            : String(localized: "Show \(result.more.count) more passages")
     }
 }
 
@@ -106,7 +108,7 @@ private struct PassageView: View {
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 6) {
                 if let location = passage.location {
-                    Text(location)
+                    Text(PassageLocation.displayName(location))
                         .font(.caption2.weight(.medium))
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -134,13 +136,13 @@ private struct PassageView: View {
 /// Kennzeichnet Treffer, die die Suchbegriffe wörtlich enthalten.
 struct KeywordBadge: View {
     var body: some View {
-        Text("wörtlich")
+        Text("verbatim")
             .font(.caption2.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
             .foregroundStyle(.secondary)
             .overlay(Capsule().strokeBorder(.tertiary))
-            .help("Enthält die Suchbegriffe wörtlich – deshalb weit oben, auch bei niedrigerer Bedeutungs-Ähnlichkeit.")
+            .help("Contains the search terms verbatim – that’s why it ranks high, even with lower similarity in meaning.")
     }
 }
 
@@ -166,8 +168,8 @@ struct RelevanceBadge: View {
                 .monospacedDigit()
                 .foregroundStyle(.secondary)
         }
-        .help("Relevanz (Ähnlichkeit zur Anfrage)")
-        .accessibilityLabel("Relevanz \(Self.percent(score)) Prozent")
+        .help("Relevance (similarity to the query)")
+        .accessibilityLabel("Relevance \(Self.percent(score)) percent")
     }
 
     private var tint: Color {

@@ -62,12 +62,12 @@ struct EmergencyExportTests {
         let (_, paths) = EmergencyOverviewDocument.make(
             collection: collection(), categories: categories, items: items, entries: entries, createdAt: date
         )
-        #expect(paths["/u/a/Police.pdf"] == "Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf")
-        #expect(paths["/u/b/Police.pdf"] == "Dokumente/01 Versicherungen/01 Haftpflicht/Police (2).pdf")
-        #expect(paths["/u/c/Hausrat.pdf"] == "Dokumente/01 Versicherungen/02 Hausrat & Wohngebäude/Hausrat.pdf")
-        #expect(paths["/u/d/Versicherungsschein.pdf"] == "Dokumente/01 Versicherungen/Versicherungsschein.pdf")
-        #expect(paths["/u/e/Grundbuch.pdf"] == "Dokumente/02 Immobilie, Kredite & Darlehen/Grundbuch.pdf")
-        #expect(paths["/u/f/Notiz.txt"] == "Dokumente/03 Ohne Kategorie/Notiz.txt")  // Bank ist leer → kein Ordner
+        #expect(paths["/u/a/Police.pdf"] == "Documents/01 Insurance/01 Liability/Police.pdf")
+        #expect(paths["/u/b/Police.pdf"] == "Documents/01 Insurance/01 Liability/Police (2).pdf")
+        #expect(paths["/u/c/Hausrat.pdf"] == "Documents/01 Insurance/02 Home Contents & Buildings/Hausrat.pdf")
+        #expect(paths["/u/d/Versicherungsschein.pdf"] == "Documents/01 Insurance/Versicherungsschein.pdf")
+        #expect(paths["/u/e/Grundbuch.pdf"] == "Documents/02 Property, Loans & Mortgages/Grundbuch.pdf")
+        #expect(paths["/u/f/Notiz.txt"] == "Documents/03 No Category/Notiz.txt")  // Bank ist leer → kein Ordner
     }
 
     @Test func overviewGroupsEntriesAndListsCategoryStatus() {
@@ -75,16 +75,16 @@ struct EmergencyExportTests {
             collection: collection(notes: "Testament liegt im Schreibtisch."), categories: categories, items: items,
             entries: entries, createdAt: date
         )
-        #expect(overview.sections.map(\.title) == ["Versicherungen", "Immobilie, Kredite & Darlehen", "Ohne Kategorie"])
+        #expect(overview.sections.map(\.title) == ["Insurance", "Property, Loans & Mortgages", "No Category"])
         let insurance = overview.sections[0]
-        #expect(insurance.groups.map(\.title) == ["Haftpflicht", "Hausrat & Wohngebäude", "Allgemein"])
+        #expect(insurance.groups.map(\.title) == ["Liability", "Home Contents & Buildings", "General"])
         #expect(insurance.groups[0].entries.first?.isUnchecked == true)
         #expect(insurance.groups[0].documents.map(\.fileName) == ["Police (2).pdf"])  // Police.pdf gehört zum Eintrag
-        #expect(insurance.groups[1].entries.first?.fields.map(\.label) == ["Nummer"])
+        #expect(insurance.groups[1].entries.first?.fields.map(\.label) == ["Number"])
         #expect(overview.sections[2].groups[0].entries.first?.title == "Hausarzt")
         #expect(overview.uncheckedCount == 1)
-        #expect(overview.missingCategories == ["Bank & Konten"])
-        #expect(overview.notApplicable == ["Steuern"])
+        #expect(overview.missingCategories == ["Bank & Accounts"])
+        #expect(overview.notApplicable == ["Taxes"])
         #expect(overview.documentCount == 6)
         #expect(overview.notes == "Testament liegt im Schreibtisch.")
     }
@@ -95,7 +95,7 @@ struct EmergencyExportTests {
             collection: collection(), categories: categories, items: few, entries: [], createdAt: date
         )
         #expect(overview.missingCategories == [
-            "Versicherungen › Hausrat & Wohngebäude", "Immobilie, Kredite & Darlehen", "Bank & Konten",
+            "Insurance › Home Contents & Buildings", "Property, Loans & Mortgages", "Bank & Accounts",
         ])
     }
 
@@ -105,19 +105,19 @@ struct EmergencyExportTests {
             entries: entries, createdAt: date
         )
         let html = EmergencyOverviewRenderer.html(overview)
-        #expect(html.contains("1 Eintrag ist nicht geprüft"))
-        #expect(html.contains(#"<span class="unchecked">nicht geprüft</span>"#))
-        #expect(html.contains("<h3>Haftpflicht</h3>"))
-        #expect(html.contains("Dokumente/01%20Versicherungen/01%20Haftpflicht/Police.pdf"))
+        #expect(html.contains("1 entry is not checked"))
+        #expect(html.contains(#"<span class="unchecked">not checked</span>"#))
+        #expect(html.contains("<h3>Liability</h3>"))
+        #expect(html.contains("Documents/01%20Insurance/01%20Liability/Police.pdf"))
         #expect(html.contains("Bitte zuerst &lt;Anna&gt; anrufen."))
-        #expect(html.contains("Trifft nicht zu:"))
+        #expect(html.contains("Doesn’t apply:"))
         #expect(!html.contains("/u/"))
 
         let markdown = EmergencyOverviewRenderer.markdown(overview)
-        #expect(markdown.contains("### Haftpflicht"))
-        #expect(markdown.contains("**HUK24** *(nicht geprüft)*"))
-        #expect(markdown.contains("- Telefon: 0800 123"))
-        #expect(markdown.contains("(Dokumente/01%20Versicherungen/02%20Hausrat%20%26%20Wohngeb%C3%A4ude/Hausrat.pdf)"))
+        #expect(markdown.contains("### Liability"))
+        #expect(markdown.contains("**HUK24** *(not checked)*"))
+        #expect(markdown.contains("- Phone: 0800 123"))
+        #expect(markdown.contains("(Documents/01%20Insurance/02%20Home%20Contents%20%26%20Buildings/Hausrat.pdf)"))
         #expect(!markdown.contains("/u/"))
     }
 
@@ -133,7 +133,7 @@ struct EmergencyExportTests {
         #expect(plan.isEmergency)
         #expect(plan.formats == [.diskImage, .aesZip, .classicZip])
         #expect(plan.missing == ["weg.pdf"])
-        #expect(plan.files.map(\.packagePath) == ["Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf"])
+        #expect(plan.files.map(\.packagePath) == ["Documents/01 Insurance/01 Liability/Police.pdf"])
         #expect(plan.suggestedFileName(for: .aesZip) == "Meine Notfallmappe.zip")
         #expect(plan.html().contains("Notfallmappe"))
     }

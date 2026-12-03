@@ -175,7 +175,7 @@ struct EmergencyEntryMergeTests {
     @Test func displayTitleCombinesTitleAndProvider() {
         #expect(entry("Allianz", title: "Hausratversicherung").displayTitle == "Hausratversicherung · Allianz")
         #expect(entry("Allianz", title: "allianz").displayTitle == "allianz")
-        #expect(entry("").displayTitle == "Eintrag ohne Bezeichnung")
+        #expect(entry("").displayTitle == "Untitled entry")
     }
 }
 

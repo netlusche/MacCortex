@@ -39,7 +39,7 @@ struct CollectionItemRow: View {
                 }
 
                 if isMissing {
-                    Label("Datei nicht gefunden – verschoben oder gelöscht?", systemImage: "exclamationmark.triangle.fill")
+                    Label("File not found – moved or deleted?", systemImage: "exclamationmark.triangle.fill")
                         .font(.caption)
                         .foregroundStyle(.orange)
                 } else {
@@ -48,7 +48,7 @@ struct CollectionItemRow: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                         if !item.copies.isEmpty {
-                            Text(item.copies.count == 1 ? "+ 1 Kopie" : "+ \(item.copies.count) Kopien")
+                            Text(item.copies.count == 1 ? String(localized: "+ 1 copy") : String(localized: "+ \(item.copies.count) copies"))
                                 .fixedSize()
                                 .padding(.horizontal, 5)
                                 .overlay(Capsule().strokeBorder(.tertiary))
@@ -63,7 +63,7 @@ struct CollectionItemRow: View {
                 // Fundstelle in eigener Zeile (wie in der Suche) – lange Überschriften werden gekürzt statt umbrochen.
                 VStack(alignment: .leading, spacing: 3) {
                     if let location = item.location {
-                        Text(location)
+                        Text(PassageLocation.displayName(location))
                             .font(.caption2.weight(.medium))
                             .lineLimit(1)
                             .truncationMode(.tail)
@@ -88,7 +88,7 @@ struct CollectionItemRow: View {
 
     private var copiesHelp: String {
         let folders = item.copies.map { (URL(fileURLWithPath: $0).deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath }
-        return "Identische Datei auch in:\n" + folders.joined(separator: "\n")
+        return String(localized: "Identical file also in:\n\(folders.joined(separator: "\n"))")
     }
 
     private var actions: some View {
@@ -96,14 +96,14 @@ struct CollectionItemRow: View {
             if item.status != .accepted {
                 decisionButton(
                     .accepted, systemImage: "checkmark.circle",
-                    help: selectionCount > 1 ? "Alle \(selectionCount) ausgewählten aufnehmen (⏎)" : "In die Mappe aufnehmen (⏎)",
+                    help: selectionCount > 1 ? String(localized: "Add all \(selectionCount) selected (⏎)") : String(localized: "Add to collection (⏎)"),
                     tint: .green
                 )
             }
             if item.status != .rejected {
                 decisionButton(
                     .rejected, systemImage: "xmark.circle",
-                    help: selectionCount > 1 ? "Alle \(selectionCount) ausgewählten ausschließen (⌫)" : "Ausschließen (⌫)",
+                    help: selectionCount > 1 ? String(localized: "Exclude all \(selectionCount) selected (⌫)") : String(localized: "Exclude (⌫)"),
                     tint: .secondary
                 )
             }
@@ -115,8 +115,8 @@ struct CollectionItemRow: View {
             }
             .buttonStyle(.borderless)
             .disabled(isMissing)
-            .help("Im Finder anzeigen")
-            .accessibilityLabel("Im Finder anzeigen")
+            .help("Reveal in Finder")
+            .accessibilityLabel("Reveal in Finder")
         }
     }
 
@@ -143,12 +143,12 @@ struct NameMatchBadge: View {
 
     private var help: String {
         isFileName
-            ? "Gefunden über den Dateinamen – der Inhalt passt nicht unbedingt."
-            : "Gefunden, weil die Datei im Ordner „\(name)“ liegt – der Inhalt passt nicht unbedingt."
+            ? String(localized: "Found via the file name – the content may not match.")
+            : String(localized: "Found because the file is in the folder “\(name)” – the content may not match.")
     }
 
     var body: some View {
-        Label(isFileName ? "Dateiname" : "Ordner", systemImage: isFileName ? "doc" : "folder")
+        Label(isFileName ? String(localized: "File Name") : String(localized: "Folder"), systemImage: isFileName ? "doc" : "folder")
             .font(.caption2.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)

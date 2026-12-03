@@ -232,17 +232,17 @@ enum OllamaError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .notReachable:
-            "Ollama ist nicht erreichbar."
+            String(localized: "Ollama is not reachable.")
         case .modelNotFound(let model):
-            "Das Modell „\(model)“ ist in Ollama nicht installiert."
+            String(localized: "The model “\(model)” is not installed in Ollama.")
         case .endpointNotFound:
-            "Diese Ollama-Version unterstützt den Endpunkt nicht."
+            String(localized: "This Ollama version doesn’t support the endpoint.")
         case .http(let status, let message):
-            "Ollama meldet Fehler \(status): \(message)"
+            String(localized: "Ollama reports error \(status): \(message)")
         case .server(let message):
-            "Ollama meldet: \(message)"
+            String(localized: "Ollama reports: \(message)")
         case .invalidResponse:
-            "Ollama hat eine unerwartete Antwort geliefert."
+            String(localized: "Ollama returned an unexpected response.")
         }
     }
 

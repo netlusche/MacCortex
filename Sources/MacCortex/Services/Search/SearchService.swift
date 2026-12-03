@@ -30,9 +30,9 @@ enum SearchError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .ollamaUnavailable:
-            "Ollama ist nicht erreichbar – für die Suche wird das Embedding-Modell benötigt."
+            String(localized: "Ollama is not reachable – search needs the embedding model.")
         case .embeddingModelMissing(let model):
-            "Das Embedding-Modell „\(OllamaModel.normalizedName(model))“ ist nicht installiert."
+            String(localized: "The embedding model “\(OllamaModel.normalizedName(model))” is not installed.")
         }
     }
 }

@@ -6,12 +6,12 @@ struct FoldersCard: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {
-        DashboardCard(title: "Ordner", systemImage: "folder") {
-            Button("Ordner hinzufügen …", systemImage: "plus") { chooseFolders() }
+        DashboardCard(title: "Folders", systemImage: "folder") {
+            Button("Add Folder …", systemImage: "plus") { chooseFolders() }
                 .buttonStyle(.borderless)
         } content: {
             if settings.folders.isEmpty {
-                Text("Noch keine Ordner. Füge einen Ordner hinzu, um mit der Indexierung zu beginnen.")
+                Text("No folders yet. Add a folder to start indexing.")
                     .foregroundStyle(.secondary)
             } else {
                 VStack(spacing: 0) {
@@ -22,7 +22,7 @@ struct FoldersCard: View {
                 }
             }
 
-            Text("Ausgeschaltete oder entfernte Ordner werden beim nächsten Sync aus dem Index genommen. Deine Dateien bleiben unverändert.")
+            Text("Folders that are turned off or removed are taken out of the index at the next sync. Your files remain unchanged.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }
@@ -33,8 +33,8 @@ struct FoldersCard: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Hinzufügen"
-        panel.message = "Wähle Ordner, die MacCortex durchsuchen soll."
+        panel.prompt = String(localized: "Add")
+        panel.message = String(localized: "Choose folders for MacCortex to search.")
         guard panel.runModal() == .OK else { return }
         indexing.addFolders(panel.urls)
     }
@@ -71,16 +71,16 @@ private struct FolderRow: View {
             Spacer()
 
             if !folder.isReachable {
-                Label("Nicht erreichbar", systemImage: "exclamationmark.triangle")
+                Label("Not Reachable", systemImage: "exclamationmark.triangle")
                     .font(.caption)
                     .foregroundStyle(.orange)
             }
 
             Menu {
-                Button("Im Finder zeigen") { indexing.revealInFinder(folder.path) }
+                Button("Show in Finder") { indexing.revealInFinder(folder.path) }
                     .disabled(!folder.isReachable)
                 Divider()
-                Button("Entfernen", role: .destructive) { indexing.removeFolder(folder) }
+                Button("Remove", role: .destructive) { indexing.removeFolder(folder) }
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -91,8 +91,8 @@ private struct FolderRow: View {
         .padding(.vertical, 8)
         .contentShape(Rectangle())
         .contextMenu {
-            Button("Im Finder zeigen") { indexing.revealInFinder(folder.path) }
-            Button("Entfernen", role: .destructive) { indexing.removeFolder(folder) }
+            Button("Show in Finder") { indexing.revealInFinder(folder.path) }
+            Button("Remove", role: .destructive) { indexing.removeFolder(folder) }
         }
     }
 }

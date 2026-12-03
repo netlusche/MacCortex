@@ -155,15 +155,13 @@ enum TopicHint {
     static func message(for topic: String) -> String? {
         let abbreviations = abbreviations(in: topic)
         if !abbreviations.isEmpty {
-            let quoted = abbreviations.prefix(3).map { "„\($0)“" }.joined(separator: ", ")
-            let subject = abbreviations.count == 1
-                ? "\(quoted) ist mehrdeutig und steht in anderen Dokumenten womöglich für etwas anderes."
-                : "\(quoted) sind mehrdeutig und stehen in anderen Dokumenten womöglich für etwas anderes."
-            return subject + " Schreib Abkürzungen aus und ergänze verwandte Begriffe, "
-                + "z. B. „Photovoltaik, Solaranlage, Wechselrichter“ statt „PV Anlage“."
+            let quoted = abbreviations.prefix(3).map { String(localized: "“\($0)”") }.joined(separator: ", ")
+            return abbreviations.count == 1
+                ? String(localized: "\(quoted) is ambiguous and may stand for something else in other documents. Spell out abbreviations and add related terms, e.g. “photovoltaics, solar system, inverter” instead of “PV system”.")
+                : String(localized: "\(quoted) are ambiguous and may stand for something else in other documents. Spell out abbreviations and add related terms, e.g. “photovoltaics, solar system, inverter” instead of “PV system”.")
         }
         if wordCount(in: topic) == 1 {
-            return "Ein einzelnes Wort ist oft mehrdeutig. Ergänze verwandte Begriffe, damit MacCortex genauer findet."
+            return String(localized: "A single word is often ambiguous. Add related terms so that MacCortex finds more precisely.")
         }
         return nil
     }

@@ -47,7 +47,7 @@ struct EmergencyChecklistView: View {
                 .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.quaternary))
 
                 Label(
-                    "Die Kategorien sind ein Vorschlag, keine Rechtsberatung. Was für dich zählt, legst du unter „Kategorien bearbeiten“ fest.",
+                    "The categories are a suggestion, not legal advice. You decide what matters to you under “Edit Categories”.",
                     systemImage: "info.circle"
                 )
                 .font(.callout)
@@ -63,7 +63,7 @@ struct EmergencyChecklistView: View {
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
             VStack(alignment: .leading, spacing: 3) {
-                Text("\(coveredCount) von \(applicableCount) Kategorien mit Dokumenten")
+                Text("\(coveredCount) of \(applicableCount) categories with documents")
                     .font(.headline)
                 HStack(spacing: 8) {
                     if collections.isSearching(id) {
@@ -73,9 +73,9 @@ struct EmergencyChecklistView: View {
                     Text(statusText)
                         .foregroundStyle(.secondary)
                     if collections.isSearching(id) {
-                        Button("Abbrechen") { collections.cancelRefresh(id) }
+                        Button("Cancel") { collections.cancelRefresh(id) }
                             .buttonStyle(.link)
-                            .help("Suche abbrechen – bisherige Vorschläge bleiben")
+                            .help("Cancel the search – suggestions found so far remain")
                     }
                 }
                 .font(.callout)
@@ -83,15 +83,15 @@ struct EmergencyChecklistView: View {
                     .font(.callout)
             }
             Spacer(minLength: 12)
-            Button("Kategorien bearbeiten …", action: onEditCategories)
+            Button("Edit Categories …", action: onEditCategories)
                 .fixedSize()
             Button {
                 collections.refresh(id)
             } label: {
-                Label("Aktualisieren", systemImage: "arrow.clockwise")
+                Label("Refresh", systemImage: "arrow.clockwise")
             }
             .fixedSize()
-            .help("In allen Kategorien nach neuen passenden Dokumenten suchen")
+            .help("Search all categories for new matching documents")
             .disabled(collections.isSearching(id))
         }
     }
@@ -99,16 +99,16 @@ struct EmergencyChecklistView: View {
     private var statusText: String {
         if collections.isSearching(id) {
             if let progress = collections.searchProgress[id], progress.total > 0 {
-                return "Durchsuche Kategorien … \(min(progress.done + 1, progress.total)) von \(progress.total)"
+                return String(localized: "Searching categories … \(min(progress.done + 1, progress.total)) of \(progress.total)")
             }
-            return "Suche passende Dokumente …"
+            return String(localized: "Searching for matching documents …")
         }
         if case .failed(let message) = collections.activity(for: id) { return message }
         let open = collections.items(.suggested).count
         return switch open {
-        case 0: "Keine offenen Vorschläge."
-        case 1: "1 Vorschlag wartet auf deine Prüfung."
-        default: "\(open) Vorschläge warten auf deine Prüfung."
+        case 0: String(localized: "No open suggestions.")
+        case 1: String(localized: "1 suggestion is waiting for your review.")
+        default: String(localized: "\(open) suggestions are waiting for your review.")
         }
     }
 
@@ -135,21 +135,21 @@ struct EmergencyChecklistView: View {
             }
             .buttonStyle(.plain)
             .contextMenu {
-                Button("Dokumente ansehen", action: open)
+                Button("View Documents", action: open)
                 Divider()
                 if category.isApplicable {
-                    Button("Trifft nicht zu") {
+                    Button("Doesn’t Apply") {
                         Task { await collections.setApplicable(false, category: category.key, in: id) }
                     }
                 } else {
-                    Button("Trifft zu – durchsuchen") {
+                    Button("Applies – Search") {
                         Task { await collections.setApplicable(true, category: category.key, in: id) }
                     }
                 }
-                Button("Kategorien bearbeiten …", action: onEditCategories)
+                Button("Edit Categories …", action: onEditCategories)
             }
-            .accessibilityHint("Öffnet die Dokumente dieser Kategorie")
-            .help("Dokumente dieser Kategorie ansehen")
+            .accessibilityHint("Opens the documents of this category")
+            .help("View the documents of this category")
         }
     }
 
@@ -172,8 +172,10 @@ struct EmergencyChecklistView: View {
             }
             .buttonStyle(.plain)
             .padding(.leading, 4)
-            .help(isExpanded ? "Unterkategorien zuklappen" : "Unterkategorien anzeigen")
-            .accessibilityLabel(isExpanded ? "„\(category.title)“ zuklappen" : "Unterkategorien von „\(category.title)“ anzeigen")
+            .help(isExpanded ? String(localized: "Collapse subcategories") : String(localized: "Show subcategories"))
+            .accessibilityLabel(isExpanded
+                ? String(localized: "Collapse “\(category.title)”")
+                : String(localized: "Show subcategories of “\(category.title)”"))
         } else {
             Color.clear.frame(width: gutter, height: 1)
         }
@@ -200,14 +202,15 @@ struct EmergencyChecklistView: View {
                         .font(category.isSubcategory ? .body : .body.weight(.medium))
                         .foregroundStyle(isActive ? .primary : .secondary)
                     if newCount > 0 {
-                        NewBadge(text: newCount == 1 ? "1 neu" : "\(newCount) neu")
+                        NewBadge(text: newCount == 1 ? String(localized: "1 new") : String(localized: "\(newCount) new"))
                     }
                 }
                 Text(details(category, children: children, isActive: isActive, accepted: accepted, suggested: suggested))
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                    .help(category.searchFolders.isEmpty ? "Dokumente dieser Kategorie ansehen" : "Eigener Suchbereich: "
-                          + category.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))
+                    .help(category.searchFolders.isEmpty
+                          ? String(localized: "View the documents of this category")
+                          : String(localized: "Own search scope: \(category.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))"))
             }
 
             Spacer(minLength: 8)
@@ -235,25 +238,25 @@ struct EmergencyChecklistView: View {
         _ category: EmergencyCategory, children: [EmergencyCategory], isActive: Bool, accepted: Int, suggested: Int
     ) -> String {
         guard isActive else {
-            let reason = category.isApplicable ? "Hauptkategorie trifft nicht zu" : "Trifft nicht zu"
-            return accepted > 0 ? "\(reason) · \(documents(accepted)) in der Mappe" : reason
+            let reason = category.isApplicable ? String(localized: "Parent category doesn’t apply") : String(localized: "Doesn’t apply")
+            return accepted > 0 ? reason + " · " + documentsInCollection(accepted) : reason
         }
         var parts: [String] = []
         let (covered, total) = coveredChildren(children)
-        if total > 0 { parts.append("\(covered) von \(total) Unterkategorien") }
-        if accepted > 0 { parts.append("\(documents(accepted)) in der Mappe") }
-        if suggested > 0 { parts.append(suggested == 1 ? "1 Vorschlag" : "\(suggested) Vorschläge") }
+        if total > 0 { parts.append(String(localized: "\(covered) of \(total) subcategories")) }
+        if accepted > 0 { parts.append(documentsInCollection(accepted)) }
+        if suggested > 0 { parts.append(suggested == 1 ? String(localized: "1 suggestion") : String(localized: "\(suggested) suggestions")) }
         if accepted == 0, suggested == 0 {
-            parts.append(collections.isSearching(id) ? "Wird durchsucht …" : "Noch nichts gefunden")
+            parts.append(collections.isSearching(id) ? String(localized: "Searching …") : String(localized: "Nothing found yet"))
         }
         if !category.searchFolders.isEmpty {
-            parts.append("nur in: " + category.searchFolders.map(CollectionFolders.displayName).joined(separator: ", "))
+            parts.append(String(localized: "only in: \(category.searchFolders.map(CollectionFolders.displayName).joined(separator: ", "))"))
         }
         return parts.joined(separator: " · ")
     }
 
-    private func documents(_ count: Int) -> String {
-        count == 1 ? "1 Dokument" : "\(count) Dokumente"
+    private func documentsInCollection(_ count: Int) -> String {
+        count == 1 ? String(localized: "1 document in the collection") : String(localized: "\(count) documents in the collection")
     }
 
     /// Hauptkategorie mit Unterkategorien: voll grün, wenn jede aktive Unterkategorie Dokumente hat; halb, wenn ein Teil.
@@ -263,23 +266,23 @@ struct EmergencyChecklistView: View {
         if !isActive {
             Image(systemName: "minus.circle")
                 .foregroundStyle(.tertiary)
-                .help("Trifft nicht zu")
+                .help("Doesn’t apply")
         } else if accepted > 0, total > 0, covered < total {
             Image(systemName: "circle.lefthalf.filled")
                 .foregroundStyle(.green)
-                .help("\(covered) von \(total) Unterkategorien mit Dokumenten")
+                .help("\(covered) of \(total) subcategories with documents")
         } else if accepted > 0 {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(.green)
-                .help("Dokumente in der Mappe")
+                .help("Documents in the collection")
         } else if suggested > 0 {
             Image(systemName: "circle.dashed")
                 .foregroundStyle(.orange)
-                .help("Vorschläge prüfen")
+                .help("Review suggestions")
         } else {
             Image(systemName: "circle")
                 .foregroundStyle(.tertiary)
-                .help("Noch nichts gefunden")
+                .help("Nothing found yet")
         }
     }
 }

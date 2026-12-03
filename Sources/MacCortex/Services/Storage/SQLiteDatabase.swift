@@ -9,10 +9,10 @@ enum SQLiteError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .open(let message): "Datenbank konnte nicht geöffnet werden: \(message)"
-        case .prepare(let message, let sql): "SQL-Fehler: \(message) (\(sql.prefix(80)))"
-        case .step(let message): "SQL-Ausführung fehlgeschlagen: \(message)"
-        case .bind(let message): "SQL-Parameter fehlerhaft: \(message)"
+        case .open(let message): String(localized: "Database could not be opened: \(message)")
+        case .prepare(let message, let sql): String(localized: "SQL error: \(message) (\(String(sql.prefix(80))))")
+        case .step(let message): String(localized: "SQL execution failed: \(message)")
+        case .bind(let message): String(localized: "Invalid SQL parameter: \(message)")
         }
     }
 }
@@ -37,7 +37,7 @@ final class SQLiteDatabase {
     init(path: String) throws {
         let flags = SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE | SQLITE_OPEN_NOMUTEX
         guard sqlite3_open_v2(path, &handle, flags, nil) == SQLITE_OK else {
-            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? "unbekannt"
+            let message = handle.map { String(cString: sqlite3_errmsg($0)) } ?? String(localized: "unknown")
             sqlite3_close_v2(handle)
             handle = nil
             throw SQLiteError.open(message)
@@ -50,7 +50,7 @@ final class SQLiteDatabase {
     }
 
     var errorMessage: String {
-        handle.map { String(cString: sqlite3_errmsg($0)) } ?? "keine Verbindung"
+        handle.map { String(cString: sqlite3_errmsg($0)) } ?? String(localized: "no connection")
     }
 
     var lastInsertRowID: Int64 { sqlite3_last_insert_rowid(handle) }

@@ -40,6 +40,14 @@ mkdir -p "$APP_DIR/Contents/MacOS" "$APP_DIR/Contents/Resources"
 cp "$BIN_DIR/$APP_NAME" "$APP_DIR/Contents/MacOS/$APP_NAME"
 cp "Resources/Info.plist" "$APP_DIR/Contents/Info.plist"
 
+# Übersetzungen ins Haupt-Bundle: Dort sucht SwiftUI (Text("…")) und String(localized:).
+# Schlüssel sind die englischen Texte; der Katalog liefert de.lproj, InfoPlist.strings kommt dazu.
+echo "▸ Übersetzungen kompilieren …"
+xcrun xcstringstool compile "Resources/Localizable.xcstrings" --output-directory "$APP_DIR/Contents/Resources"
+for lproj in Resources/*.lproj(N); do
+  ditto "$lproj" "$APP_DIR/Contents/Resources/${lproj:t}"
+done
+
 # SwiftPM-Ressourcenbundles (falls vorhanden) mitnehmen.
 for bundle in "$BIN_DIR"/*.bundle(N); do
   cp -R "$bundle" "$APP_DIR/Contents/Resources/"

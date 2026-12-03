@@ -235,7 +235,7 @@ struct CollectionFinderTests {
     @Test func derivesNameFromTopic() {
         #expect(CollectionsController.resolvedName("  Mein Name ", topic: "x") == "Mein Name")
         #expect(CollectionsController.resolvedName("", topic: "Agiles Projektmanagement, Scrum") == "Agiles Projektmanagement")
-        #expect(CollectionsController.resolvedName("", topic: "  ") == "Neue Mappe")
+        #expect(CollectionsController.resolvedName("", topic: "  ") == "New Collection")
     }
 }
 
@@ -324,7 +324,7 @@ struct TopicHintTests {
     }
 
     @Test func suggestsSpellingOutOnlyWhenNeeded() {
-        #expect(TopicHint.message(for: "PV Anlage")?.contains("„PV“ ist mehrdeutig") == true)
+        #expect(TopicHint.message(for: "PV Anlage")?.contains("“PV” is ambiguous") == true)
         #expect(TopicHint.message(for: "Steuern") != nil)
         #expect(TopicHint.message(for: "Photovoltaik, Solaranlage, Wechselrichter") == nil)
         #expect(TopicHint.message(for: "") == nil)

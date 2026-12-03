@@ -38,12 +38,12 @@ enum DocumentKind: String, Sendable, CaseIterable {
         case .markdown: "Markdown"
         case .pdf: "PDF"
         case .docx: "Word"
-        case .doc: "Word (alt)"
+        case .doc: String(localized: "Word (legacy)")
         case .rtf: "RTF"
         case .odt: "OpenDocument Text"
         case .pptx: "PowerPoint"
         case .xlsx: "Excel"
-        case .ods: "OpenDocument Tabelle"
+        case .ods: String(localized: "OpenDocument Spreadsheet")
         case .pages: "Pages"
         case .keynote: "Keynote"
         case .numbers: "Numbers"

@@ -10,7 +10,7 @@ enum EmergencyOverviewRenderer {
     static func html(_ overview: EmergencyOverviewDocument) -> String {
         var body = """
             <header>
-              <p class="eyebrow">Notfallmappe</p>
+              <p class="eyebrow">\(R.escapeHTML(String(localized: "Emergency Folder")))</p>
               <h1>\(R.escapeHTML(overview.title))</h1>
               <p class="meta">\(R.escapeHTML(metaLine(overview)))</p>
             </header>
@@ -27,7 +27,7 @@ enum EmergencyOverviewRenderer {
         if !overview.notes.isEmpty {
             body += """
                 <section class="notes">
-                  <h2>Wichtige Hinweise</h2>
+                  <h2>\(R.escapeHTML(String(localized: "Important Notes")))</h2>
                   <p>\(multiline(overview.notes))</p>
                 </section>
 
@@ -44,7 +44,7 @@ enum EmergencyOverviewRenderer {
                     html += entryHTML(entry)
                 }
                 if !group.documents.isEmpty {
-                    html += "  <p class=\"label\">\(group.entries.isEmpty ? "Dokumente" : "Weitere Dokumente")</p>\n"
+                    html += "  <p class=\"label\">\(R.escapeHTML(documentsLabel(group.entries.isEmpty)))</p>\n"
                     html += filesHTML(group.documents)
                 }
             }
@@ -52,12 +52,12 @@ enum EmergencyOverviewRenderer {
         }
 
         if !overview.missingCategories.isEmpty || !overview.notApplicable.isEmpty {
-            body += "<section class=\"status\">\n  <h2>Stand der Kategorien</h2>\n"
+            body += "<section class=\"status\">\n  <h2>\(R.escapeHTML(String(localized: "Status of the Categories")))</h2>\n"
             if !overview.missingCategories.isEmpty {
-                body += "  <p><strong>Noch keine Unterlagen:</strong> \(R.escapeHTML(overview.missingCategories.joined(separator: ", ")))</p>\n"
+                body += "  <p><strong>\(R.escapeHTML(String(localized: "No papers yet:")))</strong> \(R.escapeHTML(overview.missingCategories.joined(separator: ", ")))</p>\n"
             }
             if !overview.notApplicable.isEmpty {
-                body += "  <p><strong>Trifft nicht zu:</strong> \(R.escapeHTML(overview.notApplicable.joined(separator: ", ")))</p>\n"
+                body += "  <p><strong>\(R.escapeHTML(String(localized: "Doesn’t apply:")))</strong> \(R.escapeHTML(overview.notApplicable.joined(separator: ", ")))</p>\n"
             }
             body += "</section>\n\n"
         }
@@ -70,11 +70,11 @@ enum EmergencyOverviewRenderer {
 
         return """
             <!doctype html>
-            <html lang="de">
+            <html lang="\(R.htmlLanguage)">
             <head>
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
-            <title>\(R.escapeHTML(overview.title)) – Notfall-Übersicht</title>
+            <title>\(R.escapeHTML(overview.title)) – \(R.escapeHTML(String(localized: "Emergency Overview")))</title>
             <style>
             \(R.stylesheet)
             \(stylesheet)
@@ -92,7 +92,7 @@ enum EmergencyOverviewRenderer {
 
     private static func entryHTML(_ entry: EmergencyOverviewDocument.Entry) -> String {
         var html = "  <div class=\"entry\">\n    <p class=\"entry-title\">\(R.escapeHTML(entry.title))"
-        if entry.isUnchecked { html += " <span class=\"unchecked\">nicht geprüft</span>" }
+        if entry.isUnchecked { html += " <span class=\"unchecked\">\(R.escapeHTML(String(localized: "not checked")))</span>" }
         html += "</p>\n"
         if !entry.fields.isEmpty {
             html += "    <table>\n"
@@ -161,7 +161,7 @@ enum EmergencyOverviewRenderer {
             lines += ["> ⚠︎ \(md(uncheckedWarning(overview)))", ""]
         }
         if !overview.notes.isEmpty {
-            lines += ["## Wichtige Hinweise", ""]
+            lines += ["## " + md(String(localized: "Important Notes")), ""]
             lines += overview.notes.components(separatedBy: "\n").map { md($0) + "  " }
             lines.append("")
         }
@@ -171,18 +171,18 @@ enum EmergencyOverviewRenderer {
             for group in section.groups {
                 if let title = group.title { lines += ["### \(md(title))", ""] }
                 for entry in group.entries {
-                    lines.append("**\(md(entry.title))**" + (entry.isUnchecked ? " *(nicht geprüft)*" : ""))
+                    lines.append("**\(md(entry.title))**" + (entry.isUnchecked ? " *(\(md(String(localized: "not checked"))))*" : ""))
                     lines.append("")
                     for field in entry.fields {
                         lines.append("- \(md(field.label)): \(md(field.value).replacingOccurrences(of: "\n", with: ", "))")
                     }
                     for document in entry.documents {
-                        lines.append("- Dokument: [\(md(document.fileName))](\(R.linkPath(document.packagePath)))")
+                        lines.append("- \(md(String(localized: "Document:"))) [\(md(document.fileName))](\(R.linkPath(document.packagePath)))")
                     }
                     lines.append("")
                 }
                 if !group.documents.isEmpty {
-                    lines += ["*\(group.entries.isEmpty ? "Dokumente" : "Weitere Dokumente")*", ""]
+                    lines += ["*\(md(documentsLabel(group.entries.isEmpty)))*", ""]
                     lines += group.documents.map { "- [\(md($0.fileName))](\(R.linkPath($0.packagePath)))" }
                     lines.append("")
                 }
@@ -190,12 +190,12 @@ enum EmergencyOverviewRenderer {
         }
 
         if !overview.missingCategories.isEmpty || !overview.notApplicable.isEmpty {
-            lines += ["## Stand der Kategorien", ""]
+            lines += ["## " + md(String(localized: "Status of the Categories")), ""]
             if !overview.missingCategories.isEmpty {
-                lines.append("**Noch keine Unterlagen:** \(md(overview.missingCategories.joined(separator: ", ")))  ")
+                lines.append("**\(md(String(localized: "No papers yet:")))** \(md(overview.missingCategories.joined(separator: ", ")))  ")
             }
             if !overview.notApplicable.isEmpty {
-                lines.append("**Trifft nicht zu:** \(md(overview.notApplicable.joined(separator: ", ")))  ")
+                lines.append("**\(md(String(localized: "Doesn’t apply:")))** \(md(overview.notApplicable.joined(separator: ", ")))  ")
             }
             lines.append("")
         }
@@ -208,24 +208,30 @@ enum EmergencyOverviewRenderer {
     // MARK: Gemeinsame Texte
 
     static func metaLine(_ overview: EmergencyOverviewDocument) -> String {
-        let count = overview.documentCount == 1 ? "1 Dokument" : "\(overview.documentCount) Dokumente"
+        let count = overview.documentCount == 1
+            ? String(localized: "1 document") : String(localized: "\(overview.documentCount) documents")
         let date = overview.createdAt.formatted(.dateTime.day().month(.wide).year().locale(R.locale))
-        return "\(count) · Stand \(date)"
+        return String(localized: "\(count) · as of \(date)")
+    }
+
+    /// „Dokumente“ ohne Einträge in der Gruppe, sonst „Weitere Dokumente“.
+    static func documentsLabel(_ withoutEntries: Bool) -> String {
+        withoutEntries ? String(localized: "Documents") : String(localized: "More Documents")
     }
 
     static func uncheckedWarning(_ overview: EmergencyOverviewDocument) -> String {
         let count = overview.uncheckedCount
-        let subject = count == 1 ? "1 Eintrag ist" : "\(count) Einträge sind"
-        return "\(subject) nicht geprüft – die Angaben wurden automatisch aus den Dokumenten übernommen und können "
-            + "Fehler enthalten. Im Zweifel gilt das Dokument."
+        return count == 1
+            ? String(localized: "1 entry is not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies.")
+            : String(localized: "\(count) entries are not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies.")
     }
 
     static func footerLines(_ overview: EmergencyOverviewDocument) -> [String] {
         var lines: [String] = []
         if overview.hasAutomaticEntries {
-            lines.append("Angaben wurden teilweise von einem lokalen Sprachmodell aus den Dokumenten übernommen.")
+            lines.append(String(localized: "Some details were taken from the documents by a local language model."))
         }
-        lines.append("Diese Übersicht ersetzt keine Rechtsberatung. Erstellt mit MacCortex.")
+        lines.append(String(localized: "This overview is not legal advice. Created with MacCortex."))
         return lines
     }
 }

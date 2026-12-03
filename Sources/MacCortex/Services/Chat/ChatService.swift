@@ -64,7 +64,10 @@ struct ChatService: Sendable {
 
 /// Prompt-Aufbau und Verarbeitung der Quellenverweise – reine Funktionen, gut testbar.
 enum ChatPrompt {
-    static let noSourcesAnswer = "Dazu finde ich nichts in deinen Dokumenten."
+    /// Antwort, wenn keine Quelle passt (ohne Modellaufruf) – in der Sprache der Oberfläche.
+    static var noSourcesAnswer: String { String(localized: "I can’t find anything about this in your documents.") }
+    /// Dieselbe Aussage für den (deutschen) System-Prompt; das Modell antwortet in der Sprache der Frage.
+    static let promptNoSourcesAnswer = "Dazu finde ich nichts in deinen Dokumenten."
     static let sourceScheme = "maccortex-source"
 
     static let systemPrompt = """
@@ -73,7 +76,7 @@ enum ChatPrompt {
         Regeln:
         - Nutze nur die Informationen aus den nummerierten Quellen in der letzten Nachricht. Ergänze kein Allgemeinwissen.
         - Belege jede Aussage mit der passenden Quellennummer in eckigen Klammern, z. B. [1] oder [2][3].
-        - Wenn die Quellen die Frage nicht beantworten, sage klar: „\(noSourcesAnswer)“ Erfinde nichts.
+        - Wenn die Quellen die Frage nicht beantworten, sage klar: „\(promptNoSourcesAnswer)“ Erfinde nichts.
         - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
         """
 

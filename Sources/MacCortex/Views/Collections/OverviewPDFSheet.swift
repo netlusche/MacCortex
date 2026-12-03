@@ -19,10 +19,10 @@ struct OverviewPDFSheet: View {
         VStack(spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Übersicht als PDF")
+                    Text("Overview as PDF")
                         .font(.headline)
                     if let document {
-                        Text(document.pageCount == 1 ? "1 Seite · A4" : "\(document.pageCount) Seiten · A4")
+                        Text(document.pageCount == 1 ? String(localized: "1 page · A4") : String(localized: "\(document.pageCount) pages · A4"))
                             .font(.callout)
                             .foregroundStyle(.secondary)
                     }
@@ -31,10 +31,10 @@ struct OverviewPDFSheet: View {
                 Button {
                     openInPreview()
                 } label: {
-                    Label("In Vorschau öffnen", systemImage: "arrow.up.forward.app")
+                    Label("Open in Preview", systemImage: "arrow.up.forward.app")
                 }
-                .help("Zum Drucken oder Sichern in der App „Vorschau“ öffnen")
-                Button("Fertig") { dismiss() }
+                .help("Open in the Preview app to print or save")
+                Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.horizontal, 20)

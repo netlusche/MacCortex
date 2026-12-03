@@ -74,7 +74,7 @@ final class ChatController {
     /// Titel des Chats, dessen Antwort gerade in einem anderen Chat läuft.
     var respondingElsewhereTitle: String? {
         guard let id = activeResponse?.chatID, id != currentChatID else { return nil }
-        return chats.first { $0.id == id }?.title ?? "Neuer Chat"
+        return chats.first { $0.id == id }?.title ?? String(localized: "New Chat")
     }
     var isCurrentChatSaved: Bool { chats.contains { $0.id == currentChatID } }
     /// Weiterfragen braucht einen passenden Index; lesen geht immer.
@@ -355,7 +355,7 @@ final class ChatController {
         chatID: UUID, turnID: ChatTurn.ID, model: String
     ) async {
         guard let store = indexing.store else {
-            update(turnID, in: chatID) { $0.state = .failed("Der Index ist nicht verfügbar.") }
+            update(turnID, in: chatID) { $0.state = .failed(String(localized: "The index is not available.")) }
             return
         }
         guard await ollama.ensureRunning() else {
@@ -363,7 +363,7 @@ final class ChatController {
             return
         }
         guard !model.isEmpty, ollama.chatModels.contains(where: { $0.name == model }) else {
-            update(turnID, in: chatID) { $0.state = .failed("Bitte oben rechts ein Chat-Modell wählen.") }
+            update(turnID, in: chatID) { $0.state = .failed(String(localized: "Please choose a chat model at the top right.")) }
             return
         }
 
@@ -447,7 +447,7 @@ final class ChatController {
         if let index = chats.firstIndex(where: { $0.id == chatID }) {
             chats[index].updatedAt = now
         } else {
-            chats.append(ChatSummary(id: chatID, title: newTitle ?? "Neuer Chat", createdAt: now, updatedAt: now))
+            chats.append(ChatSummary(id: chatID, title: newTitle ?? String(localized: "New Chat"), createdAt: now, updatedAt: now))
         }
         chats.sort(by: ChatSummary.listOrder)
     }

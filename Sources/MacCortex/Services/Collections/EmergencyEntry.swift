@@ -36,7 +36,7 @@ struct EmergencyEntry: Sendable, Identifiable, Equatable {
         for part in parts where !unique.contains(where: { $0.caseInsensitiveCompare(part) == .orderedSame }) {
             unique.append(part)
         }
-        return unique.isEmpty ? "Eintrag ohne Bezeichnung" : unique.joined(separator: " · ")
+        return unique.isEmpty ? String(localized: "Untitled entry") : unique.joined(separator: " · ")
     }
 
     /// Die Angaben eines Eintrags. Leerer Text = keine Angabe. Als JSON gespeichert, damit Felder dazukommen können.
@@ -90,6 +90,14 @@ enum EmergencyField: String, CaseIterable, Sendable {
         case contract = "Vertrag"
         case contact = "Kontakt"
         case emergency = "Für den Notfall"
+
+        var title: String {
+            switch self {
+            case .contract: String(localized: "Contract")
+            case .contact: String(localized: "Contact")
+            case .emergency: String(localized: "In an Emergency")
+            }
+        }
     }
 
     /// Wie eine automatisch übernommene Angabe geprüft wird.
@@ -129,32 +137,32 @@ enum EmergencyField: String, CaseIterable, Sendable {
 
     var label: String {
         switch self {
-        case .title: "Bezeichnung"
-        case .provider: "Anbieter"
-        case .number: "Nummer"
-        case .customerNumber: "Kundennummer"
-        case .contribution: "Beitrag"
-        case .noticePeriod: "Kündigungsfrist"
-        case .phone: "Telefon"
-        case .email: "E-Mail"
-        case .address: "Adresse"
-        case .website: "Website"
-        case .emergencyAction: "Im Notfall zu tun"
-        case .notes: "Notizen"
+        case .title: String(localized: "Title")
+        case .provider: String(localized: "Provider")
+        case .number: String(localized: "Number")
+        case .customerNumber: String(localized: "Customer Number")
+        case .contribution: String(localized: "Premium")
+        case .noticePeriod: String(localized: "Notice Period")
+        case .phone: String(localized: "Phone")
+        case .email: String(localized: "Email")
+        case .address: String(localized: "Address")
+        case .website: String(localized: "Website")
+        case .emergencyAction: String(localized: "What to Do in an Emergency")
+        case .notes: String(localized: "Notes")
         }
     }
 
     var placeholder: String {
         switch self {
-        case .title: "z. B. Hausratversicherung"
-        case .provider: "z. B. Versicherung, Bank, Behörde"
-        case .number: "Vertrags-, Policen-, Konto- oder Steuernummer"
+        case .title: String(localized: "e.g. home contents insurance")
+        case .provider: String(localized: "e.g. insurer, bank, authority")
+        case .number: String(localized: "Contract, policy, account or tax number")
         case .customerNumber: ""
-        case .contribution: "z. B. 12,50 € monatlich"
-        case .noticePeriod: "z. B. 3 Monate zum Jahresende"
+        case .contribution: String(localized: "e.g. €12.50 per month")
+        case .noticePeriod: String(localized: "e.g. 3 months to the end of the year")
         case .phone, .email, .website: ""
-        case .address: "Straße, PLZ Ort"
-        case .emergencyAction: "z. B. Todesfall melden, Vertrag kündigen"
+        case .address: String(localized: "Street, postcode, town")
+        case .emergencyAction: String(localized: "e.g. report the death, cancel the contract")
         case .notes: ""
         }
     }

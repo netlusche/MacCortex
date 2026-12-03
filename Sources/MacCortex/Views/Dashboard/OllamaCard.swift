@@ -30,12 +30,12 @@ struct OllamaCard: View {
 
             Divider()
 
-            LabeledContent("Embedding-Modell") {
+            LabeledContent("Embedding Model") {
                 if ollama.embeddingModels.isEmpty {
-                    Text(ollama.state.isConnected ? "Kein Embedding-Modell installiert" : "–")
+                    Text(ollama.state.isConnected ? String(localized: "No embedding model installed") : "–")
                         .foregroundStyle(.secondary)
                 } else {
-                    Picker("Embedding-Modell", selection: $settings.embeddingModel) {
+                    Picker("Embedding Model", selection: $settings.embeddingModel) {
                         ForEach(ollama.embeddingModels) { model in
                             Text(model.displayName).tag(model.name)
                         }
@@ -47,12 +47,12 @@ struct OllamaCard: View {
 
             if ollama.isPreferredEmbeddingModelMissing {
                 HintRow(
-                    text: "Empfohlen für deutsche Dokumente: bge-m3",
+                    text: String(localized: "Recommended for multilingual documents: bge-m3"),
                     command: "ollama pull bge-m3"
                 )
             }
 
-            LabeledContent("Installierte Modelle") {
+            LabeledContent("Installed Models") {
                 Text(modelSummary)
                     .foregroundStyle(.secondary)
             }
@@ -62,11 +62,11 @@ struct OllamaCard: View {
     private var subtitle: String {
         switch ollama.state {
         case .connected(let version):
-            "Version \(version) · \(settings.ollamaBaseURL.absoluteString)"
+            String(localized: "Version \(version) · \(settings.ollamaBaseURL.absoluteString)")
         case .notInstalled:
-            "Die Ollama-App wurde unter /Applications nicht gefunden."
+            String(localized: "The Ollama app was not found in /Applications.")
         case .starting:
-            "Die Ollama-App wird im Hintergrund geöffnet."
+            String(localized: "The Ollama app is opening in the background.")
         default:
             settings.ollamaBaseURL.absoluteString
         }
@@ -74,14 +74,14 @@ struct OllamaCard: View {
 
     private var modelSummary: String {
         guard ollama.state.isConnected else { return "–" }
-        return "\(ollama.chatModels.count) Chat · \(ollama.embeddingModels.count) Embedding"
+        return String(localized: "\(ollama.chatModels.count) chat · \(ollama.embeddingModels.count) embedding")
     }
 
     @ViewBuilder
     private var actionButton: some View {
         switch ollama.state {
         case .unreachable where ollama.canLaunch:
-            Button("Ollama starten") {
+            Button("Start Ollama") {
                 Task { await ollama.launchOllama() }
             }
         case .starting:
@@ -90,11 +90,11 @@ struct OllamaCard: View {
             Button {
                 Task { await ollama.reloadModels() }
             } label: {
-                Label("Modelle aktualisieren", systemImage: "arrow.clockwise")
+                Label("Refresh Models", systemImage: "arrow.clockwise")
             }
             .labelStyle(.iconOnly)
             .buttonStyle(.borderless)
-            .help("Modell-Liste neu laden")
+            .help("Reload model list")
         default:
             EmptyView()
         }
@@ -121,7 +121,7 @@ private struct HintRow: View {
                 Image(systemName: "doc.on.doc")
             }
             .buttonStyle(.borderless)
-            .help("Befehl kopieren")
+            .help("Copy command")
         }
         .font(.callout)
     }

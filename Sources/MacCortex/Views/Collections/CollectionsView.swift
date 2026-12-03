@@ -39,18 +39,18 @@ private struct CollectionListView: View {
 
     var body: some View {
         content
-            .navigationTitle("Mappen")
+            .navigationTitle("Collections")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Menu {
-                        Button("Neue Themenmappe …") { showsCreate = true }
+                        Button("New Topic Collection …") { showsCreate = true }
                             .keyboardShortcut("n", modifiers: .command)
-                        Button("Neue Notfallmappe …") { showsCreateEmergency = true }
+                        Button("New Emergency Folder …") { showsCreateEmergency = true }
                     } label: {
-                        Label("Neue Mappe", systemImage: "plus")
+                        Label("New Collection", systemImage: "plus")
                     }
                     .menuIndicator(.hidden)
-                    .help("Neue Themenmappe (⌘N) oder Notfallmappe")
+                    .help("New topic collection (⌘N) or emergency folder")
                 }
             }
             .sheet(isPresented: $showsCreateEmergency) {
@@ -96,20 +96,20 @@ private struct CollectionListView: View {
     @ViewBuilder
     private var content: some View {
         if let error = collections.loadError {
-            ContentUnavailableView("Mappen konnten nicht geladen werden", systemImage: "exclamationmark.triangle", description: Text(error))
+            ContentUnavailableView("Collections could not be loaded", systemImage: "exclamationmark.triangle", description: Text(error))
         } else if !collections.isLoaded {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if collections.summaries.isEmpty {
             ContentUnavailableView {
-                Label("Noch keine Mappen", systemImage: "briefcase")
+                Label("No collections yet", systemImage: "briefcase")
             } description: {
-                Text("Eine Mappe sammelt Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“ – oder als Notfallmappe deine wichtigsten persönlichen Unterlagen. MacCortex schlägt passende Dateien vor, du entscheidest, was hineinkommt – und kannst die Mappe später jederzeit aktualisieren.")
+                Text("A collection gathers documents on a topic, e.g. “Agile project management” – or, as an emergency folder, your most important personal papers. MacCortex suggests matching files, you decide what goes in – and you can refresh the collection at any time.")
             } actions: {
                 HStack {
-                    Button("Neue Themenmappe") { showsCreate = true }
+                    Button("New Topic Collection") { showsCreate = true }
                         .buttonStyle(.borderedProminent)
-                    Button("Neue Notfallmappe") { showsCreateEmergency = true }
+                    Button("New Emergency Folder") { showsCreateEmergency = true }
                 }
             }
         } else {
@@ -134,8 +134,8 @@ private struct CollectionListView: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .help("Aktualisieren, bearbeiten, exportieren oder löschen")
-                    .accessibilityLabel("Aktionen für „\(summary.collection.name)“")
+                    .help("Refresh, edit, export or delete")
+                    .accessibilityLabel("Actions for “\(summary.collection.name)”")
                 }
                 .contextMenu { actions(for: summary) }
             }
@@ -150,9 +150,9 @@ private struct CollectionListView: View {
     /// Dieselben Aktionen im „⋯“-Menü der Zeile und im Rechtsklick-Menü.
     @ViewBuilder
     private func actions(for summary: CollectionSummary) -> some View {
-        Button("Aktualisieren") { collections.refresh(summary.id) }
+        Button("Refresh") { collections.refresh(summary.id) }
             .disabled(collections.isSearching(summary.id))
-        Button("Bearbeiten …") {
+        Button("Edit …") {
             let collection = summary.collection
             Task {
                 let folders = await collections.loadSearchFolders(collection.id)
@@ -166,10 +166,10 @@ private struct CollectionListView: View {
                 }
             }
         }
-        Button("Exportieren …") { exporting = summary.collection }
+        Button("Export …") { exporting = summary.collection }
             .disabled(summary.acceptedCount == 0)
         Divider()
-        Button("Löschen …", role: .destructive) { deleting = summary.collection }
+        Button("Delete …", role: .destructive) { deleting = summary.collection }
     }
 }
 
@@ -194,11 +194,11 @@ private struct CollectionSummaryRow: View {
                         ProgressView()
                             .controlSize(.small)
                     } else if summary.newCount > 0 {
-                        NewBadge(text: summary.newCount == 1 ? "1 neu" : "\(summary.newCount) neu")
-                            .help("Neue passende Dokumente seit der letzten Aktualisierung")
+                        NewBadge(text: summary.newCount == 1 ? String(localized: "1 new") : String(localized: "\(summary.newCount) new"))
+                            .help("New matching documents since the last refresh")
                     }
                 }
-                Text(summary.collection.kind == .emergency ? "Notfallmappe · wichtige persönliche Unterlagen" : summary.collection.topic)
+                Text(summary.collection.kind == .emergency ? String(localized: "Emergency folder · important personal papers") : summary.collection.topic)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -211,12 +211,12 @@ private struct CollectionSummaryRow: View {
     }
 
     private var details: String {
-        var parts = [summary.acceptedCount == 1 ? "1 Dokument" : "\(summary.acceptedCount) Dokumente"]
+        var parts = [summary.acceptedCount == 1 ? String(localized: "1 document") : String(localized: "\(summary.acceptedCount) documents")]
         if summary.suggestedCount > 0 {
-            parts.append(summary.suggestedCount == 1 ? "1 Vorschlag" : "\(summary.suggestedCount) Vorschläge")
+            parts.append(summary.suggestedCount == 1 ? String(localized: "1 suggestion") : String(localized: "\(summary.suggestedCount) suggestions"))
         }
         if let date = summary.collection.lastRefresh {
-            parts.append("aktualisiert " + date.formatted(.relative(presentation: .named)))
+            parts.append(String(localized: "updated \(date.formatted(.relative(presentation: .named)))"))
         }
         return parts.joined(separator: " · ")
     }
@@ -238,7 +238,7 @@ private struct TopicEditing: Identifiable {
 
 /// Kleine Plakette für neue Vorschläge.
 struct NewBadge: View {
-    var text = "neu"
+    var text = String(localized: "new")
 
     var body: some View {
         Text(text)
@@ -257,13 +257,13 @@ extension View {
         onDelete: @escaping (DocumentCollection) -> Void
     ) -> some View {
         confirmationDialog(
-            "„\(item.wrappedValue?.name ?? "")“ löschen?",
+            String(localized: "Delete “\(item.wrappedValue?.name ?? "")”?"),
             isPresented: Binding(get: { item.wrappedValue != nil }, set: { if !$0 { item.wrappedValue = nil } }),
             presenting: item.wrappedValue
         ) { collection in
-            Button("Mappe löschen", role: .destructive) { onDelete(collection) }
+            Button("Delete Collection", role: .destructive) { onDelete(collection) }
         } message: { _ in
-            Text("Die Mappe und deine Auswahl werden gelöscht. Deine Dateien bleiben unverändert.")
+            Text("The collection and your selection will be deleted. Your files remain unchanged.")
         }
     }
 }

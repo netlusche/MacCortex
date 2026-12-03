@@ -10,11 +10,11 @@ enum FileStatus: String, Sendable, CaseIterable {
 
     var title: String {
         switch self {
-        case .indexed: "Indexiert"
-        case .noText: "Kein Text"
-        case .failed: "Fehler"
-        case .cloudOnly: "Nur in der Cloud"
-        case .tooLarge: "Zu groß"
+        case .indexed: String(localized: "Indexed")
+        case .noText: String(localized: "No Text")
+        case .failed: String(localized: "Errors")
+        case .cloudOnly: String(localized: "Only in the Cloud")
+        case .tooLarge: String(localized: "Too Large")
         }
     }
 }

@@ -6,9 +6,9 @@ struct IndexCard: View {
     @State private var confirmReset = false
 
     var body: some View {
-        DashboardCard(title: "Wissensindex", systemImage: "books.vertical") {
+        DashboardCard(title: "Knowledge Index", systemImage: "books.vertical") {
             Menu {
-                Button("Index zurücksetzen …", role: .destructive) { confirmReset = true }
+                Button("Reset Index …", role: .destructive) { confirmReset = true }
                     .disabled(indexing.isSyncing)
             } label: {
                 Image(systemName: "ellipsis.circle")
@@ -16,7 +16,7 @@ struct IndexCard: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Weitere Aktionen")
+            .help("More Actions")
         } content: {
             metrics
 
@@ -28,9 +28,9 @@ struct IndexCard: View {
                 NoticeRow(
                     systemImage: "arrow.triangle.2.circlepath",
                     tint: .orange,
-                    text: "Der Index wurde mit „\(OllamaModel.normalizedName(mismatch.indexed))“ erstellt. Für „\(OllamaModel.normalizedName(mismatch.selected))“ muss er neu aufgebaut werden."
+                    text: String(localized: "The index was built with “\(OllamaModel.normalizedName(mismatch.indexed))”. It must be rebuilt for “\(OllamaModel.normalizedName(mismatch.selected))”.")
                 ) {
-                    Button("Neu aufbauen") { confirmReset = true }
+                    Button("Rebuild") { confirmReset = true }
                         .disabled(indexing.isSyncing)
                 }
             }
@@ -47,12 +47,12 @@ struct IndexCard: View {
                 idleFooter
             }
         }
-        .confirmationDialog("Index zurücksetzen?", isPresented: $confirmReset) {
-            Button("Zurücksetzen und neu aufbauen", role: .destructive) {
+        .confirmationDialog("Reset Index?", isPresented: $confirmReset) {
+            Button("Reset and Rebuild", role: .destructive) {
                 Task { await indexing.resetIndex() }
             }
         } message: {
-            Text("Alle indexierten Inhalte werden gelöscht und mit „\(OllamaModel.normalizedName(settings.embeddingModel))“ neu berechnet. Deine Dateien bleiben unverändert.")
+            Text("All indexed content will be deleted and recomputed with “\(OllamaModel.normalizedName(settings.embeddingModel))”. Your files remain unchanged.")
         }
     }
 
@@ -60,12 +60,12 @@ struct IndexCard: View {
 
     private var metrics: some View {
         HStack(alignment: .top, spacing: 0) {
-            Metric(value: indexing.stats.indexedFiles.formatted(), label: "Dateien")
+            Metric(value: indexing.stats.indexedFiles.formatted(), label: "Files")
             Metric(value: indexing.stats.chunkCount.formatted(), label: "Chunks")
-            Metric(value: lastSyncText, label: "Letzter Sync")
+            Metric(value: lastSyncText, label: "Last Sync")
             Metric(
                 value: ByteCountFormatter.string(fromByteCount: indexing.stats.databaseBytes, countStyle: .file),
-                label: "Speicher"
+                label: "Storage"
             )
         }
     }
@@ -91,26 +91,28 @@ struct IndexCard: View {
             default:
                 ProgressView()
                     .progressViewStyle(.linear)
-                Text("Ordner werden durchsucht …")
+                Text("Scanning folders …")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
 
             HStack {
                 if indexing.isPaused {
-                    Button("Fortsetzen", systemImage: "play.fill") { indexing.resume() }
+                    Button("Resume", systemImage: "play.fill") { indexing.resume() }
                 } else {
-                    Button("Pausieren", systemImage: "pause.fill") { indexing.pause() }
+                    Button("Pause", systemImage: "pause.fill") { indexing.pause() }
                 }
-                Button("Abbrechen", role: .cancel) { indexing.cancel() }
+                Button("Cancel", role: .cancel) { indexing.cancel() }
             }
             .controlSize(.small)
         }
     }
 
     private func progressText(processed: Int, total: Int, file: String?) -> String {
-        let prefix = indexing.isPaused ? "Pausiert bei" : "Indexiere"
-        let count = "\(prefix) \(min(processed + 1, total)) von \(total)"
+        let position = min(processed + 1, total)
+        let count = indexing.isPaused
+            ? String(localized: "Paused at \(position) of \(total)")
+            : String(localized: "Indexing \(position) of \(total)")
         guard let file, processed < total else { return count }
         return "\(count) · \(file)"
     }
@@ -124,7 +126,7 @@ struct IndexCard: View {
                     Text(summaryText(summary))
                 }
                 if let model = indexing.indexedModel {
-                    Text("Embedding-Modell des Index: \(OllamaModel.normalizedName(model))")
+                    Text("Embedding model of the index: \(OllamaModel.normalizedName(model))")
                 }
             }
             .font(.callout)
@@ -133,12 +135,12 @@ struct IndexCard: View {
             Spacer()
 
             if !settings.hasEnabledFolders {
-                Label("Erst unten einen Ordner einschalten", systemImage: "arrow.down.circle")
+                Label("Turn on a folder below first", systemImage: "arrow.down.circle")
                     .font(.callout)
                     .foregroundStyle(.orange)
             }
 
-            Button("Jetzt synchronisieren", systemImage: "arrow.triangle.2.circlepath") {
+            Button("Sync Now", systemImage: "arrow.triangle.2.circlepath") {
                 indexing.sync()
             }
             .disabled(!settings.hasEnabledFolders || indexing.modelMismatch != nil)
@@ -147,33 +149,33 @@ struct IndexCard: View {
     }
 
     private var syncButtonHelp: String {
-        if !settings.hasEnabledFolders { return "Schalte unten mindestens einen Ordner ein, um zu synchronisieren." }
-        if indexing.modelMismatch != nil { return "Der Index muss zuerst mit dem gewählten Embedding-Modell neu aufgebaut werden." }
-        return "Neue und geänderte Dateien indexieren"
+        if !settings.hasEnabledFolders { return String(localized: "Turn on at least one folder below to sync.") }
+        if indexing.modelMismatch != nil { return String(localized: "The index must first be rebuilt with the selected embedding model.") }
+        return String(localized: "Index new and changed files")
     }
 
     private func summaryText(_ summary: SyncSummary) -> String {
-        guard summary.changedAnything else { return "Zuletzt: alles aktuell" }
+        guard summary.changedAnything else { return String(localized: "Last sync: everything up to date") }
         var parts: [String] = []
-        if summary.added > 0 { parts.append("\(summary.added) neu") }
-        if summary.updated > 0 { parts.append("\(summary.updated) aktualisiert") }
-        if summary.deleted > 0 { parts.append("\(summary.deleted) entfernt") }
+        if summary.added > 0 { parts.append(String(localized: "\(summary.added) new")) }
+        if summary.updated > 0 { parts.append(String(localized: "\(summary.updated) updated")) }
+        if summary.deleted > 0 { parts.append(String(localized: "\(summary.deleted) removed")) }
         let afterUpdate = summary.reprocessed + summary.refreshed
-        if afterUpdate > 0 { parts.append("\(afterUpdate) nach Update neu geprüft (\(summary.reprocessed) neu eingebettet)") }
+        if afterUpdate > 0 { parts.append(String(localized: "\(afterUpdate) rechecked after update (\(summary.reprocessed) re-embedded)")) }
         let problems = summary.failed + summary.noText + summary.skipped
-        if problems > 0 { parts.append("\(problems) mit Hinweis") }
-        return "Zuletzt: " + parts.joined(separator: ", ")
+        if problems > 0 { parts.append(String(localized: "\(problems) with notices")) }
+        return String(localized: "Last sync: \(parts.joined(separator: ", "))")
     }
 
     @ViewBuilder
     private func noticeView(_ notice: IndexingController.Notice) -> some View {
         switch notice {
         case .ollamaUnavailable:
-            NoticeRow(systemImage: "pause.circle", tint: .orange, text: "Sync angehalten – Ollama ist nicht erreichbar.") {
-                Button("Erneut versuchen") { indexing.sync() }
+            NoticeRow(systemImage: "pause.circle", tint: .orange, text: String(localized: "Sync paused – Ollama is not reachable.")) {
+                Button("Try Again") { indexing.sync() }
             }
         case .cancelled:
-            NoticeRow(systemImage: "stop.circle", tint: .secondary, text: "Sync abgebrochen. Bereits verarbeitete Dateien bleiben im Index.")
+            NoticeRow(systemImage: "stop.circle", tint: .secondary, text: String(localized: "Sync cancelled. Files already processed stay in the index."))
         case .failed(let message):
             NoticeRow(systemImage: "exclamationmark.triangle", tint: .red, text: message)
         }
@@ -182,7 +184,7 @@ struct IndexCard: View {
 
 private struct Metric: View {
     let value: String
-    let label: String
+    let label: LocalizedStringKey
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {

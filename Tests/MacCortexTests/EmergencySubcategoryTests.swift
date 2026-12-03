@@ -31,8 +31,8 @@ struct EmergencySubcategoryTests {
         #expect(categories.isActive(liability))
         categories[0].isApplicable = false   // Versicherungen
         #expect(!categories.isActive(liability))
-        #expect(categories.pathTitle(of: "insurance-liability") == "Versicherungen › Haftpflicht")
-        #expect(categories.pathTitle(of: "taxes") == "Steuern")
+        #expect(categories.pathTitle(of: "insurance-liability") == "Insurance › Liability")
+        #expect(categories.pathTitle(of: "taxes") == "Taxes")
         #expect(categories.topLevelKey(of: "insurance-home") == "insurance")
     }
 

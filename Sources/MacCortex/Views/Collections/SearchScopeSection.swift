@@ -16,11 +16,11 @@ struct SearchScopeSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Suchbereich")
+            Text("Search Scope")
                 .font(.headline)
-            Picker("Suchbereich", selection: $isRestricted) {
-                Text("Alle Ordner im Index").tag(false)
-                Text("Nur bestimmte Ordner").tag(true)
+            Picker("Search Scope", selection: $isRestricted) {
+                Text("All folders in the index").tag(false)
+                Text("Only specific folders").tag(true)
             }
             .pickerStyle(.radioGroup)
             .horizontalRadioGroupLayout()
@@ -45,7 +45,7 @@ struct SearchScopeSection: View {
             .frame(height: 104)
             .overlay {
                 if isRestricted, folders.isEmpty {
-                    Text("Noch kein Ordner gewählt")
+                    Text("No folder chosen yet")
                         .font(.callout)
                         .foregroundStyle(.tertiary)
                 }
@@ -54,12 +54,12 @@ struct SearchScopeSection: View {
             .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
 
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Button("Ordner wählen …", action: chooseFolders)
+                Button("Choose Folders …", action: chooseFolders)
                     .disabled(!isRestricted)
                 Group {
                     if isRestricted, !rejected.isEmpty {
                         // Zeichen statt Symbol: gleiche Zeilenhöhe wie der normale Hinweis, damit nichts verrutscht.
-                        Text("⚠︎ ").foregroundStyle(.orange)
+                        Text(verbatim: "⚠︎ ").foregroundStyle(.orange)
                             + Text(rejectedMessage)
                     } else {
                         Text(caption)
@@ -74,10 +74,10 @@ struct SearchScopeSection: View {
     }
 
     private var caption: String {
-        if !isRestricted { return "Durchsucht alles, was MacCortex indexiert – Ordner verwaltest du unter Übersicht → Ordner." }
+        if !isRestricted { return String(localized: "Searches everything MacCortex indexes – manage folders under Overview → Folders.") }
         return folders.isEmpty
-            ? "Wähle mindestens einen Ordner – Unterordner werden mit durchsucht."
-            : "Unterordner werden mit durchsucht."
+            ? String(localized: "Choose at least one folder – subfolders are searched too.")
+            : String(localized: "Subfolders are searched too.")
     }
 
     private func folderRow(_ folder: String, removable: Bool) -> some View {
@@ -92,7 +92,7 @@ struct SearchScopeSection: View {
 
     private func chooseFolders() {
         guard let choice = ScopeFolders.choose(
-            message: "Wähle Ordner aus deinem Index, die diese Mappe durchsuchen soll.", roots: indexedRoots
+            message: String(localized: "Choose folders from your index for this collection to search."), roots: indexedRoots
         ) else { return }
         rejected = choice.rejected
         folders = CollectionFolders.withoutNested(folders + choice.accepted)
@@ -125,7 +125,7 @@ enum ScopeFolders {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = true
-        panel.prompt = "Wählen"
+        panel.prompt = String(localized: "Choose")
         panel.message = message
         if let first = roots.first { panel.directoryURL = URL(fileURLWithPath: first, isDirectory: true) }
         guard panel.runModal() == .OK else { return nil }
@@ -134,9 +134,10 @@ enum ScopeFolders {
     }
 
     static func rejectedMessage(_ rejected: [String]) -> String {
-        let names = rejected.prefix(3).map { "„\(CollectionFolders.displayName($0))“" }.joined(separator: ", ")
-        let verb = rejected.count == 1 ? "liegt" : "liegen"
-        return "\(names) \(verb) nicht im Index – füge den Ordner unter Übersicht → Ordner hinzu."
+        let names = rejected.prefix(3).map { String(localized: "“\(CollectionFolders.displayName($0))”") }.joined(separator: ", ")
+        return rejected.count == 1
+            ? String(localized: "\(names) is not in the index – add the folder under Overview → Folders.")
+            : String(localized: "\(names) are not in the index – add the folders under Overview → Folders.")
     }
 }
 
@@ -157,7 +158,7 @@ struct ScopeFolderRow: View {
                 Text(CollectionFolders.displayName(folder))
                     .foregroundStyle(removable ? .primary : .secondary)
                     .lineLimit(1)
-                Text(isIndexed ? CollectionFolders.displayPath(folder) : "Nicht mehr im Index – wird nicht durchsucht")
+                Text(isIndexed ? CollectionFolders.displayPath(folder) : String(localized: "No longer in the index – not searched"))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -170,8 +171,8 @@ struct ScopeFolderRow: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.borderless)
-                .help("Aus dem Suchbereich entfernen")
-                .accessibilityLabel("„\(CollectionFolders.displayName(folder))“ aus dem Suchbereich entfernen")
+                .help("Remove from search scope")
+                .accessibilityLabel("Remove “\(CollectionFolders.displayName(folder))” from search scope")
             }
         }
         .padding(.vertical, compact ? 4 : 6)
@@ -195,12 +196,12 @@ struct CategoryScopeControl: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                Text("Suchbereich")
+                Text("Search Scope")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Picker("Suchbereich", selection: $ownScope) {
+                Picker("Search Scope", selection: $ownScope) {
                     Text(inheritedTitle).tag(false)
-                    Text("Nur bestimmte Ordner").tag(true)
+                    Text("Only specific folders").tag(true)
                 }
                 .pickerStyle(.menu)
                 .labelsHidden()
@@ -225,20 +226,20 @@ struct CategoryScopeControl: View {
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.quaternary))
                 }
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
-                    Button("Ordner wählen …") {
+                    Button("Choose Folders …") {
                         guard let choice = ScopeFolders.choose(
-                            message: "Wähle Ordner aus deinem Index, die diese Kategorie durchsuchen soll.", roots: roots
+                            message: String(localized: "Choose folders from your index for this category to search."), roots: roots
                         ) else { return }
                         rejected = choice.rejected
                         folders = CollectionFolders.withoutNested(folders + choice.accepted)
                     }
                     Group {
                         if !rejected.isEmpty {
-                            Text("⚠︎ ").foregroundStyle(.orange) + Text(ScopeFolders.rejectedMessage(rejected))
+                            Text(verbatim: "⚠︎ ").foregroundStyle(.orange) + Text(ScopeFolders.rejectedMessage(rejected))
                         } else {
                             Text(folders.isEmpty
-                                 ? "Ohne Ordner gilt der übergeordnete Suchbereich."
-                                 : "Ersetzt den übergeordneten Suchbereich; Unterordner werden mit durchsucht.")
+                                 ? String(localized: "Without folders, the parent search scope applies.")
+                                 : String(localized: "Replaces the parent search scope; subfolders are searched too."))
                         }
                     }
                     .font(.caption)
@@ -264,15 +265,14 @@ struct SearchScopeHint: View {
     var body: some View {
         if !folders.isEmpty {
             Label {
-                Text("Durchsucht nur: " + folders.map(CollectionFolders.displayName).joined(separator: ", "))
+                Text(String(localized: "Searches only: \(folders.map(CollectionFolders.displayName).joined(separator: ", "))"))
                     .lineLimit(1)
                     .truncationMode(.tail)
             } icon: {
                 Image(systemName: "scope")
             }
             .foregroundStyle(.secondary)
-            .help("Suchbereich: " + folders.map(CollectionFolders.displayPath).joined(separator: ", ")
-                  + " – ändern unter „Bearbeiten …“")
+            .help(String(localized: "Search scope: \(folders.map(CollectionFolders.displayPath).joined(separator: ", ")) – change under “Edit …”"))
         }
     }
 }

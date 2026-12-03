@@ -79,7 +79,7 @@ struct CollectionExportTests {
         let plan = CollectionExporter.plan(collection: collection(), items: items, createdAt: date)
 
         #expect(plan.missing == ["weg.txt"])
-        #expect(plan.files.map(\.packagePath) == ["Dokumente/a.txt", "Dokumente/b.txt"])
+        #expect(plan.files.map(\.packagePath) == ["Documents/a.txt", "Documents/b.txt"])
         #expect(plan.files.map(\.source.lastPathComponent) == ["a.txt", "b-kopie.txt"])
         #expect(plan.overview.documents.map(\.number) == [1, 2])
         #expect(plan.totalBytes == 2)
@@ -161,10 +161,10 @@ struct CollectionExportTests {
 
         let entries = try readZip(destination, password: nil)
         let root = "Prüfung & Co/"
-        #expect(entries[root + "Dokumente/Angebot.txt"]?.text == "Inhalt")
-        #expect(entries[root + "Übersicht.md"]?.text.contains("[Angebot.txt](Dokumente/Angebot.txt)") == true)
-        #expect(entries[root + "Übersicht.html"]?.text.contains("Dokumente/Angebot.txt") == true)
-        #expect(entries[root + "Übersicht.pdf"]?.text.hasPrefix("%PDF") == true)
+        #expect(entries[root + "Documents/Angebot.txt"]?.text == "Inhalt")
+        #expect(entries[root + "Overview.md"]?.text.contains("[Angebot.txt](Documents/Angebot.txt)") == true)
+        #expect(entries[root + "Overview.html"]?.text.contains("Documents/Angebot.txt") == true)
+        #expect(entries[root + "Overview.pdf"]?.text.hasPrefix("%PDF") == true)
         #expect(phases.first == .copying(done: 0, total: 1))
         #expect(phases.last == .packing(.plainZip))
         // Der Zwischenordner mit den unverschlüsselten Kopien ist wieder weg.
@@ -194,10 +194,10 @@ struct CollectionExportTests {
         try await CollectionExporter.export(plan, format: .aesZip, password: "geheim-123", to: destination) { _ in }
 
         let entries = try readZip(destination, password: "geheim-123")
-        #expect(entries["Notfall/Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf"]?.text == "Haftpflicht")
-        #expect(entries["Notfall/Dokumente/02 Steuern/Bescheid.pdf"]?.text == "Steuer")
-        #expect(entries["Notfall/Dokumente/01 Versicherungen/01 Haftpflicht/Police.pdf"]?.encrypted == true)
-        #expect(entries["Notfall/Übersicht.html"]?.text.contains("Notfallmappe") == true)
-        #expect(entries["Notfall/Übersicht.pdf"]?.text.hasPrefix("%PDF") == true)
+        #expect(entries["Notfall/Documents/01 Insurance/01 Liability/Police.pdf"]?.text == "Haftpflicht")
+        #expect(entries["Notfall/Documents/02 Taxes/Bescheid.pdf"]?.text == "Steuer")
+        #expect(entries["Notfall/Documents/01 Insurance/01 Liability/Police.pdf"]?.encrypted == true)
+        #expect(entries["Notfall/Overview.html"]?.text.contains("Emergency Folder") == true)
+        #expect(entries["Notfall/Overview.pdf"]?.text.hasPrefix("%PDF") == true)
     }
 }

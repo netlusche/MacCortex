@@ -72,7 +72,7 @@ struct PDFExtractor: DocumentExtractor {
     var recognizeText = true
 
     func extract(from url: URL) throws -> ExtractedDocument {
-        guard let document = PDFDocument(url: url) else { throw ExtractionError.corrupt("PDF konnte nicht geöffnet werden") }
+        guard let document = PDFDocument(url: url) else { throw ExtractionError.corrupt(String(localized: "PDF could not be opened")) }
         return try Self.extract(document, method: "PDFKit", recognizeText: recognizeText)
     }
 

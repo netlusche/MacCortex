@@ -1,0 +1,6614 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "" : {
+      "shouldTranslate" : false
+    },
+    " · ⌫ exclude" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · ⌫ ausschließen"
+          }
+        }
+      }
+    },
+    " · ⏎ add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " · ⏎ aufnehmen"
+          }
+        }
+      }
+    },
+    " – Overview.pdf" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : " – Übersicht.pdf"
+          }
+        }
+      }
+    },
+    "%@ are ambiguous and may stand for something else in other documents. Spell out abbreviations and add related terms, e.g. “photovoltaics, solar system, inverter” instead of “PV system”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sind mehrdeutig und stehen in anderen Dokumenten womöglich für etwas anderes. Schreib Abkürzungen aus und ergänze verwandte Begriffe, z. B. „Photovoltaik, Solaranlage, Wechselrichter“ statt „PV Anlage“."
+          }
+        }
+      }
+    },
+    "%@ are not in the index – add the folders under Overview → Folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ liegen nicht im Index – füge den Ordner unter Übersicht → Ordner hinzu."
+          }
+        }
+      }
+    },
+    "%@ files indexed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Dateien indexiert"
+          }
+        }
+      }
+    },
+    "%@ is ambiguous and may stand for something else in other documents. Spell out abbreviations and add related terms, e.g. “photovoltaics, solar system, inverter” instead of “PV system”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ist mehrdeutig und steht in anderen Dokumenten womöglich für etwas anderes. Schreib Abkürzungen aus und ergänze verwandte Begriffe, z. B. „Photovoltaik, Solaranlage, Wechselrichter“ statt „PV Anlage“."
+          }
+        }
+      }
+    },
+    "%@ is not in the index – add the folder under Overview → Folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ liegt nicht im Index – füge den Ordner unter Übersicht → Ordner hinzu."
+          }
+        }
+      }
+    },
+    "%@ · %@ · Emergency overview as PDF, HTML and Markdown · Folder per category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ · Notfall-Übersicht als PDF, HTML und Markdown · Ordner je Kategorie"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · Emergency overview as PDF, HTML and Markdown · Folder per category"
+          }
+        }
+      }
+    },
+    "%@ · %@ · Overview as PDF, HTML and Markdown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@ · Übersicht als PDF, HTML und Markdown"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · %2$@ · Overview as PDF, HTML and Markdown"
+          }
+        }
+      }
+    },
+    "%@ · as of %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · Stand %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · as of %2$@"
+          }
+        }
+      }
+    },
+    "%@, %lld of them pinned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, davon %lld angepinnt"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$lld of them pinned"
+          }
+        }
+      }
+    },
+    "%lld" : {
+      "shouldTranslate" : false
+    },
+    "%lld %%" : {
+      "shouldTranslate" : false
+    },
+    "%lld chat · %lld embedding" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chat · %lld Embedding"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld chat · %2$lld embedding"
+          }
+        }
+      }
+    },
+    "%lld chats saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats gespeichert"
+          }
+        }
+      }
+    },
+    "%lld documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente"
+          }
+        }
+      }
+    },
+    "%lld documents in the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente in der Mappe"
+          }
+        }
+      }
+    },
+    "%lld documents no longer exist and will be left out: %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente gibt es nicht mehr und werden weggelassen: %@."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld documents no longer exist and will be left out: %2$@."
+          }
+        }
+      }
+    },
+    "%lld documents selected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente ausgewählt."
+          }
+        }
+      }
+    },
+    "%lld entries are not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Einträge sind nicht geprüft – die Angaben wurden automatisch aus den Dokumenten übernommen und können Fehler enthalten. Im Zweifel gilt das Dokument."
+          }
+        }
+      }
+    },
+    "%lld entries are not checked. They go into the overview marked “not checked” – best check them in the overview first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Einträge sind nicht geprüft. Sie kommen mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe sie am besten vorher in der Übersicht."
+          }
+        }
+      }
+    },
+    "%lld new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld neu"
+          }
+        }
+      }
+    },
+    "%lld new suggestions found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld neue Vorschläge gefunden"
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld categories with documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Kategorien mit Dokumenten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld categories with documents"
+          }
+        }
+      }
+    },
+    "%lld of %lld subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Unterkategorien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld subcategories"
+          }
+        }
+      }
+    },
+    "%lld of %lld subcategories with documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Unterkategorien mit Dokumenten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld subcategories with documents"
+          }
+        }
+      }
+    },
+    "%lld pages · A4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Seiten · A4"
+          }
+        }
+      }
+    },
+    "%lld rechecked after update (%lld re-embedded)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld nach Update neu geprüft (%lld neu eingebettet)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld rechecked after update (%2$lld re-embedded)"
+          }
+        }
+      }
+    },
+    "%lld removed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld entfernt"
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ausgewählt"
+          }
+        }
+      }
+    },
+    "%lld subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Unterkategorien"
+          }
+        }
+      }
+    },
+    "%lld suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Vorschläge"
+          }
+        }
+      }
+    },
+    "%lld suggestions are waiting for your review." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Vorschläge warten auf deine Prüfung."
+          }
+        }
+      }
+    },
+    "%lld suggestions from “%@” hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Vorschläge aus „%@“ ausgeblendet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld suggestions from “%2$@” hidden"
+          }
+        }
+      }
+    },
+    "%lld suggestions hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Vorschläge ausgeblendet"
+          }
+        }
+      }
+    },
+    "%lld updated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld aktualisiert"
+          }
+        }
+      }
+    },
+    "%lld with notices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld mit Hinweis"
+          }
+        }
+      }
+    },
+    "+ %lld copies" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ %lld Kopien"
+          }
+        }
+      }
+    },
+    "+ 1 copy" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+ 1 Kopie"
+          }
+        }
+      }
+    },
+    "1 chat saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Chat gespeichert"
+          }
+        }
+      }
+    },
+    "1 document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Dokument"
+          }
+        }
+      }
+    },
+    "1 document in the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Dokument in der Mappe"
+          }
+        }
+      }
+    },
+    "1 entry is not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Eintrag ist nicht geprüft – die Angaben wurden automatisch aus den Dokumenten übernommen und können Fehler enthalten. Im Zweifel gilt das Dokument."
+          }
+        }
+      }
+    },
+    "1 entry is not checked. It goes into the overview marked “not checked” – best check it in the overview first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Eintrag ist nicht geprüft. Er kommt mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe ihn am besten vorher in der Übersicht."
+          }
+        }
+      }
+    },
+    "1 file indexed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Datei indexiert"
+          }
+        }
+      }
+    },
+    "1 new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 neu"
+          }
+        }
+      }
+    },
+    "1 new suggestion found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 neuer Vorschlag gefunden"
+          }
+        }
+      }
+    },
+    "1 page · A4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Seite · A4"
+          }
+        }
+      }
+    },
+    "1 subcategory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Unterkategorie"
+          }
+        }
+      }
+    },
+    "1 suggestion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Vorschlag"
+          }
+        }
+      }
+    },
+    "1 suggestion from “%@” hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Vorschlag aus „%@“ ausgeblendet"
+          }
+        }
+      }
+    },
+    "1 suggestion hidden" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Vorschlag ausgeblendet"
+          }
+        }
+      }
+    },
+    "1 suggestion is waiting for your review." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Vorschlag wartet auf deine Prüfung."
+          }
+        }
+      }
+    },
+    "A collection gathers documents on a topic, e.g. “Agile project management” – or, as an emergency folder, your most important personal papers. MacCortex suggests matching files, you decide what goes in – and you can refresh the collection at any time." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Mappe sammelt Dokumente zu einem Thema, z. B. „Agiles Projektmanagement“ – oder als Notfallmappe deine wichtigsten persönlichen Unterlagen. MacCortex schlägt passende Dateien vor, du entscheidest, was hineinkommt – und kannst die Mappe später jederzeit aktualisieren."
+          }
+        }
+      }
+    },
+    "A single word is often ambiguous. Add related terms so that MacCortex finds more precisely." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein einzelnes Wort ist oft mehrdeutig. Ergänze verwandte Begriffe, damit MacCortex genauer findet."
+          }
+        }
+      }
+    },
+    "Above the size limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über der Größengrenze"
+          }
+        }
+      }
+    },
+    "Accept All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle übernehmen"
+          }
+        }
+      }
+    },
+    "Accident" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unfall"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen"
+          }
+        }
+      }
+    },
+    "Actions for “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktionen für „%@“"
+          }
+        }
+      }
+    },
+    "Add" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Folder …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add a folder in the overview. As soon as documents are indexed, you can search here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in der Übersicht einen Ordner hinzu. Sobald Dokumente indexiert sind, kannst du hier suchen."
+          }
+        }
+      }
+    },
+    "Add a folder in the overview. Then you can ask questions about your documents here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge in der Übersicht einen Ordner hinzu. Danach kannst du hier Fragen zu deinen Dokumenten stellen."
+          }
+        }
+      }
+    },
+    "Add all %lld selected (⏎)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld ausgewählten aufnehmen (⏎)"
+          }
+        }
+      }
+    },
+    "Add all open suggestions to the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle offenen Vorschläge in die Mappe aufnehmen"
+          }
+        }
+      }
+    },
+    "Add papers to the collection under “Documents” – then MacCortex takes provider, numbers and contact from them. Details without a document, e.g. your family doctor or tax advisor, you create with “Add Entry”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm unter „Dokumente“ Unterlagen in die Mappe auf – dann übernimmt MacCortex daraus Anbieter, Nummern und Kontakt. Angaben ohne Dokument, z. B. Hausarzt oder Steuerberater, legst du mit „Eintrag hinzufügen“ an."
+          }
+        }
+      }
+    },
+    "Add suggestions under “Documents” – then the overview with a summary and short descriptions appears here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm unter „Dokumente“ Vorschläge auf – dann entsteht hier die Übersicht mit Zusammenfassung und Kurzbeschreibungen."
+          }
+        }
+      }
+    },
+    "Add suggestions with ✓ or ⏎." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimm Vorschläge mit ✓ oder ⏎ auf."
+          }
+        }
+      }
+    },
+    "Add to Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In die Mappe aufnehmen"
+          }
+        }
+      }
+    },
+    "Add to collection (⏎)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In die Mappe aufnehmen (⏎)"
+          }
+        }
+      }
+    },
+    "Address" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adresse"
+          }
+        }
+      }
+    },
+    "Adopt Suggested Subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgeschlagene Unterkategorien übernehmen"
+          }
+        }
+      }
+    },
+    "All Categories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Kategorien"
+          }
+        }
+      }
+    },
+    "All documents read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dokumente ausgelesen"
+          }
+        }
+      }
+    },
+    "All folders in the index" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Ordner im Index"
+          }
+        }
+      }
+    },
+    "All in “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle in „%@“"
+          }
+        }
+      }
+    },
+    "All indexed content will be deleted and recomputed with “%@”. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle indexierten Inhalte werden gelöscht und mit „%@“ neu berechnet. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Allow Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder zulassen"
+          }
+        }
+      }
+    },
+    "Answer in progress" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort läuft"
+          }
+        }
+      }
+    },
+    "Answer in “%@” is still running." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort in „%@“ läuft noch."
+          }
+        }
+      }
+    },
+    "Answers rely only on your indexed files – with source references.\nModel: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten stützen sich nur auf deine indexierten Dateien – mit Quellenangaben.\nModell: %@"
+          }
+        }
+      }
+    },
+    "Anyone who gets the file can read everything. Only for content that isn’t confidential." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder, der die Datei bekommt, kann alles lesen. Nur für Inhalte, die nicht vertraulich sind."
+          }
+        }
+      }
+    },
+    "Applies – Search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trifft zu – durchsuchen"
+          }
+        }
+      }
+    },
+    "Ask your Second Brain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag dein Second Brain"
+          }
+        }
+      }
+    },
+    "Ask your Second Brain …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag dein Second Brain …"
+          }
+        }
+      }
+    },
+    "Ask your documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag deine Dokumente"
+          }
+        }
+      }
+    },
+    "Ask your documents …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Frag deine Dokumente …"
+          }
+        }
+      }
+    },
+    "Automatic entries you have neither edited nor checked will be replaced. Deleted automatic entries may come back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch übernommene Einträge, die du weder bearbeitet noch geprüft hast, werden ersetzt. Gelöschte automatische Einträge können wiederkommen."
+          }
+        }
+      }
+    },
+    "Automatic start is only possible for a local Ollama address." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autostart ist nur für eine lokale Ollama-Adresse möglich."
+          }
+        }
+      }
+    },
+    "Automatically taken details come from your documents – please review and tick them. The categories are a suggestion, not legal advice." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch übernommene Angaben stammen aus deinen Dokumenten – bitte prüfen und abhaken. Die Kategorien sind ein Vorschlag, keine Rechtsberatung."
+          }
+        }
+      }
+    },
+    "Back to Suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu den Vorschlägen"
+          }
+        }
+      }
+    },
+    "Bank & Accounts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bank & Konten"
+          }
+        }
+      }
+    },
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
+          }
+        }
+      }
+    },
+    "Cancel the search – suggestions found so far remain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche abbrechen – bisherige Vorschläge bleiben"
+          }
+        }
+      }
+    },
+    "Categories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorien"
+          }
+        }
+      }
+    },
+    "Category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorie"
+          }
+        }
+      }
+    },
+    "Certificates & Records" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeugnisse & Nachweise"
+          }
+        }
+      }
+    },
+    "Chat" : {
+      "shouldTranslate" : false
+    },
+    "Chat History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat-Verlauf"
+          }
+        }
+      }
+    },
+    "Chat Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat-Modell"
+          }
+        }
+      }
+    },
+    "Chat …" : {
+      "shouldTranslate" : false
+    },
+    "Checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geprüft"
+          }
+        }
+      }
+    },
+    "Checking Ollama …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama wird geprüft …"
+          }
+        }
+      }
+    },
+    "Checking …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prüfe …"
+          }
+        }
+      }
+    },
+    "Checklist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Checkliste"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählen"
+          }
+        }
+      }
+    },
+    "Choose Folders …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner wählen …"
+          }
+        }
+      }
+    },
+    "Choose a chat model at the top right for descriptions and the summary." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für Beschreibungen und Zusammenfassung oben rechts ein Chat-Modell wählen."
+          }
+        }
+      }
+    },
+    "Choose a chat model at the top right to take details." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Übernehmen der Angaben oben rechts ein Chat-Modell wählen."
+          }
+        }
+      }
+    },
+    "Choose at least one folder – subfolders are searched too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle mindestens einen Ordner – Unterordner werden mit durchsucht."
+          }
+        }
+      }
+    },
+    "Choose folders for MacCortex to search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner, die MacCortex durchsuchen soll."
+          }
+        }
+      }
+    },
+    "Choose folders from your index for this category to search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner aus deinem Index, die diese Kategorie durchsuchen soll."
+          }
+        }
+      }
+    },
+    "Choose folders from your index for this collection to search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner aus deinem Index, die diese Mappe durchsuchen soll."
+          }
+        }
+      }
+    },
+    "Chunks" : {
+      "shouldTranslate" : false
+    },
+    "Clear Search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche löschen"
+          }
+        }
+      }
+    },
+    "Clear search (esc)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche leeren (esc)"
+          }
+        }
+      }
+    },
+    "Click a source to view it here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klicke auf eine Quelle, um sie hier anzusehen."
+          }
+        }
+      }
+    },
+    "Collapse" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuklappen"
+          }
+        }
+      }
+    },
+    "Collapse subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterkategorien zuklappen"
+          }
+        }
+      }
+    },
+    "Collapse “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ zuklappen"
+          }
+        }
+      }
+    },
+    "Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe"
+          }
+        }
+      }
+    },
+    "Collections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen"
+          }
+        }
+      }
+    },
+    "Collections could not be loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappen konnten nicht geladen werden"
+          }
+        }
+      }
+    },
+    "Compression method %u not supported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kompressionsmethode %u nicht unterstützt"
+          }
+        }
+      }
+    },
+    "Contact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontakt"
+          }
+        }
+      }
+    },
+    "Contains the search terms verbatim – that’s why it ranks high, even with lower similarity in meaning." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enthält die Suchbegriffe wörtlich – deshalb weit oben, auch bei niedrigerer Bedeutungs-Ähnlichkeit."
+          }
+        }
+      }
+    },
+    "Contract" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertrag"
+          }
+        }
+      }
+    },
+    "Contract, policy, account or tax number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vertrags-, Policen-, Konto- oder Steuernummer"
+          }
+        }
+      }
+    },
+    "Contracts & Will" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verträge & Testament"
+          }
+        }
+      }
+    },
+    "Copy Path" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfad kopieren"
+          }
+        }
+      }
+    },
+    "Copy command" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Befehl kopieren"
+          }
+        }
+      }
+    },
+    "Copying documents … %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente kopieren … %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Copying documents … %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Could not be read" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Create Description (1 missing)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschreibung erstellen (1 fehlt)"
+          }
+        }
+      }
+    },
+    "Create Descriptions (%lld missing)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschreibungen erstellen (%lld fehlen)"
+          }
+        }
+      }
+    },
+    "Create Summary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenfassung erstellen"
+          }
+        }
+      }
+    },
+    "Created automatically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch erstellt"
+          }
+        }
+      }
+    },
+    "Created automatically · %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch erstellt · %@"
+          }
+        }
+      }
+    },
+    "Created by the local language model – please review." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vom lokalen Sprachmodell erstellt – bitte prüfen."
+          }
+        }
+      }
+    },
+    "Created with MacCortex." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellt mit MacCortex."
+          }
+        }
+      }
+    },
+    "Creating ZIP archive …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP-Archiv erstellen …"
+          }
+        }
+      }
+    },
+    "Creating overview …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersicht erstellen …"
+          }
+        }
+      }
+    },
+    "Customer Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kundennummer"
+          }
+        }
+      }
+    },
+    "Database could not be opened: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenbank konnte nicht geöffnet werden: %@"
+          }
+        }
+      }
+    },
+    "Decompression failed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entpacken fehlgeschlagen"
+          }
+        }
+      }
+    },
+    "Delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
+          }
+        }
+      }
+    },
+    "Delete %lld Chats" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats löschen"
+          }
+        }
+      }
+    },
+    "Delete %lld Chats …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats löschen …"
+          }
+        }
+      }
+    },
+    "Delete %lld Chats?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Chats löschen?"
+          }
+        }
+      }
+    },
+    "Delete All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle löschen"
+          }
+        }
+      }
+    },
+    "Delete All Chats …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Chats löschen …"
+          }
+        }
+      }
+    },
+    "Delete All Chats?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Chats löschen?"
+          }
+        }
+      }
+    },
+    "Delete All Except Pinned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle außer angepinnten löschen"
+          }
+        }
+      }
+    },
+    "Delete Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat löschen"
+          }
+        }
+      }
+    },
+    "Delete Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe löschen"
+          }
+        }
+      }
+    },
+    "Delete Collection …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe löschen …"
+          }
+        }
+      }
+    },
+    "Delete “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ löschen?"
+          }
+        }
+      }
+    },
+    "Delete …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen …"
+          }
+        }
+      }
+    },
+    "Deleted chats can’t be restored. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gelöschte Chats lassen sich nicht wiederherstellen. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Describe what you’re looking for – a whole question works well.\n↓ selects a result · Space shows the preview · ⏎ opens · ⌘⏎ reveals in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschreibe, was du suchst – gern als ganze Frage.\n↓ wählt einen Treffer · Leertaste zeigt die Vorschau · ⏎ öffnet · ⌘⏎ zeigt im Finder"
+          }
+        }
+      }
+    },
+    "Details are correct – goes into the overview like this" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben stimmen – kommt so in die Übersicht"
+          }
+        }
+      }
+    },
+    "Details without a document, e.g. family doctor, tax advisor or employer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben ohne Dokument, z. B. Hausarzt, Steuerberater oder Arbeitgeber"
+          }
+        }
+      }
+    },
+    "Details your family needs in an emergency. Empty fields don’t appear in the overview." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben, die Angehörige im Notfall brauchen. Leere Felder erscheinen nicht in der Übersicht."
+          }
+        }
+      }
+    },
+    "Directory damaged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhaltsverzeichnis beschädigt"
+          }
+        }
+      }
+    },
+    "Document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokument"
+          }
+        }
+      }
+    },
+    "Document is password-protected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokument ist passwortgeschützt."
+          }
+        }
+      }
+    },
+    "Document:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokument:"
+          }
+        }
+      }
+    },
+    "Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente"
+          }
+        }
+      }
+    },
+    "Documents (%lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente (%lld)"
+          }
+        }
+      }
+    },
+    "Documents in the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente in der Mappe"
+          }
+        }
+      }
+    },
+    "Doesn’t Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trifft nicht zu"
+          }
+        }
+      }
+    },
+    "Doesn’t apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trifft nicht zu"
+          }
+        }
+      }
+    },
+    "Doesn’t apply – not searched" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trifft nicht zu – wird nicht durchsucht"
+          }
+        }
+      }
+    },
+    "Doesn’t apply:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trifft nicht zu:"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Categories …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kategorien bearbeiten …"
+          }
+        }
+      }
+    },
+    "Edit Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Emergency Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notfallmappe bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit Topic …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thema bearbeiten …"
+          }
+        }
+      }
+    },
+    "Edit description" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beschreibung bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit important notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wichtige Hinweise bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise bearbeiten"
+          }
+        }
+      }
+    },
+    "Edit or delete collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe bearbeiten oder löschen"
+          }
+        }
+      }
+    },
+    "Edit or delete entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag bearbeiten oder löschen"
+          }
+        }
+      }
+    },
+    "Edit …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bearbeiten …"
+          }
+        }
+      }
+    },
+    "Edited by you" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von dir bearbeitet"
+          }
+        }
+      }
+    },
+    "Email" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E-Mail"
+          }
+        }
+      }
+    },
+    "Embedding Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embedding-Modell"
+          }
+        }
+      }
+    },
+    "Embedding model of the index: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Embedding-Modell des Index: %@"
+          }
+        }
+      }
+    },
+    "Emergency Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notfallmappe"
+          }
+        }
+      }
+    },
+    "Emergency Overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notfall-Übersicht"
+          }
+        }
+      }
+    },
+    "Emergency folder · important personal papers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notfallmappe · wichtige persönliche Unterlagen"
+          }
+        }
+      }
+    },
+    "Empty entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leerer Eintrag"
+          }
+        }
+      }
+    },
+    "Empty or only images/scans" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer oder nur Bilder/Scans"
+          }
+        }
+      }
+    },
+    "Encrypted Disk Image (.dmg)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verschlüsseltes Disk-Image (.dmg)"
+          }
+        }
+      }
+    },
+    "Encrypting disk image …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disk-Image verschlüsseln …"
+          }
+        }
+      }
+    },
+    "Entry too large" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag zu groß"
+          }
+        }
+      }
+    },
+    "Entry truncated" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag abgeschnitten"
+          }
+        }
+      }
+    },
+    "Entry “%@” missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag „%@“ fehlt"
+          }
+        }
+      }
+    },
+    "Error %d" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehler %d"
+          }
+        }
+      }
+    },
+    "Errors" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehler"
+          }
+        }
+      }
+    },
+    "Everything reviewed. “Refresh” searches for new matching documents later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alles geprüft. „Aktualisieren“ sucht später nach neuen passenden Dokumenten."
+          }
+        }
+      }
+    },
+    "Exclude" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschließen"
+          }
+        }
+      }
+    },
+    "Exclude (⌫)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschließen (⌫)"
+          }
+        }
+      }
+    },
+    "Exclude Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner ausschließen"
+          }
+        }
+      }
+    },
+    "Exclude all %lld selected (⌫)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld ausgewählten ausschließen (⌫)"
+          }
+        }
+      }
+    },
+    "Excluded %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschlossen %lld"
+          }
+        }
+      }
+    },
+    "Excluded Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschlossene Ordner"
+          }
+        }
+      }
+    },
+    "Excluded documents don’t reappear as suggestions, even after a refresh." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschlossene Dokumente tauchen auch nach einer Aktualisierung nicht wieder als Vorschlag auf."
+          }
+        }
+      }
+    },
+    "Expand “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ aufklappen"
+          }
+        }
+      }
+    },
+    "Export Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe exportieren"
+          }
+        }
+      }
+    },
+    "Export Finished" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export fertig"
+          }
+        }
+      }
+    },
+    "Export “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ exportieren"
+          }
+        }
+      }
+    },
+    "Export …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren …"
+          }
+        }
+      }
+    },
+    "File ID not found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei-ID nicht gefunden"
+          }
+        }
+      }
+    },
+    "File Name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiname"
+          }
+        }
+      }
+    },
+    "File damaged or unknown format: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei beschädigt oder unbekanntes Format: %@"
+          }
+        }
+      }
+    },
+    "File format is not supported." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiformat wird nicht unterstützt."
+          }
+        }
+      }
+    },
+    "File not found – moved or deleted?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei nicht gefunden – verschoben oder gelöscht?"
+          }
+        }
+      }
+    },
+    "File not readable: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei nicht lesbar: %@"
+          }
+        }
+      }
+    },
+    "Files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien"
+          }
+        }
+      }
+    },
+    "Filter documents by category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente nach Kategorie filtern"
+          }
+        }
+      }
+    },
+    "Find Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente suchen"
+          }
+        }
+      }
+    },
+    "Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner"
+          }
+        }
+      }
+    },
+    "Folder not readable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner nicht lesbar"
+          }
+        }
+      }
+    },
+    "Folder “%@” excluded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner „%@“ ausgeschlossen"
+          }
+        }
+      }
+    },
+    "Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner"
+          }
+        }
+      }
+    },
+    "Folders that are turned off or removed are taken out of the index at the next sync. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschaltete oder entfernte Ordner werden beim nächsten Sync aus dem Index genommen. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "For example: Where is the original will? Whom should your family call first?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Beispiel: Wo liegt das Original-Testament? Wen sollen Angehörige zuerst anrufen?"
+          }
+        }
+      }
+    },
+    "Format" : {
+      "shouldTranslate" : false
+    },
+    "Found because the file is in the folder “%@” – the content may not match." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden, weil die Datei im Ordner „%@“ liegt – der Inhalt passt nicht unbedingt."
+          }
+        }
+      }
+    },
+    "Found via the file name – the content may not match." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gefunden über den Dateinamen – der Inhalt passt nicht unbedingt."
+          }
+        }
+      }
+    },
+    "Gathers important personal papers by category – so your family finds what they need in an emergency. MacCortex suggests, you decide." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammelt wichtige persönliche Unterlagen nach Kategorien – damit Angehörige im Ernstfall finden, was sie brauchen. MacCortex schlägt vor, du entscheidest."
+          }
+        }
+      }
+    },
+    "General" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemein"
+          }
+        }
+      }
+    },
+    "General terms – anything that fits no subcategory ends up under “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allgemeine Begriffe – was zu keiner Unterkategorie passt, landet unter „%@“."
+          }
+        }
+      }
+    },
+    "Go to Overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur Übersicht"
+          }
+        }
+      }
+    },
+    "Health & Long-Term Care" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kranken & Pflege"
+          }
+        }
+      }
+    },
+    "Health & Powers of Attorney" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gesundheit & Vollmachten"
+          }
+        }
+      }
+    },
+    "Hide History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf ausblenden"
+          }
+        }
+      }
+    },
+    "Hide Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau ausblenden"
+          }
+        }
+      }
+    },
+    "Hide Preview (Space)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau ausblenden (Leertaste)"
+          }
+        }
+      }
+    },
+    "Hide more passages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Stellen ausblenden"
+          }
+        }
+      }
+    },
+    "Hide suggestions from this folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge aus diesem Ordner ausblenden"
+          }
+        }
+      }
+    },
+    "History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf"
+          }
+        }
+      }
+    },
+    "History could not be saved: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf konnte nicht gespeichert werden: %@"
+          }
+        }
+      }
+    },
+    "Home Contents & Buildings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hausrat & Wohngebäude"
+          }
+        }
+      }
+    },
+    "I can’t find anything about this in your documents." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu finde ich nichts in deinen Dokumenten."
+          }
+        }
+      }
+    },
+    "IDs & Civil Status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausweise & Personenstand"
+          }
+        }
+      }
+    },
+    "Identical file also in:\n%@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identische Datei auch in:\n%@"
+          }
+        }
+      }
+    },
+    "If the topic changes, MacCortex immediately searches for new matching documents." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ändert sich das Thema, sucht MacCortex gleich nach neuen passenden Dokumenten."
+          }
+        }
+      }
+    },
+    "Important Notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wichtige Hinweise"
+          }
+        }
+      }
+    },
+    "Important personal papers by category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wichtige persönliche Unterlagen nach Kategorien"
+          }
+        }
+      }
+    },
+    "In Collection %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Mappe %lld"
+          }
+        }
+      }
+    },
+    "In an Emergency" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für den Notfall"
+          }
+        }
+      }
+    },
+    "Include in Overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Übersicht aufnehmen"
+          }
+        }
+      }
+    },
+    "Index doesn’t match the embedding model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index passt nicht zum Embedding-Modell"
+          }
+        }
+      }
+    },
+    "Index new and changed files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue und geänderte Dateien indexieren"
+          }
+        }
+      }
+    },
+    "Index update failed: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index-Aktualisierung fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Indexed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexiert"
+          }
+        }
+      }
+    },
+    "Indexing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexierung"
+          }
+        }
+      }
+    },
+    "Indexing %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexiere %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Indexing %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Installed Models" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installierte Modelle"
+          }
+        }
+      }
+    },
+    "Insurance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versicherungen"
+          }
+        }
+      }
+    },
+    "Invalid SQL parameter: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQL-Parameter fehlerhaft: %@"
+          }
+        }
+      }
+    },
+    "Invalid XML" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "XML fehlerhaft"
+          }
+        }
+      }
+    },
+    "Is searched" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird durchsucht"
+          }
+        }
+      }
+    },
+    "Knowledge Index" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wissensindex"
+          }
+        }
+      }
+    },
+    "Language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache"
+          }
+        }
+      }
+    },
+    "Last Sync" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzter Sync"
+          }
+        }
+      }
+    },
+    "Last sync: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt: %@"
+          }
+        }
+      }
+    },
+    "Last sync: everything up to date" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt: alles aktuell"
+          }
+        }
+      }
+    },
+    "Launch at Login" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Anmelden starten"
+          }
+        }
+      }
+    },
+    "Leave empty to recreate the description automatically later." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leer lassen, um die Beschreibung später automatisch neu zu erstellen."
+          }
+        }
+      }
+    },
+    "Legal Protection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtsschutz"
+          }
+        }
+      }
+    },
+    "Liability" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haftpflicht"
+          }
+        }
+      }
+    },
+    "Life & Disability" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leben & Berufsunfähigkeit"
+          }
+        }
+      }
+    },
+    "Lift the exclusion for all – they appear as suggestions again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausschluss für alle aufheben – sie erscheinen wieder als Vorschläge"
+          }
+        }
+      }
+    },
+    "Like the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie die Mappe"
+          }
+        }
+      }
+    },
+    "Like “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wie „%@“"
+          }
+        }
+      }
+    },
+    "Local header missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lokaler Header fehlt"
+          }
+        }
+      }
+    },
+    "MacCortex" : {
+      "shouldTranslate" : false
+    },
+    "MacCortex doesn’t store the password – without it, the export can’t be opened. Give it to the recipient through a different channel than the file." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex speichert das Passwort nicht – ohne Passwort lässt sich der Export nicht mehr öffnen. Gib es dem Empfänger auf einem anderen Weg als die Datei."
+          }
+        }
+      }
+    },
+    "MacCortex found nothing suitable here. Add search terms to the category – or set it to “Doesn’t apply” in the checklist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex hat hier nichts Passendes gefunden. Ergänze die Suchbegriffe der Kategorie – oder setze sie in der Checkliste auf „Trifft nicht zu“."
+          }
+        }
+      }
+    },
+    "MacCortex found nothing suitable on this topic. Try other or additional terms." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex hat zu diesem Thema nichts Passendes gefunden. Versuch es mit anderen oder weiteren Begriffen."
+          }
+        }
+      }
+    },
+    "MacCortex is searching for matching documents …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex sucht passende Dokumente …"
+          }
+        }
+      }
+    },
+    "MacCortex suggests matching documents – you decide what goes into the collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex schlägt passende Dokumente vor – du entscheidest, was in die Mappe kommt."
+          }
+        }
+      }
+    },
+    "Mark as Checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als geprüft markieren"
+          }
+        }
+      }
+    },
+    "Mark as Not Checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als nicht geprüft markieren"
+          }
+        }
+      }
+    },
+    "Maximum File Size" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximale Dateigröße"
+          }
+        }
+      }
+    },
+    "Missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fehlt"
+          }
+        }
+      }
+    },
+    "Model for the chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell für den Chat"
+          }
+        }
+      }
+    },
+    "More" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr"
+          }
+        }
+      }
+    },
+    "More Actions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Aktionen"
+          }
+        }
+      }
+    },
+    "More Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weitere Dokumente"
+          }
+        }
+      }
+    },
+    "More about “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr zu „%@“"
+          }
+        }
+      }
+    },
+    "Move all documents back to the suggestions – your files remain unchanged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dokumente zurück zu den Vorschlägen – deine Dateien bleiben unverändert"
+          }
+        }
+      }
+    },
+    "Name" : {
+      "shouldTranslate" : false
+    },
+    "Name of the category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der Kategorie"
+          }
+        }
+      }
+    },
+    "Name of the subcategory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name der Unterkategorie"
+          }
+        }
+      }
+    },
+    "New Category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Kategorie"
+          }
+        }
+      }
+    },
+    "New Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neuer Chat"
+          }
+        }
+      }
+    },
+    "New Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Mappe"
+          }
+        }
+      }
+    },
+    "New Emergency Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Notfallmappe"
+          }
+        }
+      }
+    },
+    "New Emergency Folder …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Notfallmappe …"
+          }
+        }
+      }
+    },
+    "New Subcategory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Unterkategorie"
+          }
+        }
+      }
+    },
+    "New Topic Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Themenmappe"
+          }
+        }
+      }
+    },
+    "New Topic Collection …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Themenmappe …"
+          }
+        }
+      }
+    },
+    "New chats are not saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Chats werden nicht gespeichert."
+          }
+        }
+      }
+    },
+    "New matching documents since the last refresh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue passende Dokumente seit der letzten Aktualisierung"
+          }
+        }
+      }
+    },
+    "New topic collection (⌘N) or emergency folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Themenmappe (⌘N) oder Notfallmappe"
+          }
+        }
+      }
+    },
+    "No Category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Kategorie"
+          }
+        }
+      }
+    },
+    "No Matches" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Treffer"
+          }
+        }
+      }
+    },
+    "No Model" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Modell"
+          }
+        }
+      }
+    },
+    "No Text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Text"
+          }
+        }
+      }
+    },
+    "No chat contains “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Chat enthält „%@“."
+          }
+        }
+      }
+    },
+    "No chats yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Chats"
+          }
+        }
+      }
+    },
+    "No collections yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Mappen"
+          }
+        }
+      }
+    },
+    "No description yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Beschreibung"
+          }
+        }
+      }
+    },
+    "No details yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Angaben"
+          }
+        }
+      }
+    },
+    "No embedding model installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Embedding-Modell installiert"
+          }
+        }
+      }
+    },
+    "No folder chosen yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch kein Ordner gewählt"
+          }
+        }
+      }
+    },
+    "No folders yet. Add a folder to start indexing." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Ordner. Füge einen Ordner hinzu, um mit der Indexierung zu beginnen."
+          }
+        }
+      }
+    },
+    "No individually excluded documents." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine einzeln ausgeschlossenen Dokumente."
+          }
+        }
+      }
+    },
+    "No longer in the index – not searched" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr im Index – wird nicht durchsucht"
+          }
+        }
+      }
+    },
+    "No matching passages found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine passenden Stellen gefunden"
+          }
+        }
+      }
+    },
+    "No new matching documents found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine neuen passenden Dokumente gefunden"
+          }
+        }
+      }
+    },
+    "No open suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine offenen Vorschläge"
+          }
+        }
+      }
+    },
+    "No open suggestions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine offenen Vorschläge."
+          }
+        }
+      }
+    },
+    "No papers yet:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Unterlagen:"
+          }
+        }
+      }
+    },
+    "No summary yet. MacCortex writes it from the added documents – with references to the list below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Zusammenfassung. MacCortex schreibt sie aus den aufgenommenen Dokumenten – mit Verweisen auf die Liste unten."
+          }
+        }
+      }
+    },
+    "Not Reachable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht erreichbar"
+          }
+        }
+      }
+    },
+    "Not a ZIP file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine ZIP-Datei"
+          }
+        }
+      }
+    },
+    "Not downloaded – skipped" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht heruntergeladen – wird übersprungen"
+          }
+        }
+      }
+    },
+    "Notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen"
+          }
+        }
+      }
+    },
+    "Nothing excluded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nichts ausgeschlossen"
+          }
+        }
+      }
+    },
+    "Nothing found yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts gefunden"
+          }
+        }
+      }
+    },
+    "Nothing in the collection yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts in der Mappe"
+          }
+        }
+      }
+    },
+    "Nothing indexed yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts indexiert"
+          }
+        }
+      }
+    },
+    "Nothing indexed yet – add a folder in the overview so MacCortex can find documents." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nichts indexiert – füge in der Übersicht einen Ordner hinzu, damit MacCortex Dokumente finden kann."
+          }
+        }
+      }
+    },
+    "Notice Period" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kündigungsfrist"
+          }
+        }
+      }
+    },
+    "Notices" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hinweise"
+          }
+        }
+      }
+    },
+    "Number" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nummer"
+          }
+        }
+      }
+    },
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
+          }
+        }
+      }
+    },
+    "Offline" : {
+      "shouldTranslate" : false
+    },
+    "Older" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Älter"
+          }
+        }
+      }
+    },
+    "Ollama" : {
+      "shouldTranslate" : false
+    },
+    "Ollama connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama verbunden"
+          }
+        }
+      }
+    },
+    "Ollama didn’t respond in time after starting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama hat nach dem Start nicht rechtzeitig geantwortet."
+          }
+        }
+      }
+    },
+    "Ollama is not reachable – search needs the embedding model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama ist nicht erreichbar – für die Suche wird das Embedding-Modell benötigt."
+          }
+        }
+      }
+    },
+    "Ollama is not reachable – the sync was paused." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama ist nicht erreichbar – der Sync wurde angehalten."
+          }
+        }
+      }
+    },
+    "Ollama is not reachable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama ist nicht erreichbar."
+          }
+        }
+      }
+    },
+    "Ollama not installed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama nicht installiert"
+          }
+        }
+      }
+    },
+    "Ollama not reachable" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama nicht erreichbar"
+          }
+        }
+      }
+    },
+    "Ollama reports error %lld: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama meldet Fehler %lld: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Ollama reports error %1$lld: %2$@"
+          }
+        }
+      }
+    },
+    "Ollama reports: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama meldet: %@"
+          }
+        }
+      }
+    },
+    "Ollama returned an unexpected response." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama hat eine unerwartete Antwort geliefert."
+          }
+        }
+      }
+    },
+    "Only in the Cloud" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in der Cloud"
+          }
+        }
+      }
+    },
+    "Only specific folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur bestimmte Ordner"
+          }
+        }
+      }
+    },
+    "Open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen"
+          }
+        }
+      }
+    },
+    "Open Login Items" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anmeldeobjekte öffnen"
+          }
+        }
+      }
+    },
+    "Open in Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Vorschau öffnen"
+          }
+        }
+      }
+    },
+    "Open in the Preview app to print or save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Drucken oder Sichern in der App „Vorschau“ öffnen"
+          }
+        }
+      }
+    },
+    "OpenDocument Spreadsheet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenDocument Tabelle"
+          }
+        }
+      }
+    },
+    "Opening: double-click almost anywhere, then password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen: fast überall per Doppelklick, dann Passwort"
+          }
+        }
+      }
+    },
+    "Opening: double-click anywhere" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen: überall per Doppelklick"
+          }
+        }
+      }
+    },
+    "Opening: double-click on a Mac, then password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen: auf dem Mac per Doppelklick, dann Passwort"
+          }
+        }
+      }
+    },
+    "Opening: with 7-Zip (Windows) or Keka (Mac)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen: mit 7-Zip (Windows) oder Keka (Mac)"
+          }
+        }
+      }
+    },
+    "Opens the documents of this category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet die Dokumente dieser Kategorie"
+          }
+        }
+      }
+    },
+    "Opens with almost any program. But the encryption is old and can be cracked with freely available tools – it only protects against curious eyes. The file names remain visible." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet sich mit fast jedem Programm. Die Verschlüsselung ist aber alt und lässt sich mit frei verfügbaren Werkzeugen knacken – sie schützt nur vor neugierigen Blicken. Die Dateinamen bleiben sichtbar."
+          }
+        }
+      }
+    },
+    "Optional – without a name, the collection is named after the first term." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optional – ohne Namen heißt die Mappe wie der erste Begriff."
+          }
+        }
+      }
+    },
+    "Other apps (e.g. Gemini, Raycast, Alfred) can use the same shortcut. If it doesn’t respond, choose another one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch andere Apps (z. B. Gemini, Raycast, Alfred) können dasselbe Kürzel belegen. Reagiert es nicht, wähle ein anderes."
+          }
+        }
+      }
+    },
+    "Overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersicht"
+          }
+        }
+      }
+    },
+    "Overview as PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übersicht als PDF"
+          }
+        }
+      }
+    },
+    "Overwrite your version?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Fassung überschreiben?"
+          }
+        }
+      }
+    },
+    "Own Category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigene Kategorie"
+          }
+        }
+      }
+    },
+    "Own search scope: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigener Suchbereich: %@"
+          }
+        }
+      }
+    },
+    "PDF could not be opened" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF konnte nicht geöffnet werden"
+          }
+        }
+      }
+    },
+    "Page %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite %@"
+          }
+        }
+      }
+    },
+    "Parent category doesn’t apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hauptkategorie trifft nicht zu"
+          }
+        }
+      }
+    },
+    "Passage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fundstelle"
+          }
+        }
+      }
+    },
+    "Passage not found exactly in the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle im Dokument nicht genau gefunden."
+          }
+        }
+      }
+    },
+    "Passage not found exactly – search terms are highlighted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stelle nicht genau gefunden – Suchbegriffe sind markiert."
+          }
+        }
+      }
+    },
+    "Passage: %@ – the preview starts at the beginning of the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fundstelle: %@ – die Vorschau beginnt am Anfang des Dokuments."
+          }
+        }
+      }
+    },
+    "Password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort"
+          }
+        }
+      }
+    },
+    "Password missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort fehlt"
+          }
+        }
+      }
+    },
+    "Pause" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausieren"
+          }
+        }
+      }
+    },
+    "Paused at %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausiert bei %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Paused at %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Pension & Retirement" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rente & Altersvorsorge"
+          }
+        }
+      }
+    },
+    "Phone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telefon"
+          }
+        }
+      }
+    },
+    "Pin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anpinnen"
+          }
+        }
+      }
+    },
+    "Pin, rename or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anpinnen, umbenennen oder löschen"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angepinnt"
+          }
+        }
+      }
+    },
+    "Please choose a chat model at the top right." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte oben rechts ein Chat-Modell wählen."
+          }
+        }
+      }
+    },
+    "Please enter a password." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bitte ein Passwort eingeben."
+          }
+        }
+      }
+    },
+    "Premium" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beitrag"
+          }
+        }
+      }
+    },
+    "Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau"
+          }
+        }
+      }
+    },
+    "Previous 7 Days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 7 Tage"
+          }
+        }
+      }
+    },
+    "Property, Loans & Mortgages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Immobilie, Kredite & Darlehen"
+          }
+        }
+      }
+    },
+    "Provider" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anbieter"
+          }
+        }
+      }
+    },
+    "Quit MacCortex" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex beenden"
+          }
+        }
+      }
+    },
+    "Read Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu auslesen"
+          }
+        }
+      }
+    },
+    "Read All Documents Again …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dokumente neu auslesen …"
+          }
+        }
+      }
+    },
+    "Read all documents again?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dokumente neu auslesen?"
+          }
+        }
+      }
+    },
+    "Reading details … %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese Angaben aus … %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reading details … %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Rebuild" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu aufbauen"
+          }
+        }
+      }
+    },
+    "Rebuild the index in the overview with the selected model so that search returns comparable results." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baue den Index in der Übersicht mit dem gewählten Modell neu auf, damit die Suche vergleichbare Ergebnisse liefert."
+          }
+        }
+      }
+    },
+    "Rebuild the index in the overview with the selected model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baue den Index in der Übersicht mit dem gewählten Modell neu auf."
+          }
+        }
+      }
+    },
+    "Recommended" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen"
+          }
+        }
+      }
+    },
+    "Recommended for multilingual documents: bge-m3" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empfohlen für deutsche Dokumente: bge-m3"
+          }
+        }
+      }
+    },
+    "References like [2] refer to the numbers of the documents below." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verweise wie [2] beziehen sich auf die Nummern der Dokumente unten."
+          }
+        }
+      }
+    },
+    "Refresh" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren"
+          }
+        }
+      }
+    },
+    "Refresh Models" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modelle aktualisieren"
+          }
+        }
+      }
+    },
+    "Refresh, edit, export or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktualisieren, bearbeiten, exportieren oder löschen"
+          }
+        }
+      }
+    },
+    "Regenerate" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu erstellen"
+          }
+        }
+      }
+    },
+    "Relevance %lld percent" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relevanz %lld Prozent"
+          }
+        }
+      }
+    },
+    "Relevance (similarity to the query)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Relevanz (Ähnlichkeit zur Anfrage)"
+          }
+        }
+      }
+    },
+    "Reload model list" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modell-Liste neu laden"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen"
+          }
+        }
+      }
+    },
+    "Remove from search scope" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus dem Suchbereich entfernen"
+          }
+        }
+      }
+    },
+    "Remove “%@” from search scope" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ aus dem Suchbereich entfernen"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen"
+          }
+        }
+      }
+    },
+    "Rename Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat umbenennen"
+          }
+        }
+      }
+    },
+    "Rename …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen …"
+          }
+        }
+      }
+    },
+    "Repeat Password" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passwort wiederholen"
+          }
+        }
+      }
+    },
+    "Replaces the parent search scope; subfolders are searched too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ersetzt den übergeordneten Suchbereich; Unterordner werden mit durchsucht."
+          }
+        }
+      }
+    },
+    "Reset Index …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index zurücksetzen …"
+          }
+        }
+      }
+    },
+    "Reset Index?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index zurücksetzen?"
+          }
+        }
+      }
+    },
+    "Reset and Rebuild" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurücksetzen und neu aufbauen"
+          }
+        }
+      }
+    },
+    "Restart Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt neu starten"
+          }
+        }
+      }
+    },
+    "Restore Default" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgabe wiederherstellen"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fortsetzen"
+          }
+        }
+      }
+    },
+    "Reveal in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder anzeigen"
+          }
+        }
+      }
+    },
+    "Reveal in Finder (⌘⏎)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder anzeigen (⌘⏎)"
+          }
+        }
+      }
+    },
+    "Review suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge prüfen"
+          }
+        }
+      }
+    },
+    "SQL error: %@ (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQL-Fehler: %@ (%@)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "SQL error: %1$@ (%2$@)"
+          }
+        }
+      }
+    },
+    "SQL execution failed: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SQL-Ausführung fehlgeschlagen: %@"
+          }
+        }
+      }
+    },
+    "Save" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sichern"
+          }
+        }
+      }
+    },
+    "Save Chats" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats speichern"
+          }
+        }
+      }
+    },
+    "Save the collection with overview and documents as a disk image or ZIP" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mappe mit Übersicht und Dokumenten als Disk-Image oder ZIP sichern"
+          }
+        }
+      }
+    },
+    "Save the emergency folder encrypted, with overview and documents in folders per category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notfallmappe mit Übersicht und Dokumenten in Ordnern je Kategorie verschlüsselt sichern"
+          }
+        }
+      }
+    },
+    "Scanning folders …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner werden durchsucht …"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche"
+          }
+        }
+      }
+    },
+    "Search Chats" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chats durchsuchen"
+          }
+        }
+      }
+    },
+    "Search Scope" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbereich"
+          }
+        }
+      }
+    },
+    "Search Shortcut" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kurzbefehl für die Suche"
+          }
+        }
+      }
+    },
+    "Search all categories for new matching documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In allen Kategorien nach neuen passenden Dokumenten suchen"
+          }
+        }
+      }
+    },
+    "Search for new matching documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach neuen passenden Dokumenten suchen"
+          }
+        }
+      }
+    },
+    "Search not possible" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche nicht möglich"
+          }
+        }
+      }
+    },
+    "Search scope: %@ – change under “Edit …”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbereich: %@ – ändern unter „Bearbeiten …“"
+          }
+        }
+      }
+    },
+    "Search terms, separated by commas" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriffe, mit Komma getrennt"
+          }
+        }
+      }
+    },
+    "Search …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen …"
+          }
+        }
+      }
+    },
+    "Search …  (%@)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchen …  (%@)"
+          }
+        }
+      }
+    },
+    "Searches everything MacCortex indexes – manage folders under Overview → Folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsucht alles, was MacCortex indexiert – Ordner verwaltest du unter Übersicht → Ordner."
+          }
+        }
+      }
+    },
+    "Searches only: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsucht nur: %@"
+          }
+        }
+      }
+    },
+    "Searching categories … %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuche Kategorien … %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Searching categories … %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "Searching for matching documents …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche passende Dokumente …"
+          }
+        }
+      }
+    },
+    "Searching for matching passages …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche passende Stellen …"
+          }
+        }
+      }
+    },
+    "Searching …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird durchsucht …"
+          }
+        }
+      }
+    },
+    "Security: high (AES-256)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheit: hoch (AES-256)"
+          }
+        }
+      }
+    },
+    "Security: low (ZipCrypto)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheit: gering (ZipCrypto)"
+          }
+        }
+      }
+    },
+    "Security: none" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sicherheit: keine"
+          }
+        }
+      }
+    },
+    "Select a document to view it here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Dokument, um es hier anzusehen."
+          }
+        }
+      }
+    },
+    "Select a result to view it here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Treffer, um ihn hier anzusehen."
+          }
+        }
+      }
+    },
+    "Send" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden"
+          }
+        }
+      }
+    },
+    "Send (⏎)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Senden (⏎)"
+          }
+        }
+      }
+    },
+    "Separate folder names with commas and confirm with ⏎. Hidden files and Office lock files are always skipped. Changes apply from the next sync." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordnernamen durch Komma trennen und mit ⏎ bestätigen. Versteckte Dateien und Office-Sperrdateien werden immer übersprungen. Änderungen gelten ab dem nächsten Sync."
+          }
+        }
+      }
+    },
+    "Separate several terms with commas – MacCortex searches for each one and for all of them together." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehrere Begriffe mit Komma trennen – MacCortex sucht nach jedem einzeln und nach allem zusammen."
+          }
+        }
+      }
+    },
+    "Settings …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen …"
+          }
+        }
+      }
+    },
+    "Settings → Chat History → Save Chats" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen → Chat-Verlauf → Chats speichern"
+          }
+        }
+      }
+    },
+    "Sheet %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blatt %@"
+          }
+        }
+      }
+    },
+    "Sheet %@, row %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blatt %@, Zeile %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sheet %1$@, row %2$@"
+          }
+        }
+      }
+    },
+    "Sheet %@, rows %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blatt %@, Zeilen %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Sheet %1$@, rows %2$@"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anzeigen"
+          }
+        }
+      }
+    },
+    "Show %lld more passages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld weitere Stellen anzeigen"
+          }
+        }
+      }
+    },
+    "Show 1 more passage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 weitere Stelle anzeigen"
+          }
+        }
+      }
+    },
+    "Show History" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf einblenden"
+          }
+        }
+      }
+    },
+    "Show Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau einblenden"
+          }
+        }
+      }
+    },
+    "Show Preview (Space)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau einblenden (Leertaste)"
+          }
+        }
+      }
+    },
+    "Show in Dock" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Dock anzeigen"
+          }
+        }
+      }
+    },
+    "Show in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder zeigen"
+          }
+        }
+      }
+    },
+    "Show in Preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der Vorschau zeigen"
+          }
+        }
+      }
+    },
+    "Show only documents of one category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Dokumente einer Kategorie zeigen"
+          }
+        }
+      }
+    },
+    "Show search terms" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriffe anzeigen"
+          }
+        }
+      }
+    },
+    "Show search terms and subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbegriffe und Unterkategorien anzeigen"
+          }
+        }
+      }
+    },
+    "Show subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterkategorien anzeigen"
+          }
+        }
+      }
+    },
+    "Show subcategories of “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterkategorien von „%@“ anzeigen"
+          }
+        }
+      }
+    },
+    "Show suggestions from this folder again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge aus diesem Ordner wieder anzeigen"
+          }
+        }
+      }
+    },
+    "Shows the overview as it goes into the collection as a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt die Übersicht so, wie sie als PDF in die Mappe kommt"
+          }
+        }
+      }
+    },
+    "Slide %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folie %@"
+          }
+        }
+      }
+    },
+    "Some details were taken from the documents by a local language model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben wurden teilweise von einem lokalen Sprachmodell aus den Dokumenten übernommen."
+          }
+        }
+      }
+    },
+    "Sources" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quellen"
+          }
+        }
+      }
+    },
+    "Specific document types work best, e.g. “home contents insurance, insurance policy”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konkrete Dokumentarten finden am besten, z. B. „Hausratversicherung, Versicherungsschein“."
+          }
+        }
+      }
+    },
+    "Start Ollama" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama starten"
+          }
+        }
+      }
+    },
+    "Start Ollama automatically when needed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama bei Bedarf automatisch starten"
+          }
+        }
+      }
+    },
+    "Starting Ollama …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama wird gestartet …"
+          }
+        }
+      }
+    },
+    "Starting …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet …"
+          }
+        }
+      }
+    },
+    "Starts the Ollama app when you open MacCortex or when you search, chat or sync – never in the background. MacCortex doesn’t quit Ollama." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Startet die Ollama-App beim Öffnen von MacCortex oder wenn du suchst, chattest oder synchronisierst – nie im Hintergrund. MacCortex beendet Ollama nicht."
+          }
+        }
+      }
+    },
+    "Status of the Categories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stand der Kategorien"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoppen"
+          }
+        }
+      }
+    },
+    "Stop Answer" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antwort abbrechen"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgebrochen"
+          }
+        }
+      }
+    },
+    "Storage" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speicher"
+          }
+        }
+      }
+    },
+    "Street, postcode, town" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Straße, PLZ Ort"
+          }
+        }
+      }
+    },
+    "Strong encryption of the contents; the file names in the archive remain visible, though. The Mac’s Archive Utility and Windows Explorer usually can’t open this format – the recipient needs e.g. 7-Zip or Keka." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Starke Verschlüsselung der Inhalte; die Dateinamen im Archiv bleiben aber sichtbar. Das Archivierungsprogramm des Mac und der Windows-Explorer öffnen dieses Format meist nicht – der Empfänger braucht z. B. 7-Zip oder Keka."
+          }
+        }
+      }
+    },
+    "Subcategories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterkategorien"
+          }
+        }
+      }
+    },
+    "Subcategory" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterkategorie"
+          }
+        }
+      }
+    },
+    "Subfolders are searched too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterordner werden mit durchsucht."
+          }
+        }
+      }
+    },
+    "Suggest %lld documents again?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente wieder vorschlagen?"
+          }
+        }
+      }
+    },
+    "Suggest 1 document again?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Dokument wieder vorschlagen?"
+          }
+        }
+      }
+    },
+    "Suggest Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder vorschlagen"
+          }
+        }
+      }
+    },
+    "Suggest All Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle wieder vorschlagen"
+          }
+        }
+      }
+    },
+    "Suggestions %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschläge %lld"
+          }
+        }
+      }
+    },
+    "Summarize the key points on a topic from my notes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fasse die wichtigsten Punkte zu einem Thema aus meinen Notizen zusammen."
+          }
+        }
+      }
+    },
+    "Summary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenfassung"
+          }
+        }
+      }
+    },
+    "Switch between document list and overview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwischen Dokumentliste und Übersicht wechseln"
+          }
+        }
+      }
+    },
+    "Sync Now" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jetzt synchronisieren"
+          }
+        }
+      }
+    },
+    "Sync cancelled. Files already processed stay in the index." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync abgebrochen. Bereits verarbeitete Dateien bleiben im Index."
+          }
+        }
+      }
+    },
+    "Sync paused – Ollama is not reachable." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sync angehalten – Ollama ist nicht erreichbar."
+          }
+        }
+      }
+    },
+    "Syncing …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisiere …"
+          }
+        }
+      }
+    },
+    "Syncing … %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchronisiere … %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Syncing … %1$lld of %2$lld"
+          }
+        }
+      }
+    },
+    "System Language" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Systemsprache"
+          }
+        }
+      }
+    },
+    "Take %lld documents out of the collection?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dokumente aus der Mappe herausnehmen?"
+          }
+        }
+      }
+    },
+    "Take 1 document out of the collection?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Dokument aus der Mappe herausnehmen?"
+          }
+        }
+      }
+    },
+    "Take All Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle herausnehmen"
+          }
+        }
+      }
+    },
+    "Take Details (%lld documents)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben übernehmen (%lld Dokumente)"
+          }
+        }
+      }
+    },
+    "Take Details (1 document)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben übernehmen (1 Dokument)"
+          }
+        }
+      }
+    },
+    "Take Out" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herausnehmen"
+          }
+        }
+      }
+    },
+    "Taken automatically from the document – please review." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch aus dem Dokument übernommen – bitte prüfen."
+          }
+        }
+      }
+    },
+    "Taken automatically from your documents – please review. Your changes are never overwritten automatically." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatisch aus deinen Dokumenten übernommen – bitte prüfen. Deine Änderungen werden nie automatisch überschrieben."
+          }
+        }
+      }
+    },
+    "Taxes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuern"
+          }
+        }
+      }
+    },
+    "The Ollama app is opening in the background." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ollama-App wird im Hintergrund geöffnet."
+          }
+        }
+      }
+    },
+    "The Ollama app was not found in /Applications." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ollama-App wurde unter /Applications nicht gefunden."
+          }
+        }
+      }
+    },
+    "The Ollama app was not found. Install it, for example with “brew install --cask ollama-app”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Ollama-App wurde nicht gefunden. Installiere sie z. B. mit „brew install --cask ollama-app“."
+          }
+        }
+      }
+    },
+    "The PDF could not be created." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das PDF ließ sich nicht erstellen."
+          }
+        }
+      }
+    },
+    "The ZIP archive could not be written (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das ZIP-Archiv konnte nicht geschrieben werden (%@)."
+          }
+        }
+      }
+    },
+    "The categories are a suggestion, not legal advice. You decide what matters to you under “Edit Categories”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Kategorien sind ein Vorschlag, keine Rechtsberatung. Was für dich zählt, legst du unter „Kategorien bearbeiten“ fest."
+          }
+        }
+      }
+    },
+    "The chat will be deleted permanently. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Chat wird endgültig gelöscht. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "The chats will be deleted permanently. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Chats werden endgültig gelöscht. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "The collection and your selection will be deleted. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mappe und deine Auswahl werden gelöscht. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "The collection doesn’t contain any documents yet." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mappe enthält noch keine Dokumente."
+          }
+        }
+      }
+    },
+    "The details are correct" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Angaben stimmen"
+          }
+        }
+      }
+    },
+    "The disk image could not be created (%@)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Disk-Image konnte nicht erstellt werden (%@)."
+          }
+        }
+      }
+    },
+    "The disk image opens on a Mac like a USB stick. Without the password nothing is readable – not even the file names. On Windows or Linux it can only be opened with additional software." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Disk-Image öffnet sich auf dem Mac wie ein USB-Stick. Ohne Passwort ist nichts lesbar – auch nicht die Dateinamen. Unter Windows oder Linux lässt es sich nur mit Zusatzprogrammen öffnen."
+          }
+        }
+      }
+    },
+    "The document is password-protected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Dokument ist passwortgeschützt."
+          }
+        }
+      }
+    },
+    "The embedding model returns %lld instead of %lld dimensions." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Embedding-Modell liefert %lld statt %lld Dimensionen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The embedding model returns %1$lld instead of %2$lld dimensions."
+          }
+        }
+      }
+    },
+    "The embedding model “%@” is not installed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Embedding-Modell „%@“ ist nicht installiert."
+          }
+        }
+      }
+    },
+    "The file can’t be displayed – maybe it’s only in iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei lässt sich nicht anzeigen – vielleicht liegt sie nur in der iCloud."
+          }
+        }
+      }
+    },
+    "The file was not found – maybe it was moved or deleted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Datei wurde nicht gefunden – vielleicht verschoben oder gelöscht."
+          }
+        }
+      }
+    },
+    "The index doesn’t match the selected embedding model. Rebuild it in the overview." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Index passt nicht zum gewählten Embedding-Modell. Baue ihn in der Übersicht neu auf."
+          }
+        }
+      }
+    },
+    "The index is not available." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Index ist nicht verfügbar."
+          }
+        }
+      }
+    },
+    "The index must first be rebuilt with the selected embedding model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Index muss zuerst mit dem gewählten Embedding-Modell neu aufgebaut werden."
+          }
+        }
+      }
+    },
+    "The index was built with “%@”, but “%@” is selected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Index wurde mit „%@“ erstellt, gewählt ist „%@“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The index was built with “%1$@”, but “%2$@” is selected."
+          }
+        }
+      }
+    },
+    "The index was built with “%@”. It must be rebuilt for “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Index wurde mit „%@“ erstellt. Für „%@“ muss er neu aufgebaut werden."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "The index was built with “%1$@”. It must be rebuilt for “%2$@”."
+          }
+        }
+      }
+    },
+    "The model “%@” is not installed in Ollama." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Modell „%@“ ist in Ollama nicht installiert."
+          }
+        }
+      }
+    },
+    "The new language takes effect after MacCortex restarts." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die neue Sprache gilt nach einem Neustart von MacCortex."
+          }
+        }
+      }
+    },
+    "The overview contains texts from your language model that you haven’t edited. Please review them before you share the collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übersicht enthält Texte deines Sprachmodells, die du nicht bearbeitet hast. Bitte prüfe sie, bevor du die Mappe weitergibst."
+          }
+        }
+      }
+    },
+    "The overview could not be prepared: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Übersicht ließ sich nicht aufbereiten: %@"
+          }
+        }
+      }
+    },
+    "The passwords don’t match." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Passwörter stimmen nicht überein."
+          }
+        }
+      }
+    },
+    "The preview starts at the beginning of the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Vorschau beginnt am Anfang des Dokuments."
+          }
+        }
+      }
+    },
+    "The shortcut could not be registered – another app is probably using it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Kürzel konnte nicht registriert werden – vermutlich nutzt eine andere App es bereits."
+          }
+        }
+      }
+    },
+    "The summary and short descriptions were created from the documents by a local language model – they may contain errors." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenfassung und Kurzbeschreibungen hat ein lokales Sprachmodell aus den Dokumenten erstellt – sie können Fehler enthalten."
+          }
+        }
+      }
+    },
+    "The summary refers to documents that are no longer in the collection ([?]). Regenerate or adjust it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Zusammenfassung bezieht sich auf Dokumente, die nicht mehr in der Mappe sind ([?]). Erstelle sie neu oder passe sie an."
+          }
+        }
+      }
+    },
+    "They appear again under “Suggestions”. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie erscheinen wieder unter „Vorschläge“. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "This Ollama version doesn’t support the endpoint." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Ollama-Version unterstützt den Endpunkt nicht."
+          }
+        }
+      }
+    },
+    "This overview is not legal advice. Created with MacCortex." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Übersicht ersetzt keine Rechtsberatung. Erstellt mit MacCortex."
+          }
+        }
+      }
+    },
+    "This page is mostly an image or scan – terms on it can’t be highlighted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seite ist überwiegend Bild oder Scan – Begriffe darin lassen sich nicht markieren."
+          }
+        }
+      }
+    },
+    "This shortcut is already used by a system shortcut on your Mac (System Settings → Keyboard → Keyboard Shortcuts)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Kürzel ist auf deinem Mac bereits mit einem Systemkurzbefehl belegt (Systemeinstellungen → Tastatur → Tastaturkurzbefehle)."
+          }
+        }
+      }
+    },
+    "Ticked categories are searched. Expand a category to adjust its search terms and subcategories." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgehakte Kategorien werden durchsucht. Klapp eine Kategorie auf, um ihre Suchbegriffe und Unterkategorien anzupassen."
+          }
+        }
+      }
+    },
+    "Timed out while reading." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitüberschreitung beim Auslesen."
+          }
+        }
+      }
+    },
+    "Tip: At least 8 characters are much harder to guess." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp: Mindestens 8 Zeichen sind deutlich schwerer zu erraten."
+          }
+        }
+      }
+    },
+    "Tip: To launch at login, install MacCortex to ~/Applications with “scripts/build-app.sh --install” and start it from there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipp: Für den Start bei Anmeldung MacCortex mit „scripts/build-app.sh --install“ nach ~/Applications installieren und von dort starten."
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        }
+      }
+    },
+    "To ask more, first index a folder in the overview." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Weiterfragen zuerst in der Übersicht einen Ordner indexieren."
+          }
+        }
+      }
+    },
+    "To ask more, rebuild the index in the overview with the selected model." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Weiterfragen den Index in der Übersicht mit dem gewählten Modell neu aufbauen."
+          }
+        }
+      }
+    },
+    "Today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
+          }
+        }
+      }
+    },
+    "Too Large" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu groß"
+          }
+        }
+      }
+    },
+    "Topic: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thema: %@"
+          }
+        }
+      }
+    },
+    "Try Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut versuchen"
+          }
+        }
+      }
+    },
+    "Try other words or a whole question." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versuch es mit anderen Worten oder einer ganzen Frage."
+          }
+        }
+      }
+    },
+    "Turn on a folder below first" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erst unten einen Ordner einschalten"
+          }
+        }
+      }
+    },
+    "Turn on at least one folder below to sync." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schalte unten mindestens einen Ordner ein, um zu synchronisieren."
+          }
+        }
+      }
+    },
+    "Undo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rückgängig"
+          }
+        }
+      }
+    },
+    "Unknown error" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbekannter Fehler"
+          }
+        }
+      }
+    },
+    "Unlink %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung mit %@ lösen"
+          }
+        }
+      }
+    },
+    "Unlink – the document stays in the collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verknüpfung lösen – das Dokument bleibt in der Mappe"
+          }
+        }
+      }
+    },
+    "Unpin" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lösen"
+          }
+        }
+      }
+    },
+    "Untitled entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eintrag ohne Bezeichnung"
+          }
+        }
+      }
+    },
+    "Vehicles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fahrzeuge"
+          }
+        }
+      }
+    },
+    "Version %@ · %@" : {
+      "shouldTranslate" : false
+    },
+    "View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
+          }
+        }
+      }
+    },
+    "View Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente ansehen"
+          }
+        }
+      }
+    },
+    "View as PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als PDF ansehen"
+          }
+        }
+      }
+    },
+    "View the documents of this category" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dokumente dieser Kategorie ansehen"
+          }
+        }
+      }
+    },
+    "Website" : {
+      "shouldTranslate" : false
+    },
+    "What did I write down about …?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Was habe ich mir zu … aufgeschrieben?"
+          }
+        }
+      }
+    },
+    "What is it about?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Worum geht es?"
+          }
+        }
+      }
+    },
+    "What to Do in an Emergency" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Notfall zu tun"
+          }
+        }
+      }
+    },
+    "When launched at login, MacCortex opens no window and doesn’t start Ollama until you search or chat. The menu bar icon always stays visible." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beim Start per Anmeldung öffnet MacCortex kein Fenster und startet Ollama nicht – erst wenn du suchst oder chattest. Das Menüleisten-Symbol bleibt immer sichtbar."
+          }
+        }
+      }
+    },
+    "When off, new questions and answers aren’t saved; existing chats remain. Chats are stored only on this Mac, unencrypted like the index – protect your Mac with FileVault." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgeschaltet werden neue Fragen und Antworten nicht gespeichert; vorhandene Chats bleiben. Chats liegen nur auf diesem Mac, unverschlüsselt wie der Index – schütze deinen Mac mit FileVault."
+          }
+        }
+      }
+    },
+    "Which numbers or facts do my spreadsheets contain about …?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Welche Zahlen oder Fakten stehen in meinen Tabellen zu …?"
+          }
+        }
+      }
+    },
+    "Without folders, the parent search scope applies." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ohne Ordner gilt der übergeordnete Suchbereich."
+          }
+        }
+      }
+    },
+    "Word (legacy)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Word (alt)"
+          }
+        }
+      }
+    },
+    "Writes 1–2 sentences for each document without a description – your own texts stay unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibt für jedes Dokument ohne Beschreibung 1–2 Sätze – deine eigenen Texte bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Writing answer from %lld sources …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formuliere Antwort aus %lld Quellen …"
+          }
+        }
+      }
+    },
+    "Writing the summary …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schreibe die Zusammenfassung …"
+          }
+        }
+      }
+    },
+    "Yesterday" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gestern"
+          }
+        }
+      }
+    },
+    "You changed this text." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast diesen Text geändert."
+          }
+        }
+      }
+    },
+    "You edited the summary. A new version replaces your text." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast die Zusammenfassung bearbeitet. Eine neue Fassung ersetzt deinen Text."
+          }
+        }
+      }
+    },
+    "Your chats are saved here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Chats werden hier gespeichert."
+          }
+        }
+      }
+    },
+    "Your documents remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Dokumente bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Your documents remain unchanged. “Read Again” may bring the entry back." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Dokumente bleiben unverändert. Beim „Neu auslesen“ kann der Eintrag wieder entstehen."
+          }
+        }
+      }
+    },
+    "Your local language model reads provider, numbers and contact from each added document. Numbers, contact and amounts are only taken if they appear verbatim in the document." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein lokales Sprachmodell liest Anbieter, Nummern und Kontakt aus jedem aufgenommenen Dokument. Nummern, Kontakt und Beträge werden nur übernommen, wenn sie wörtlich im Dokument stehen."
+          }
+        }
+      }
+    },
+    "Your local language model writes the summary and descriptions from your documents. Please review them before you share the collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zusammenfassung und Beschreibungen schreibt dein lokales Sprachmodell aus deinen Dokumenten. Bitte prüfe sie, bevor du die Mappe weitergibst."
+          }
+        }
+      }
+    },
+    "ZIP with AES-256" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP mit AES-256"
+          }
+        }
+      }
+    },
+    "ZIP without Encryption" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP ohne Verschlüsselung"
+          }
+        }
+      }
+    },
+    "ZIP, Classic Encryption" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP, klassisch verschlüsselt"
+          }
+        }
+      }
+    },
+    "ZIP64 is not supported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ZIP64 wird nicht unterstützt"
+          }
+        }
+      }
+    },
+    "[%lld]" : {
+      "shouldTranslate" : false
+    },
+    "content.xml missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "content.xml fehlt"
+          }
+        }
+      }
+    },
+    "e.g. 3 months to the end of the year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. 3 Monate zum Jahresende"
+          }
+        }
+      }
+    },
+    "e.g. Agile project management, Scrum, Kanban, retrospectives" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. Agiles Projektmanagement, Scrum, Kanban, Retrospektiven"
+          }
+        }
+      }
+    },
+    "e.g. home contents insurance" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. Hausratversicherung"
+          }
+        }
+      }
+    },
+    "e.g. insurer, bank, authority" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. Versicherung, Bank, Behörde"
+          }
+        }
+      }
+    },
+    "e.g. report the death, cancel the contract" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. Todesfall melden, Vertrag kündigen"
+          }
+        }
+      }
+    },
+    "e.g. €12.50 per month" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "z. B. 12,50 € monatlich"
+          }
+        }
+      }
+    },
+    "edited" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bearbeitet"
+          }
+        }
+      }
+    },
+    "libarchive not available" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "libarchive nicht verfügbar"
+          }
+        }
+      }
+    },
+    "macOS still needs to allow MacCortex to launch." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS muss den Start noch erlauben."
+          }
+        }
+      }
+    },
+    "new" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "neu"
+          }
+        }
+      }
+    },
+    "no connection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "keine Verbindung"
+          }
+        }
+      }
+    },
+    "not checked" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nicht geprüft"
+          }
+        }
+      }
+    },
+    "only in: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "nur in: %@"
+          }
+        }
+      }
+    },
+    "unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbekannt"
+          }
+        }
+      }
+    },
+    "unknown error" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "unbekannter Fehler"
+          }
+        }
+      }
+    },
+    "updated %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aktualisiert %@"
+          }
+        }
+      }
+    },
+    "verbatim" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "wörtlich"
+          }
+        }
+      }
+    },
+    "workbook.xml missing" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "workbook.xml fehlt"
+          }
+        }
+      }
+    },
+    "“%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“"
+          }
+        }
+      }
+    },
+    "“%@” no longer exists and will be left out." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ gibt es nicht mehr und wird weggelassen."
+          }
+        }
+      }
+    },
+    "“%@” – %lld suggestions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ – %lld Vorschläge"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” – %2$lld suggestions"
+          }
+        }
+      }
+    },
+    "“%@” – 1 suggestion" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ – 1 Vorschlag"
+          }
+        }
+      }
+    },
+    "… and %lld more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "… und %lld weitere"
+          }
+        }
+      }
+    },
+    "⇧⌘ Space" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⇧⌘ Leertaste"
+          }
+        }
+      }
+    },
+    "⌃⌥ Space" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌃⌥ Leertaste"
+          }
+        }
+      }
+    },
+    "⌥ Space" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥ Leertaste"
+          }
+        }
+      }
+    },
+    "⌥⌘ Space" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⌥⌘ Leertaste"
+          }
+        }
+      }
+    },
+    "⏎ add · ⌫ exclude · Space preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏎ aufnehmen · ⌫ ausschließen · Leertaste Vorschau"
+          }
+        }
+      }
+    },
+    "⏎ send · ⇧⏎ new line" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "⏎ senden · ⇧⏎ neue Zeile"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

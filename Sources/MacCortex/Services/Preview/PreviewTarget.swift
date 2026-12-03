@@ -21,9 +21,39 @@ struct PreviewTarget: Equatable, Sendable {
 
 /// Liest die im Index gespeicherten Fundstellen aus.
 ///
-/// Die Bezeichnungen („Seite“, „Folie“ …) sind Daten aus der Indexierung, keine UI-Texte –
-/// sie bleiben auch bei einer übersetzten Oberfläche deutsch.
+/// Die Bezeichnungen („Seite“, „Folie“, „Blatt“, „Zeile(n)“) sind Daten aus der Indexierung
+/// (siehe `Chunker`) und werden mit eingebettet – sie bleiben deshalb im Index deutsch und
+/// werden erst für die Anzeige übersetzt (`displayName`).
 enum PassageLocation {
+    /// Fundstelle für die Oberfläche: „Seite 3–4“ → „Page 3–4“, „Blatt X, Zeilen 2–9“ → „Sheet X, rows 2–9“.
+    /// Zusammengelegte Fundstellen („A – B“) werden teilweise übersetzt; Überschriften bleiben, wie sie sind.
+    static func displayName(_ location: String) -> String {
+        location.components(separatedBy: " – ").map(displayPart).joined(separator: " – ")
+    }
+
+    private static func displayPart(_ part: String) -> String {
+        if let number = remainder(of: part, after: "Seite ") {
+            return String(localized: "Page \(number)")
+        }
+        if let number = remainder(of: part, after: "Folie ") {
+            return String(localized: "Slide \(number)")
+        }
+        guard let sheetAndRows = remainder(of: part, after: "Blatt ") else { return part }
+        if let range = sheetAndRows.range(of: ", Zeilen ", options: .backwards) {
+            let sheet = String(sheetAndRows[..<range.lowerBound]), rows = String(sheetAndRows[range.upperBound...])
+            return String(localized: "Sheet \(sheet), rows \(rows)")
+        }
+        if let range = sheetAndRows.range(of: ", Zeile ", options: .backwards) {
+            let sheet = String(sheetAndRows[..<range.lowerBound]), row = String(sheetAndRows[range.upperBound...])
+            return String(localized: "Sheet \(sheet), row \(row)")
+        }
+        return String(localized: "Sheet \(sheetAndRows)")
+    }
+
+    private static func remainder(of text: String, after prefix: String) -> String? {
+        text.hasPrefix(prefix) && text.count > prefix.count ? String(text.dropFirst(prefix.count)) : nil
+    }
+
     /// „Seite 3“ → 3…3, „Seite 3–4“ → 3…4; alles andere → nil.
     static func pages(in location: String?) -> ClosedRange<Int>? {
         numberedRange(in: location, label: "Seite")

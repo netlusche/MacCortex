@@ -16,7 +16,7 @@ enum XMLSupport {
         parser.shouldResolveExternalEntities = false
         parser.delegate = delegate
         guard parser.parse() else {
-            throw ExtractionError.corrupt(parser.parserError?.localizedDescription ?? "XML fehlerhaft")
+            throw ExtractionError.corrupt(parser.parserError?.localizedDescription ?? String(localized: "Invalid XML"))
         }
     }
 

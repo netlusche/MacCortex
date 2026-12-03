@@ -28,24 +28,24 @@ struct CollectionEditorSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(mode == .create ? "Neue Themenmappe" : "Mappe bearbeiten")
+                Text(mode == .create ? String(localized: "New Topic Collection") : String(localized: "Edit Collection"))
                     .font(.title2.weight(.semibold))
                 Text(mode == .create
-                     ? "MacCortex schlägt passende Dokumente vor – du entscheidest, was in die Mappe kommt."
-                     : "Ändert sich das Thema, sucht MacCortex gleich nach neuen passenden Dokumenten.")
+                     ? String(localized: "MacCortex suggests matching documents – you decide what goes into the collection.")
+                     : String(localized: "If the topic changes, MacCortex immediately searches for new matching documents."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Worum geht es?")
+                Text("What is it about?")
                     .font(.headline)
-                TextField("z. B. Agiles Projektmanagement, Scrum, Kanban, Retrospektiven", text: $topic, axis: .vertical)
+                TextField("e.g. Agile project management, Scrum, Kanban, retrospectives", text: $topic, axis: .vertical)
                     .lineLimit(3...6)
                     .textFieldStyle(.roundedBorder)
                     .focused($topicFocused)
-                Text("Mehrere Begriffe mit Komma trennen – MacCortex sucht nach jedem einzeln und nach allem zusammen.")
+                Text("Separate several terms with commas – MacCortex searches for each one and for all of them together.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if let hint = TopicHint.message(for: topic) {
@@ -69,7 +69,7 @@ struct CollectionEditorSheet: View {
                     .font(.headline)
                 TextField(CollectionsController.resolvedName("", topic: topic), text: $name)
                     .textFieldStyle(.roundedBorder)
-                Text("Optional – ohne Namen heißt die Mappe wie der erste Begriff.")
+                Text("Optional – without a name, the collection is named after the first term.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -78,9 +78,9 @@ struct CollectionEditorSheet: View {
 
             HStack {
                 Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(mode == .create ? "Dokumente suchen" : "Sichern") {
+                Button(mode == .create ? String(localized: "Find Documents") : String(localized: "Save")) {
                     onSave(name, topic, isRestricted ? searchFolders : [])
                     dismiss()
                 }

@@ -55,7 +55,7 @@ struct CollectionExportSheet: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("„\(name)“ exportieren")
+            Text("Export “\(name)”")
                 .font(.title3.weight(.semibold))
             if let plan {
                 Text(summaryLine(plan))
@@ -73,10 +73,12 @@ struct CollectionExportSheet: View {
     }
 
     private func summaryLine(_ plan: CollectionExportPlan) -> String {
-        let count = plan.files.count == 1 ? "1 Dokument" : "\(plan.files.count) Dokumente"
+        let count = plan.files.count == 1 ? String(localized: "1 document") : String(localized: "\(plan.files.count) documents")
         let size = ByteCountFormatter.string(fromByteCount: plan.totalBytes, countStyle: .file)
-        if plan.isEmergency { return "\(count) · \(size) · Notfall-Übersicht als PDF, HTML und Markdown · Ordner je Kategorie" }
-        return "\(count) · \(size) · Übersicht als PDF, HTML und Markdown"
+        if plan.isEmergency {
+            return String(localized: "\(count) · \(size) · Emergency overview as PDF, HTML and Markdown · Folder per category")
+        }
+        return String(localized: "\(count) · \(size) · Overview as PDF, HTML and Markdown")
     }
 
     @ViewBuilder
@@ -84,8 +86,9 @@ struct CollectionExportSheet: View {
         if !plan.missing.isEmpty {
             Label {
                 Text(plan.missing.count == 1
-                     ? "„\(plan.missing[0])“ gibt es nicht mehr und wird weggelassen."
-                     : "\(plan.missing.count) Dokumente gibt es nicht mehr und werden weggelassen: \(plan.missing.joined(separator: ", ")).")
+                     ? String(localized: "“\(plan.missing[0])” no longer exists and will be left out.")
+                     : String(localized: "\(plan.missing.count) documents no longer exist and will be left out: \(plan.missing.joined(separator: ", ")).")
+                )
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
             }
@@ -95,8 +98,9 @@ struct CollectionExportSheet: View {
         if let emergency = plan.emergency, emergency.uncheckedCount > 0 {
             Label {
                 Text(emergency.uncheckedCount == 1
-                     ? "1 Eintrag ist nicht geprüft. Er kommt mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe ihn am besten vorher in der Übersicht."
-                     : "\(emergency.uncheckedCount) Einträge sind nicht geprüft. Sie kommen mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe sie am besten vorher in der Übersicht.")
+                     ? String(localized: "1 entry is not checked. It goes into the overview marked “not checked” – best check it in the overview first.")
+                     : String(localized: "\(emergency.uncheckedCount) entries are not checked. They go into the overview marked “not checked” – best check them in the overview first.")
+                )
                     .fixedSize(horizontal: false, vertical: true)
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
@@ -105,7 +109,7 @@ struct CollectionExportSheet: View {
             .foregroundStyle(.orange)
         }
         if !plan.isEmergency, plan.overview.hasGeneratedText {
-            Label("Die Übersicht enthält Texte deines Sprachmodells, die du nicht bearbeitet hast. Bitte prüfe sie, bevor du die Mappe weitergibst.", systemImage: "info.circle")
+            Label("The overview contains texts from your language model that you haven’t edited. Please review them before you share the collection.", systemImage: "info.circle")
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
@@ -128,11 +132,11 @@ struct CollectionExportSheet: View {
 
     private var passwordFields: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Passwort")
+            Text("Password")
                 .font(.headline)
-            SecureField("Passwort", text: $password)
+            SecureField("Password", text: $password)
                 .textFieldStyle(.roundedBorder)
-            SecureField("Passwort wiederholen", text: $repeated)
+            SecureField("Repeat Password", text: $repeated)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(startExport)
             if let problem = passwordProblem {
@@ -140,11 +144,11 @@ struct CollectionExportSheet: View {
                     .font(.callout)
                     .foregroundStyle(.orange)
             } else if password.count < 8 {
-                Text("Tipp: Mindestens 8 Zeichen sind deutlich schwerer zu erraten.")
+                Text("Tip: At least 8 characters are much harder to guess.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            Text("MacCortex speichert das Passwort nicht – ohne Passwort lässt sich der Export nicht mehr öffnen. Gib es dem Empfänger auf einem anderen Weg als die Datei.")
+            Text("MacCortex doesn’t store the password – without it, the export can’t be opened. Give it to the recipient through a different channel than the file.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -153,7 +157,7 @@ struct CollectionExportSheet: View {
 
     private var passwordProblem: String? {
         guard !repeated.isEmpty, repeated != password else { return nil }
-        return "Die Passwörter stimmen nicht überein."
+        return String(localized: "The passwords don’t match.")
     }
 
     private var canExport: Bool {
@@ -174,11 +178,11 @@ struct CollectionExportSheet: View {
                     .lineLimit(1)
             }
             Spacer(minLength: 12)
-            Button("Abbrechen") {
+            Button("Cancel") {
                 if isRunning { exportTask?.cancel() } else { dismiss() }
             }
             .keyboardShortcut(.cancelAction)
-            Button("Exportieren …", action: startExport)
+            Button("Export …", action: startExport)
                 .keyboardShortcut(.defaultAction)
                 .disabled(!canExport)
         }
@@ -196,9 +200,9 @@ struct CollectionExportSheet: View {
 
     private func progressText(_ phase: CollectionExporter.Phase) -> String {
         switch phase {
-        case .copying(let done, let total): "Dokumente kopieren … \(done + 1) von \(total)"
-        case .overview: "Übersicht erstellen …"
-        case .packing(let format): format == .diskImage ? "Disk-Image verschlüsseln …" : "ZIP-Archiv erstellen …"
+        case .copying(let done, let total): String(localized: "Copying documents … \(done + 1) of \(total)")
+        case .overview: String(localized: "Creating overview …")
+        case .packing(let format): format == .diskImage ? String(localized: "Encrypting disk image …") : String(localized: "Creating ZIP archive …")
         }
     }
 
@@ -210,17 +214,17 @@ struct CollectionExportSheet: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(.green)
-            Text("Export fertig")
+            Text("Export Finished")
                 .font(.title3.weight(.semibold))
             Text(url.lastPathComponent)
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
             HStack(spacing: 12) {
-                Button("Im Finder zeigen") {
+                Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting([url])
                 }
-                Button("Fertig") { dismiss() }
+                Button("Done") { dismiss() }
                     .keyboardShortcut(.defaultAction)
             }
             .padding(.top, 6)
@@ -245,7 +249,7 @@ struct CollectionExportSheet: View {
     private func startExport() {
         guard canExport, let plan else { return }
         let panel = NSSavePanel()
-        panel.title = "Mappe exportieren"
+        panel.title = String(localized: "Export Collection")
         panel.nameFieldStringValue = plan.suggestedFileName(for: format)
         panel.allowedContentTypes = [format == .diskImage ? .diskImage : .zip]
         panel.canCreateDirectories = true
@@ -293,7 +297,7 @@ private struct FormatRow: View {
                             Text(format.title)
                                 .fontWeight(.medium)
                             if format == .diskImage {
-                                Text("Empfohlen")
+                                Text("Recommended")
                                     .font(.caption2.weight(.semibold))
                                     .padding(.horizontal, 6)
                                     .padding(.vertical, 1)
@@ -324,7 +328,7 @@ private struct FormatRow: View {
             }
             .buttonStyle(.plain)
             .help(format.details)
-            .accessibilityLabel("Mehr zu „\(format.title)“")
+            .accessibilityLabel("More about “\(format.title)”")
             .popover(isPresented: $showsInfo, arrowEdge: .trailing) {
                 Text(format.details)
                     .font(.callout)
@@ -348,18 +352,18 @@ private struct FormatRow: View {
 private extension CollectionExportFormat {
     var title: String {
         switch self {
-        case .diskImage: "Verschlüsseltes Disk-Image (.dmg)"
-        case .aesZip: "ZIP mit AES-256"
-        case .classicZip: "ZIP, klassisch verschlüsselt"
-        case .plainZip: "ZIP ohne Verschlüsselung"
+        case .diskImage: String(localized: "Encrypted Disk Image (.dmg)")
+        case .aesZip: String(localized: "ZIP with AES-256")
+        case .classicZip: String(localized: "ZIP, Classic Encryption")
+        case .plainZip: String(localized: "ZIP without Encryption")
         }
     }
 
     var security: String {
         switch self {
-        case .diskImage, .aesZip: "Sicherheit: hoch (AES-256)"
-        case .classicZip: "Sicherheit: gering (ZipCrypto)"
-        case .plainZip: "Sicherheit: keine"
+        case .diskImage, .aesZip: String(localized: "Security: high (AES-256)")
+        case .classicZip: String(localized: "Security: low (ZipCrypto)")
+        case .plainZip: String(localized: "Security: none")
         }
     }
 
@@ -373,23 +377,23 @@ private extension CollectionExportFormat {
 
     var opening: String {
         switch self {
-        case .diskImage: "Öffnen: auf dem Mac per Doppelklick, dann Passwort"
-        case .aesZip: "Öffnen: mit 7-Zip (Windows) oder Keka (Mac)"
-        case .classicZip: "Öffnen: fast überall per Doppelklick, dann Passwort"
-        case .plainZip: "Öffnen: überall per Doppelklick"
+        case .diskImage: String(localized: "Opening: double-click on a Mac, then password")
+        case .aesZip: String(localized: "Opening: with 7-Zip (Windows) or Keka (Mac)")
+        case .classicZip: String(localized: "Opening: double-click almost anywhere, then password")
+        case .plainZip: String(localized: "Opening: double-click anywhere")
         }
     }
 
     var details: String {
         switch self {
         case .diskImage:
-            "Das Disk-Image öffnet sich auf dem Mac wie ein USB-Stick. Ohne Passwort ist nichts lesbar – auch nicht die Dateinamen. Unter Windows oder Linux lässt es sich nur mit Zusatzprogrammen öffnen."
+            String(localized: "The disk image opens on a Mac like a USB stick. Without the password nothing is readable – not even the file names. On Windows or Linux it can only be opened with additional software.")
         case .aesZip:
-            "Starke Verschlüsselung der Inhalte; die Dateinamen im Archiv bleiben aber sichtbar. Das Archivierungsprogramm des Mac und der Windows-Explorer öffnen dieses Format meist nicht – der Empfänger braucht z. B. 7-Zip oder Keka."
+            String(localized: "Strong encryption of the contents; the file names in the archive remain visible, though. The Mac’s Archive Utility and Windows Explorer usually can’t open this format – the recipient needs e.g. 7-Zip or Keka.")
         case .classicZip:
-            "Öffnet sich mit fast jedem Programm. Die Verschlüsselung ist aber alt und lässt sich mit frei verfügbaren Werkzeugen knacken – sie schützt nur vor neugierigen Blicken. Die Dateinamen bleiben sichtbar."
+            String(localized: "Opens with almost any program. But the encryption is old and can be cracked with freely available tools – it only protects against curious eyes. The file names remain visible.")
         case .plainZip:
-            "Jeder, der die Datei bekommt, kann alles lesen. Nur für Inhalte, die nicht vertraulich sind."
+            String(localized: "Anyone who gets the file can read everything. Only for content that isn’t confidential.")
         }
     }
 }

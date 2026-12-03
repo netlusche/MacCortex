@@ -40,10 +40,10 @@ struct OllamaStatusBadge: View {
     private var shortTitle: String {
         switch ollama.state {
         case .connected: "Ollama"
-        case .starting: "Startet …"
-        case .unknown: "Prüfe …"
-        case .unreachable: "Offline"
-        case .notInstalled: "Fehlt"
+        case .starting: String(localized: "Starting …")
+        case .unknown: String(localized: "Checking …")
+        case .unreachable: String(localized: "Offline")
+        case .notInstalled: String(localized: "Missing")
         }
     }
 }
@@ -56,9 +56,9 @@ struct ChatModelPicker: View {
     var body: some View {
         @Bindable var settings = settings
 
-        Picker("Chat-Modell", selection: $settings.chatModel) {
+        Picker("Chat Model", selection: $settings.chatModel) {
             if ollama.chatModels.isEmpty {
-                Text("Kein Modell").tag(settings.chatModel)
+                Text("No Model").tag(settings.chatModel)
             }
             ForEach(ollama.chatModels) { model in
                 Text(model.displayName).tag(model.name)
@@ -67,6 +67,6 @@ struct ChatModelPicker: View {
         .pickerStyle(.menu)
         .frame(minWidth: 160)
         .disabled(ollama.chatModels.isEmpty)
-        .help("Modell für den Chat")
+        .help("Model for the chat")
     }
 }

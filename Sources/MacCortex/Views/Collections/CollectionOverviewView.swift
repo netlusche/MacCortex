@@ -27,9 +27,9 @@ struct CollectionOverviewView: View {
     var body: some View {
         if documents.isEmpty {
             ContentUnavailableView(
-                "Noch nichts in der Mappe",
+                "Nothing in the collection yet",
                 systemImage: "doc.text",
-                description: Text("Nimm unter „Dokumente“ Vorschläge auf – dann entsteht hier die Übersicht mit Zusammenfassung und Kurzbeschreibungen.")
+                description: Text("Add suggestions under “Documents” – then the overview with a summary and short descriptions appears here.")
             )
         } else {
             ScrollView {
@@ -39,7 +39,7 @@ struct CollectionOverviewView: View {
                     summarySection
                     documentsSection
                     Label(
-                        "Zusammenfassung und Beschreibungen schreibt dein lokales Sprachmodell aus deinen Dokumenten. Bitte prüfe sie, bevor du die Mappe weitergibst.",
+                        "Your local language model writes the summary and descriptions from your documents. Please review them before you share the collection.",
                         systemImage: "info.circle"
                     )
                     .font(.callout)
@@ -62,12 +62,12 @@ struct CollectionOverviewView: View {
                 OverviewPDFSheet(pdf: pdf)
             }
             .sheet(isPresented: $exporting) {
-                CollectionExportSheet(collectionID: id, name: collection?.name ?? "Mappe")
+                CollectionExportSheet(collectionID: id, name: collection?.name ?? String(localized: "Collection"))
             }
-            .confirmationDialog("Eigene Fassung überschreiben?", isPresented: $confirmsRegenerate) {
-                Button("Neu erstellen", role: .destructive) { collections.generateSummary(in: id) }
+            .confirmationDialog("Overwrite your version?", isPresented: $confirmsRegenerate) {
+                Button("Regenerate", role: .destructive) { collections.generateSummary(in: id) }
             } message: {
-                Text("Du hast die Zusammenfassung bearbeitet. Eine neue Fassung ersetzt deinen Text.")
+                Text("You edited the summary. A new version replaces your text.")
             }
         }
     }
@@ -84,16 +84,16 @@ struct CollectionOverviewView: View {
             Button {
                 showPDF()
             } label: {
-                Label("Als PDF ansehen", systemImage: "doc.richtext")
+                Label("View as PDF", systemImage: "doc.richtext")
             }
             .disabled(rendersPDF)
-            .help("Zeigt die Übersicht so, wie sie als PDF in die Mappe kommt")
+            .help("Shows the overview as it goes into the collection as a PDF")
             Button {
                 exporting = true
             } label: {
-                Label("Exportieren …", systemImage: "square.and.arrow.up")
+                Label("Export …", systemImage: "square.and.arrow.up")
             }
-            .help("Mappe mit Übersicht und Dokumenten als Disk-Image oder ZIP sichern")
+            .help("Save the collection with overview and documents as a disk image or ZIP")
         }
         .padding(.bottom, -16)
     }
@@ -137,13 +137,13 @@ struct CollectionOverviewView: View {
     private var summarySection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Zusammenfassung")
+                Text("Summary")
                     .font(.title3.weight(.semibold))
                 if let summary = collection?.summary {
                     OriginBadge(isEdited: summary.isEdited, date: summary.createdAt)
                 }
                 Spacer(minLength: 8)
-                Toggle("In Übersicht aufnehmen", isOn: Binding(
+                Toggle("Include in Overview", isOn: Binding(
                     get: { collection?.includeSummary ?? true },
                     set: { include in Task { await collections.setIncludeSummary(include, in: id) } }
                 ))
@@ -153,9 +153,9 @@ struct CollectionOverviewView: View {
             }
 
             if job?.kind == .summary {
-                working("Schreibe die Zusammenfassung …")
+                working("Writing the summary …")
             } else if editingSummary {
-                editor(text: $summaryDraft, minHeight: 180, hint: "Verweise wie [2] beziehen sich auf die Nummern der Dokumente unten.") {
+                editor(text: $summaryDraft, minHeight: 180, hint: "References like [2] refer to the numbers of the documents below.") {
                     editingSummary = false
                 } onSave: {
                     let text = summaryDraft
@@ -172,7 +172,7 @@ struct CollectionOverviewView: View {
                     .opacity(collection?.includeSummary == false ? 0.5 : 1)
                 if shown.missing > 0 {
                     Label(
-                        "Die Zusammenfassung bezieht sich auf Dokumente, die nicht mehr in der Mappe sind ([?]). Erstelle sie neu oder passe sie an.",
+                        "The summary refers to documents that are no longer in the collection ([?]). Regenerate or adjust it.",
                         systemImage: "exclamationmark.triangle"
                     )
                     .font(.callout)
@@ -183,22 +183,22 @@ struct CollectionOverviewView: View {
                         summaryDraft = shown.text
                         editingSummary = true
                     } label: {
-                        Label("Bearbeiten", systemImage: "pencil")
+                        Label("Edit", systemImage: "pencil")
                     }
                     Button {
                         if summary.isEdited { confirmsRegenerate = true } else { collections.generateSummary(in: id) }
                     } label: {
-                        Label("Neu erstellen", systemImage: "arrow.clockwise")
+                        Label("Regenerate", systemImage: "arrow.clockwise")
                     }
                     .disabled(job != nil || collections.chatModelProblem != nil)
                 }
                 .controlSize(.small)
             } else {
-                Text("Noch keine Zusammenfassung. MacCortex schreibt sie aus den aufgenommenen Dokumenten – mit Verweisen auf die Liste unten.")
+                Text("No summary yet. MacCortex writes it from the added documents – with references to the list below.")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Button("Zusammenfassung erstellen") { collections.generateSummary(in: id) }
+                Button("Create Summary") { collections.generateSummary(in: id) }
                     .buttonStyle(.borderedProminent)
                     .disabled(job != nil || collections.chatModelProblem != nil)
             }
@@ -210,24 +210,24 @@ struct CollectionOverviewView: View {
     private var documentsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text("Dokumente (\(documents.count))")
+                Text("Documents (\(documents.count))")
                     .font(.title3.weight(.semibold))
                 Spacer(minLength: 8)
                 if let job, job.kind == .descriptions {
                     ProgressView(value: Double(job.done), total: Double(max(job.total, 1)))
                         .frame(width: 120)
-                    Text("\(job.done) von \(job.total)")
+                    Text("\(job.done) of \(job.total)")
                         .font(.callout)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
-                    Button("Abbrechen") { collections.cancelTextJob(id) }
+                    Button("Cancel") { collections.cancelTextJob(id) }
                 } else if !collections.missingDescriptions.isEmpty {
                     let missing = collections.missingDescriptions.count
-                    Button(missing == 1 ? "Beschreibung erstellen (1 fehlt)" : "Beschreibungen erstellen (\(missing) fehlen)") {
+                    Button(missing == 1 ? String(localized: "Create Description (1 missing)") : String(localized: "Create Descriptions (\(missing) missing)")) {
                         collections.generateDescriptions(in: id)
                     }
                     .disabled(job != nil || collections.chatModelProblem != nil)
-                    .help("Schreibt für jedes Dokument ohne Beschreibung 1–2 Sätze – deine eigenen Texte bleiben unverändert.")
+                    .help("Writes 1–2 sentences for each document without a description – your own texts stay unchanged.")
                 }
             }
 
@@ -243,7 +243,7 @@ struct CollectionOverviewView: View {
 
     private func documentRow(number: Int, item: CollectionItem) -> some View {
         HStack(alignment: .top, spacing: 12) {
-            Text("\(number)")
+            Text(verbatim: "\(number)")
                 .font(.body.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .frame(width: 26, alignment: .trailing)
@@ -260,9 +260,9 @@ struct CollectionOverviewView: View {
                         .foregroundStyle(previewedPath == item.path ? Color.accentColor : Color.primary)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                        .help("In der Vorschau zeigen")
+                        .help("Show in Preview")
                     if let location = item.location {
-                        Text(location)
+                        Text(PassageLocation.displayName(location))
                             .font(.caption.weight(.medium))
                             .lineLimit(1)
                             .padding(.horizontal, 6)
@@ -270,14 +270,14 @@ struct CollectionOverviewView: View {
                             .background(.quaternary, in: Capsule())
                     }
                     if item.descriptionEdited {
-                        Text("bearbeitet")
+                        Text("edited")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
                 }
 
                 if editingPath == item.path {
-                    editor(text: $descriptionDraft, minHeight: 70, hint: "Leer lassen, um die Beschreibung später automatisch neu zu erstellen.") {
+                    editor(text: $descriptionDraft, minHeight: 70, hint: "Leave empty to recreate the description automatically later.") {
                         editingPath = nil
                     } onSave: {
                         let text = descriptionDraft
@@ -290,7 +290,7 @@ struct CollectionOverviewView: View {
                         .textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
-                    Text("Noch keine Beschreibung")
+                    Text("No description yet")
                         .font(.body)
                         .italic()
                         .foregroundStyle(.tertiary)
@@ -309,29 +309,29 @@ struct CollectionOverviewView: View {
                     .contentShape(Rectangle())
             }
             .buttonStyle(.borderless)
-            .help("Beschreibung bearbeiten")
-            .accessibilityLabel("Beschreibung bearbeiten")
+            .help("Edit description")
+            .accessibilityLabel("Edit description")
             .disabled(editingPath == item.path)
         }
     }
 
     // MARK: Bausteine
 
-    private func working(_ text: String) -> some View {
+    private func working(_ text: LocalizedStringKey) -> some View {
         HStack(spacing: 10) {
             ProgressView()
                 .controlSize(.small)
             Text(text)
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Button("Abbrechen") { collections.cancelTextJob(id) }
+            Button("Cancel") { collections.cancelTextJob(id) }
                 .buttonStyle(.link)
                 .font(.callout)
         }
     }
 
     private func editor(
-        text: Binding<String>, minHeight: CGFloat, hint: String,
+        text: Binding<String>, minHeight: CGFloat, hint: LocalizedStringKey,
         onCancel: @escaping () -> Void, onSave: @escaping () -> Void
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -347,9 +347,9 @@ struct CollectionOverviewView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 Spacer(minLength: 8)
-                Button("Abbrechen", action: onCancel)
+                Button("Cancel", action: onCancel)
                     .keyboardShortcut(.cancelAction)
-                Button("Sichern", action: onSave)
+                Button("Save", action: onSave)
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut("s", modifiers: .command)
             }
@@ -371,12 +371,14 @@ private struct OriginBadge: View {
     let date: Date
 
     var body: some View {
-        Text(isEdited ? "Von dir bearbeitet" : "Automatisch erstellt · " + date.formatted(date: .abbreviated, time: .shortened))
+        Text(isEdited
+             ? String(localized: "Edited by you")
+             : String(localized: "Created automatically · \(date.formatted(date: .abbreviated, time: .shortened))"))
             .font(.caption.weight(.medium))
             .padding(.horizontal, 7)
             .padding(.vertical, 2)
             .foregroundStyle(isEdited ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
             .overlay(Capsule().strokeBorder(isEdited ? AnyShapeStyle(.tertiary) : AnyShapeStyle(Color.accentColor.opacity(0.5))))
-            .help(isEdited ? "Du hast diesen Text geändert." : "Vom lokalen Sprachmodell erstellt – bitte prüfen.")
+            .help(isEdited ? String(localized: "You changed this text.") : String(localized: "Created by the local language model – please review."))
     }
 }

@@ -22,7 +22,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.5.0**). The user interface is currently **German**; an English UI that follows your system language (with an override in the settings) is on the [roadmap](#%EF%B8%8F-roadmap).
+> MacCortex is in early development (**v0.5.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
 <!-- 📸 Screenshots will be added here (dashboard, search, chat). -->
 
@@ -50,7 +50,7 @@ Index your documents, search them by meaning and chat with them — without a si
 | 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
 | ⚡ **Incremental sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. Cloud placeholders are skipped, never downloaded. |
-| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *“wörtlich”* (verbatim) badge and **Show in Finder**. |
+| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge and **Show in Finder**. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
@@ -143,10 +143,11 @@ scripts/build-app.sh --install --open
 
 ### 6 · First start
 
-1. 📁 **Overview → Folders → “Ordner hinzufügen …”** (Add folder) — start with a small test folder.
+1. 📁 **Overview → Folders → Add Folder …** — start with a small test folder.
 2. ✅ Confirm the macOS permission prompt for *Documents* / *iCloud Drive* if it appears.
 3. ⏳ Indexing starts automatically; progress is shown on the dashboard.
-4. ⌨️ Choose your hotkey under **Settings → Allgemein** (General).
+4. ⌨️ Choose your hotkey under **Settings → General**.
+5. 🌍 Optional: pick the language under **Settings → General → Language** (*System Language*, *English* or *Deutsch*) — it takes effect after a restart, which the settings offer right away.
 
 ## 🧭 Usage
 
@@ -189,28 +190,28 @@ scripts/build-app.sh --install --open
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 - Short follow-up questions (“And 1900?”, “Summarize that.”) keep the context of the previous question.
 
-**Chat history** — a column on the left, shown or hidden with **Verlauf** (history) in the toolbar:
+**Chat history** — a column on the left, shown or hidden with **History** in the toolbar:
 
 - 🗂️ Chats are saved automatically as soon as you ask the first question; the title is that question. MacCortex starts with an empty chat.
 - 🔎 The search field searches titles, questions and answers (case and umlauts don’t matter).
-- 📌 Pinned chats stay on top, the rest are grouped by day (*Heute*, *Gestern*, *Letzte 7 Tage*, *Älter*). Via “⋯” or right-click: pin, rename, delete.
+- 📌 Pinned chats stay on top, the rest are grouped by day (*Today*, *Yesterday*, *Previous 7 Days*, *Older*). Via “⋯” or right-click: pin, rename, delete.
 - ⌘-/⇧-click selects several chats to pin or delete them together.
 - ⏳ An answer keeps running when you switch chats; a notice takes you back. Only one answer runs at a time.
 - Old answers stay readable with their sources — even if the index changes or a file was moved.
-- ⚙️ **Settings → Chat-Verlauf** (chat history): turn saving off (existing chats stay) or delete all chats — optionally keeping the pinned ones.
+- ⚙️ **Settings → Chat History**: turn saving off (existing chats stay) or delete all chats — optionally keeping the pinned ones.
 
 ### Collections
 
-A collection (*Mappe*) gathers the documents on one topic, e.g. “Agile project management”.
+A collection gathers the documents on one topic, e.g. “Agile project management”.
 
-- ➕ **Create:** *Mappen* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), enter the topic and optionally a name. MacCortex searches your index by meaning and by keyword and lists suggestions.
-- 📁 **Search scope:** when creating or editing, choose *Alle Ordner im Index* (all indexed folders) or *Nur bestimmte Ordner* (specific folders, including subfolders) — e.g. only “Finance”. Only folders inside your index can be chosen. The collection then shows “Durchsucht nur: …” (searches only …).
-- ✅ **Review:** tabs *Vorschläge* · *In der Mappe* · *Ausgeschlossen* (suggestions · in the collection · excluded). <kbd>↩</kbd> adds, <kbd>⌫</kbd> excludes, <kbd>Space</kbd> shows the preview; multiple selection works. Identical copies are listed once; whole folders can be hidden from the suggestions via the context menu.
+- ➕ **Create:** *Collections* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), enter the topic and optionally a name. MacCortex searches your index by meaning and by keyword and lists suggestions.
+- 📁 **Search scope:** when creating or editing, choose *All folders in the index* or *Only specific folders* (including subfolders) — e.g. only “Finance”. Only folders inside your index can be chosen. The collection then shows “Searches only: …”.
+- ✅ **Review:** tabs *Suggestions* · *In Collection* · *Excluded*. <kbd>↩</kbd> adds, <kbd>⌫</kbd> excludes, <kbd>Space</kbd> shows the preview; multiple selection works. Identical copies are listed once; whole folders can be hidden from the suggestions via the context menu.
 - 🔄 **Refresh** finds new matching documents and marks them as new — your decisions are kept, even after you change the topic.
 - ⋯ **Actions:** the ⋯ button next to each collection (or a right-click) offers refresh, edit and delete. Deleting a collection never touches your files.
-- 📝 **Overview** (switch *Dokumente | Übersicht*): short descriptions per document and a topic summary with clickable source references `[1]`, written by your local chat model on request. Edit them before you pass a collection on; your own texts are never overwritten. The summary can be left out.
-- 📄 **Als PDF ansehen** (view as PDF): the overview as an A4 PDF, the way it will be included in the export — open it in Preview to print or save it.
-- 📦 **Exportieren …** (in the overview or the ⋯ menu): one file with the overview (`Übersicht.pdf`, `.html`, `.md`) and a `Dokumente` folder with copies of the documents. Documents that no longer exist are left out and listed beforehand.
+- 📝 **Overview** (switch *Documents | Overview*): short descriptions per document and a topic summary with clickable source references `[1]`, written by your local chat model on request. Edit them before you pass a collection on; your own texts are never overwritten. The summary can be left out.
+- 📄 **View as PDF**: the overview as an A4 PDF, the way it will be included in the export — open it in Preview to print or save it.
+- 📦 **Export …** (in the overview or the ⋯ menu): one file with the overview (`Overview.pdf`, `.html`, `.md`) and a `Documents` folder with copies of the documents — named in the language of the user interface (German: `Übersicht`, `Dokumente`). Documents that no longer exist are left out and listed beforehand.
 
 | Format | Security | The recipient opens it … |
 |---|---|---|
@@ -223,13 +224,13 @@ MacCortex never stores the password — share it with the recipient through a di
 
 ### Emergency folder
 
-An emergency folder (*Notfallmappe*) gathers what your family needs in an emergency — insurance, contracts, accounts, powers of attorney.
+An emergency folder gathers what your family needs in an emergency — insurance, contracts, accounts, powers of attorney.
 
-- 🆘 **Create:** *Mappen* → **+** → *Neue Notfallmappe …*. Ten categories are predefined (insurance with subcategories such as liability or household & building, property & loans, taxes, bank, pension …). Tick what applies, adjust the search terms, add your own categories and subcategories.
+- 🆘 **Create:** *Collections* → **+** → *New Emergency Folder …*. Ten categories are predefined (insurance with subcategories such as liability or home contents & buildings, property & loans, taxes, bank, pension …). With the English user interface the predefined search terms are English **and** German, so German paperwork is found as well. Tick what applies, adjust the search terms, add your own categories and subcategories. Existing emergency folders keep their category names when you switch the language.
 - 📁 **Search scope per category:** every category and subcategory searches like the collection by default — or only in specific folders, e.g. “Finance/Insurance/Liability”. Its own scope replaces the inherited one.
-- ✅ **Checklist:** the status of every category at a glance, subcategories expandable; *Trifft nicht zu* (doesn’t apply) hides suggestions. Right-click a document to move it to another category — that sticks after refreshing.
-- 📝 **Overview:** on request, your local model reads provider, contract and customer number, contact, contribution and notice period from the documents in the collection. Numbers, contact details and amounts are only taken if they appear literally in the document. Automatically filled entries stay *nicht geprüft* (not checked) until you tick them; edited or checked entries are never overwritten. Add your own entries (e.g. your GP) and *Wichtige Hinweise* (important notes).
-- 📦 **Exportieren …:** encrypted only (disk image or ZIP). Documents are placed in numbered folders per category (`Dokumente/01 Versicherungen/01 Haftpflicht/…`); the emergency overview (PDF, HTML, Markdown) links to them, marks unchecked details and lists categories without documents.
+- ✅ **Checklist:** the status of every category at a glance, subcategories expandable; *Doesn’t Apply* hides suggestions. Right-click a document to move it to another category — that sticks after refreshing.
+- 📝 **Overview:** on request, your local model reads provider, contract and customer number, contact, contribution and notice period from the documents in the collection. Numbers, contact details and amounts are only taken if they appear literally in the document. Automatically filled entries stay *not checked* until you tick them; edited or checked entries are never overwritten. Add your own entries (e.g. your GP) and *Important Notes*.
+- 📦 **Export …:** encrypted only (disk image or ZIP). Documents are placed in numbered folders per category (`Documents/01 Insurance/01 Liability/…`); the emergency overview (PDF, HTML, Markdown) links to them, marks unchecked details and lists categories without documents.
 
 > [!IMPORTANT]
 > The emergency folder helps you collect documents — it is not legal advice. Automatically filled details can be attributed wrongly (e.g. a broker’s e-mail instead of the insurer’s) — please review them.
@@ -328,7 +329,7 @@ MacCortex/
 <details>
 <summary>Remove MacCortex completely</summary>
 
-1. Switch off **Settings → Allgemein → Beim Anmelden starten** (launch at login) and quit MacCortex.
+1. Switch off **Settings → General → Launch at Login** and quit MacCortex.
 2. Delete the app:
    ```bash
    rm -rf ~/Applications/MacCortex.app
@@ -361,13 +362,13 @@ MacCortex/
 <details>
 <summary><b>“Ollama nicht erreichbar” (Ollama not reachable)</b></summary>
 
-Start Ollama (`open -a Ollama`) or use the **Ollama starten** button on the dashboard. With *auto-start* enabled (Settings → Ollama), MacCortex launches Ollama whenever you search, chat or sync. Check the address in the settings (default `http://localhost:11434`).
+Start Ollama (`open -a Ollama`) or use the **Start Ollama** button on the dashboard. With *auto-start* enabled (Settings → Ollama), MacCortex launches Ollama whenever you search, chat or sync. Check the address in the settings (default `http://localhost:11434`).
 </details>
 
 <details>
 <summary><b>The hotkey does nothing</b></summary>
 
-Another app may own the same shortcut — for example the **Gemini** app uses <kbd>⌥</kbd> <kbd>Space</kbd>, and macOS uses <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>Space</kbd> for the Finder search window. Pick another shortcut under **Settings → Allgemein**. Also make sure MacCortex is running (menu bar icon).
+Another app may own the same shortcut — for example the **Gemini** app uses <kbd>⌥</kbd> <kbd>Space</kbd>, and macOS uses <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>Space</kbd> for the Finder search window. Pick another shortcut under **Settings → General**. Also make sure MacCortex is running (menu bar icon).
 </details>
 
 <details>
@@ -436,7 +437,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
   - [x] 🆘 Emergency folder — important personal documents by category and subcategory, overview with contract details and contacts; encrypted export (disk image or ZIP) with a folder per category
   - [x] 📁 Search scope — search collections and individual categories only in specific folders
 - [x] 🗂️ Persistent chat history — searchable, pin chats, delete several at once
-- [ ] 🌍 English UI — follows the system language, switchable in the settings
+- [x] 🌍 English UI — follows the system language, switchable in the settings
 - [ ] 🎨 App icon
 - [ ] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
 
@@ -445,10 +446,13 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes
 - [ ] 🖼️ OCR for image files (`.jpg` `.png` `.heic` `.tiff`) — optional, switchable
 - [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
+- [ ] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
 
 ## 📦 Distribution (maintainers)
 
 For distribution outside your own Mac (e.g. as a `.dmg` download) MacCortex needs to be signed with a **Developer ID** and **notarized** by Apple (Apple Developer Program). Running without App Sandbox is fine outside the Mac App Store. The build script already accepts another identity via `MACCORTEX_SIGN_IDENTITY`; hardened runtime, notarization and DMG creation are still to come.
+
+**Translations:** texts in the code are English and serve as keys of the String Catalog `Resources/Localizable.xcstrings`; German is the translation (`Resources/de.lproj/InfoPlist.strings` for the permission texts). `scripts/build-app.sh` compiles the catalog into the app. After adding or changing texts, run `scripts/l10n.py sync` (builds, adds new texts to the catalog and lists missing translations), add the German values (in Xcode or with `scripts/l10n.py set`) and check with `scripts/l10n.py check`; `swift test` also verifies the catalog.
 
 ## 📜 License
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Ruhige Karte für das Dashboard, optional mit Element rechts im Kopf.
 struct DashboardCard<Accessory: View, Content: View>: View {
-    let title: String
+    let title: LocalizedStringKey
     let systemImage: String
     @ViewBuilder var accessory: Accessory
     @ViewBuilder var content: Content
@@ -29,7 +29,7 @@ struct DashboardCard<Accessory: View, Content: View>: View {
 }
 
 extension DashboardCard where Accessory == EmptyView {
-    init(title: String, systemImage: String, @ViewBuilder content: () -> Content) {
+    init(title: LocalizedStringKey, systemImage: String, @ViewBuilder content: () -> Content) {
         self.title = title
         self.systemImage = systemImage
         self.accessory = EmptyView()

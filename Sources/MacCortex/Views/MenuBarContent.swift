@@ -28,7 +28,7 @@ struct MenuBarContent: View {
 
         Button(searchTitle) { coordinator.show(.search) }
         Button("Chat …") { coordinator.show(.chat) }
-        Button("Übersicht") { coordinator.show(.dashboard) }
+        Button("Overview") { coordinator.show(.dashboard) }
 
         Divider()
 
@@ -36,35 +36,35 @@ struct MenuBarContent: View {
             Button(syncProgressTitle) {}
                 .disabled(true)
         } else {
-            Button("Jetzt synchronisieren") { indexing.sync() }
+            Button("Sync Now") { indexing.sync() }
                 .disabled(!settings.hasEnabledFolders)
         }
 
         Divider()
 
         SettingsLink {
-            Text("Einstellungen …")
+            Text("Settings …")
         }
         .keyboardShortcut(",")
 
-        Button("MacCortex beenden") { NSApp.terminate(nil) }
+        Button("Quit MacCortex") { NSApp.terminate(nil) }
             .keyboardShortcut("q")
     }
 
     private var searchTitle: String {
-        guard let shortcut = settings.hotKey.shortTitle else { return "Suchen …" }
-        return "Suchen …  (\(shortcut))"
+        guard let shortcut = settings.hotKey.shortTitle else { return String(localized: "Search …") }
+        return String(localized: "Search …  (\(shortcut))")
     }
 
     private var indexSummary: String {
         let files = indexing.stats.indexedFiles
-        return files == 1 ? "1 Datei indexiert" : "\(files.formatted()) Dateien indexiert"
+        return files == 1 ? String(localized: "1 file indexed") : String(localized: "\(files.formatted()) files indexed")
     }
 
     private var syncProgressTitle: String {
         if case .indexing(let processed, let total, _) = indexing.activity, total > 0 {
-            return "Synchronisiere … \(min(processed + 1, total)) von \(total)"
+            return String(localized: "Syncing … \(min(processed + 1, total)) of \(total)")
         }
-        return "Synchronisiere …"
+        return String(localized: "Syncing …")
     }
 }

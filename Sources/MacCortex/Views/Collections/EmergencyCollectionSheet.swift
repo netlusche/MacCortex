@@ -31,9 +31,9 @@ struct EmergencyCollectionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(mode == .create ? "Neue Notfallmappe" : "Notfallmappe bearbeiten")
+                Text(mode == .create ? String(localized: "New Emergency Folder") : String(localized: "Edit Emergency Folder"))
                     .font(.title2.weight(.semibold))
-                Text("Sammelt wichtige persönliche Unterlagen nach Kategorien – damit Angehörige im Ernstfall finden, was sie brauchen. MacCortex schlägt vor, du entscheidest.")
+                Text("Gathers important personal papers by category – so your family finds what they need in an emergency. MacCortex suggests, you decide.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -47,9 +47,9 @@ struct EmergencyCollectionSheet: View {
             }
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Kategorien")
+                Text("Categories")
                     .font(.headline)
-                Text("Abgehakte Kategorien werden durchsucht. Klapp eine Kategorie auf, um ihre Suchbegriffe und Unterkategorien anzupassen.")
+                Text("Ticked categories are searched. Expand a category to adjust its search terms and subcategories.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -72,7 +72,7 @@ struct EmergencyCollectionSheet: View {
                 Button {
                     addCustomCategory()
                 } label: {
-                    Label("Eigene Kategorie", systemImage: "plus")
+                    Label("Own Category", systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
             }
@@ -81,9 +81,9 @@ struct EmergencyCollectionSheet: View {
 
             HStack {
                 Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(mode == .create ? "Dokumente suchen" : "Sichern") {
+                Button(mode == .create ? String(localized: "Find Documents") : String(localized: "Save")) {
                     onSave(name, cleaned(categories), isRestricted ? searchFolders : [])
                     dismiss()
                 }
@@ -126,11 +126,11 @@ struct EmergencyCollectionSheet: View {
                     Label {
                         HStack(spacing: 6) {
                             Text(value.title.trimmed.isEmpty
-                                 ? (value.isSubcategory ? "Neue Unterkategorie" : "Neue Kategorie")
+                                 ? (value.isSubcategory ? String(localized: "New Subcategory") : String(localized: "New Category"))
                                  : value.title)
                                 .foregroundStyle(isActive ? .primary : .secondary)
                             if !value.isSubcategory, !children.isEmpty, !isExpanded {
-                                Text(children.count == 1 ? "1 Unterkategorie" : "\(children.count) Unterkategorien")
+                                Text(children.count == 1 ? String(localized: "1 subcategory") : String(localized: "\(children.count) subcategories"))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -138,8 +138,7 @@ struct EmergencyCollectionSheet: View {
                                 Image(systemName: "scope")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
-                                    .help("Eigener Suchbereich: "
-                                          + value.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))
+                                    .help(String(localized: "Own search scope: \(value.searchFolders.map(CollectionFolders.displayPath).joined(separator: ", "))"))
                             }
                         }
                     } icon: {
@@ -152,7 +151,7 @@ struct EmergencyCollectionSheet: View {
                 }
                 .toggleStyle(.checkbox)
                 .disabled(value.isSubcategory && !(categories.category(value.parentKey)?.isApplicable ?? true))
-                .help(isActive ? "Wird durchsucht" : "Trifft nicht zu – wird nicht durchsucht")
+                .help(isActive ? String(localized: "Is searched") : String(localized: "Doesn’t apply – not searched"))
 
                 Spacer(minLength: 8)
 
@@ -165,22 +164,24 @@ struct EmergencyCollectionSheet: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.borderless)
-                .help(isExpanded ? "Zuklappen" : (value.isSubcategory ? "Suchbegriffe anzeigen" : "Suchbegriffe und Unterkategorien anzeigen"))
-                .accessibilityLabel(isExpanded ? "Zuklappen" : "„\(value.title)“ aufklappen")
+                .help(isExpanded
+                      ? String(localized: "Collapse")
+                      : (value.isSubcategory ? String(localized: "Show search terms") : String(localized: "Show search terms and subcategories")))
+                .accessibilityLabel(isExpanded ? String(localized: "Collapse") : String(localized: "Expand “\(value.title)”"))
             }
 
             if isExpanded {
                 VStack(alignment: .leading, spacing: 8) {
-                    TextField(value.isSubcategory ? "Name der Unterkategorie" : "Name der Kategorie", text: category.title)
+                    TextField(value.isSubcategory ? String(localized: "Name of the subcategory") : String(localized: "Name of the category"), text: category.title)
                         .textFieldStyle(.roundedBorder)
                         .focused($focusedTitle, equals: key)
-                    TextField("Suchbegriffe, mit Komma getrennt", text: category.terms, axis: .vertical)
+                    TextField("Search terms, separated by commas", text: category.terms, axis: .vertical)
                         .lineLimit(2...5)
                         .textFieldStyle(.roundedBorder)
                     HStack {
                         Text(value.isSubcategory || children.isEmpty
-                             ? "Konkrete Dokumentarten finden am besten, z. B. „Hausratversicherung, Versicherungsschein“."
-                             : "Allgemeine Begriffe – was zu keiner Unterkategorie passt, landet unter „\(EmergencyCategories.generalTitle)“.")
+                             ? String(localized: "Specific document types work best, e.g. “home contents insurance, insurance policy”.")
+                             : String(localized: "General terms – anything that fits no subcategory ends up under “\(EmergencyCategories.generalTitle)”."))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -189,7 +190,8 @@ struct EmergencyCollectionSheet: View {
                     }
                     CategoryScopeControl(
                         folders: category.searchFolders,
-                        inheritedTitle: categories.category(value.parentKey).map { "Wie „\($0.title)“" } ?? "Wie die Mappe"
+                        inheritedTitle: categories.category(value.parentKey).map { String(localized: "Like “\($0.title)”") }
+                            ?? String(localized: "Like the collection")
                     )
                     if !value.isSubcategory {
                         subcategories(of: value, children: children)
@@ -209,7 +211,7 @@ struct EmergencyCollectionSheet: View {
         if value.isBuiltIn {
             if let original = EmergencyCategories.defaults.first(where: { $0.key == value.key }),
                original.terms != value.terms || original.title != value.title {
-                Button("Vorgabe wiederherstellen") {
+                Button("Restore Default") {
                     category.wrappedValue.title = original.title
                     category.wrappedValue.terms = original.terms
                 }
@@ -217,7 +219,7 @@ struct EmergencyCollectionSheet: View {
                 .font(.caption)
             }
         } else {
-            Button("Entfernen", role: .destructive) {
+            Button("Remove", role: .destructive) {
                 withAnimation { categories.removeAll { $0.key == value.key || $0.parentKey == value.key } }
             }
             .buttonStyle(.link)
@@ -229,7 +231,7 @@ struct EmergencyCollectionSheet: View {
     private func subcategories(of parent: EmergencyCategory, children: [EmergencyCategory]) -> some View {
         let missing = EmergencyCategories.missingSubcategories(of: parent, in: categories)
         return VStack(alignment: .leading, spacing: 4) {
-            Text("Unterkategorien")
+            Text("Subcategories")
                 .font(.subheadline.weight(.medium))
                 .padding(.top, 6)
             if !children.isEmpty {
@@ -249,11 +251,11 @@ struct EmergencyCollectionSheet: View {
                 Button {
                     addSubcategory(to: parent.key)
                 } label: {
-                    Label("Unterkategorie", systemImage: "plus")
+                    Label("Subcategory", systemImage: "plus")
                 }
                 .buttonStyle(.borderless)
                 if !missing.isEmpty {
-                    Button("Vorgeschlagene Unterkategorien übernehmen") {
+                    Button("Adopt Suggested Subcategories") {
                         withAnimation {
                             categories = EmergencyCategories.addingDefaultSubcategories(of: parent.key, to: categories)
                         }

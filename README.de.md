@@ -22,7 +22,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.5.0**). Die Oberfläche ist derzeit **deutsch**; eine englische Oberfläche, die sich nach der Systemsprache richtet (umstellbar in den Einstellungen), steht auf der [Roadmap](#%EF%B8%8F-roadmap).
+> MacCortex ist in früher Entwicklung (**v0.5.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
 <!-- 📸 Hier folgen später Screenshots (Übersicht, Suche, Chat). -->
 
@@ -147,6 +147,7 @@ scripts/build-app.sh --install --open
 2. ✅ Die Zugriffsabfrage von macOS für *Dokumente* / *iCloud Drive* bestätigen, falls sie erscheint.
 3. ⏳ Die Indexierung startet automatisch; der Fortschritt steht in der Übersicht.
 4. ⌨️ Den Kurzbefehl unter **Einstellungen → Allgemein** wählen.
+5. 🌍 Optional: die Sprache unter **Einstellungen → Allgemein → Sprache** wählen (*Systemsprache*, *English* oder *Deutsch*) – sie gilt nach einem Neustart, den die Einstellungen gleich anbieten.
 
 ## 🧭 Benutzung
 
@@ -210,7 +211,7 @@ Eine Mappe sammelt die Dokumente zu einem Thema, z. B. „Agiles Projektmanageme
 - ⋯ **Aktionen:** Der ⋯-Knopf neben jeder Mappe (oder ein Rechtsklick) bietet Aktualisieren, Bearbeiten und Löschen. Beim Löschen einer Mappe bleiben deine Dateien unberührt.
 - 📝 **Übersicht** (Umschalter *Dokumente | Übersicht*): Kurzbeschreibungen je Dokument und eine Zusammenfassung des Themas mit klickbaren Quellenverweisen `[1]`, auf Knopfdruck geschrieben von deinem lokalen Chat-Modell. Prüfe und bearbeite sie, bevor du eine Mappe weitergibst; deine eigenen Texte werden nie überschrieben. Die Zusammenfassung lässt sich weglassen.
 - 📄 **Als PDF ansehen:** die Übersicht als A4-PDF, so wie sie später im Export liegt – in „Vorschau“ öffnen zum Drucken oder Sichern.
-- 📦 **Exportieren …** (in der Übersicht oder im ⋯-Menü): eine Datei mit der Übersicht (`Übersicht.pdf`, `.html`, `.md`) und einem Ordner `Dokumente` mit Kopien der Dokumente. Dokumente, die es nicht mehr gibt, werden weggelassen und vorher angezeigt.
+- 📦 **Exportieren …** (in der Übersicht oder im ⋯-Menü): eine Datei mit der Übersicht (`Übersicht.pdf`, `.html`, `.md`) und einem Ordner `Dokumente` mit Kopien der Dokumente – benannt in der Sprache der Oberfläche (englisch: `Overview`, `Documents`). Dokumente, die es nicht mehr gibt, werden weggelassen und vorher angezeigt.
 
 | Format | Sicherheit | Der Empfänger öffnet es … |
 |---|---|---|
@@ -225,7 +226,7 @@ MacCortex speichert das Passwort nie – gib es dem Empfänger auf einem anderen
 
 Eine Notfallmappe sammelt, was Angehörige im Ernstfall brauchen – Versicherungen, Verträge, Konten, Vollmachten.
 
-- 🆘 **Anlegen:** *Mappen* → **+** → *Neue Notfallmappe …*. Zehn Kategorien sind vorgegeben (Versicherungen mit Unterkategorien wie Haftpflicht oder Hausrat & Wohngebäude, Immobilie & Kredite, Steuern, Bank, Rente …). Abhaken, was zutrifft, Suchbegriffe anpassen, eigene Kategorien und Unterkategorien hinzufügen.
+- 🆘 **Anlegen:** *Mappen* → **+** → *Neue Notfallmappe …*. Zehn Kategorien sind vorgegeben (Versicherungen mit Unterkategorien wie Haftpflicht oder Hausrat & Wohngebäude, Immobilie & Kredite, Steuern, Bank, Rente …). Bei englischer Oberfläche sind die vorgegebenen Suchbegriffe englisch **und** deutsch, damit auch deutsche Unterlagen gefunden werden. Abhaken, was zutrifft, Suchbegriffe anpassen, eigene Kategorien und Unterkategorien hinzufügen. Vorhandene Notfallmappen behalten ihre Kategorienamen, wenn du die Sprache wechselst.
 - 📁 **Suchbereich je Kategorie:** Jede Kategorie und Unterkategorie sucht standardmäßig wie die Mappe – oder nur in bestimmten Ordnern, z. B. „Finanzen/Versicherungen/Haftpflicht“. Ein eigener Bereich ersetzt den übergeordneten.
 - ✅ **Checkliste:** der Stand je Kategorie auf einen Blick, Unterkategorien zum Aufklappen; *Trifft nicht zu* blendet Vorschläge aus. Per Rechtsklick ordnest du Dokumente einer anderen Kategorie zu – das bleibt auch nach dem Aktualisieren.
 - 📝 **Übersicht:** Auf Knopfdruck liest dein lokales Modell Anbieter, Vertrags- und Kundennummer, Kontakt, Beitrag und Kündigungsfrist aus den aufgenommenen Dokumenten. Nummern, Kontakt und Beträge werden nur übernommen, wenn sie wörtlich im Dokument stehen. Automatisch übernommene Einträge sind *nicht geprüft*, bis du sie abhakst; bearbeitete oder geprüfte Einträge werden nie überschrieben. Dazu eigene Einträge (z. B. Hausarzt) und *Wichtige Hinweise*.
@@ -436,7 +437,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
   - [x] 🆘 Notfallmappe – wichtige persönliche Dokumente nach Kategorien und Unterkategorien, Übersicht mit Vertragsdaten und Kontakten; Export verschlüsselt (Disk Image oder ZIP) mit Ordnern je Kategorie
   - [x] 📁 Suchbereich – Mappen und einzelne Kategorien nur in bestimmten Ordnern durchsuchen
 - [x] 🗂️ Dauerhafter Chat-Verlauf – durchsuchbar, Chats anpinnen, mehrere auf einmal löschen
-- [ ] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
+- [x] 🌍 Englische Oberfläche – folgt der Systemsprache, umstellbar in den Einstellungen
 - [ ] 🎨 App-Icon
 - [ ] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
 
@@ -445,10 +446,13 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
 - [ ] 🖼️ OCR für Bilddateien (`.jpg` `.png` `.heic` `.tiff`) – optional, abschaltbar
 - [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell
+- [ ] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
 
 ## 📦 Veröffentlichung (für Maintainer)
 
 Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY`; Hardened Runtime, Notarisierung und DMG-Erstellung folgen noch.
+
+**Übersetzungen:** Die Texte im Code sind englisch und dienen als Schlüssel des String Catalogs `Resources/Localizable.xcstrings`; Deutsch ist die Übersetzung (`Resources/de.lproj/InfoPlist.strings` für die Zugriffstexte). `scripts/build-app.sh` kompiliert den Katalog in die App. Nach neuen oder geänderten Texten `scripts/l10n.py sync` ausführen (baut, übernimmt neue Texte in den Katalog und nennt fehlende Übersetzungen), die deutschen Werte ergänzen (in Xcode oder mit `scripts/l10n.py set`) und mit `scripts/l10n.py check` prüfen; auch `swift test` prüft den Katalog.
 
 ## 📜 Lizenz
 

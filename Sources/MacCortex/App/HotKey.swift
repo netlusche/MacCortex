@@ -15,11 +15,11 @@ enum HotKeyShortcut: String, CaseIterable, Identifiable, Sendable {
 
     var title: String {
         switch self {
-        case .optionSpace: "⌥ Leertaste"
-        case .optionCommandSpace: "⌥⌘ Leertaste"
-        case .shiftCommandSpace: "⇧⌘ Leertaste"
-        case .controlOptionSpace: "⌃⌥ Leertaste"
-        case .off: "Aus"
+        case .optionSpace: String(localized: "⌥ Space")
+        case .optionCommandSpace: String(localized: "⌥⌘ Space")
+        case .shiftCommandSpace: String(localized: "⇧⌘ Space")
+        case .controlOptionSpace: String(localized: "⌃⌥ Space")
+        case .off: String(localized: "Off")
         }
     }
 

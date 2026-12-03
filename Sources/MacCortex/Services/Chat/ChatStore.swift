@@ -28,10 +28,10 @@ enum ChatDateGroup: Int, CaseIterable, Comparable, Sendable {
 
     var title: String {
         switch self {
-        case .today: "Heute"
-        case .yesterday: "Gestern"
-        case .lastWeek: "Letzte 7 Tage"
-        case .older: "Älter"
+        case .today: String(localized: "Today")
+        case .yesterday: String(localized: "Yesterday")
+        case .lastWeek: String(localized: "Previous 7 Days")
+        case .older: String(localized: "Older")
         }
     }
 
@@ -264,7 +264,7 @@ actor ChatStore {
         switch text {
         case "done": .done
         case "no_sources": .noSources
-        case "failed": .failed(error ?? "Unbekannter Fehler")
+        case "failed": .failed(error ?? String(localized: "Unknown error"))
         default: .stopped
         }
     }

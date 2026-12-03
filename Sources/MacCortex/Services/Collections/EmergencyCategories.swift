@@ -24,89 +24,130 @@ struct EmergencyCategory: Sendable, Identifiable, Equatable, Hashable {
 }
 
 enum EmergencyCategories {
-    /// Thema einer Notfallmappe – wird für Beschreibungen an das Sprachmodell gegeben.
+    /// Thema einer Notfallmappe – wird für Beschreibungen an das (deutsche) Prompt gegeben.
     static let topic = "Notfallmappe: wichtige persönliche Dokumente und Verträge"
-    static let defaultName = "Notfallmappe"
+    static var defaultName: String { String(localized: "Emergency Folder") }
     static let customSymbol = "folder"
 
     /// Vorgaben in dieser Reihenfolge. Suchbegriffe sind bewusst konkret (Dokumentarten statt Oberbegriffe).
-    static let defaults: [EmergencyCategory] = [
+    /// Titel folgen der Sprache der Oberfläche. Suchbegriffe: auf Deutsch nur die deutschen, sonst englische
+    /// und deutsche (viele Unterlagen sind deutsch, auch bei englischer Oberfläche). Die Sprache steht beim
+    /// Start fest – deshalb genügt eine Berechnung. Gespeicherte Mappen behalten ihre Titel und Begriffe.
+    static let defaults: [EmergencyCategory] = templates.map { template in
         EmergencyCategory(
-            key: "insurance", title: "Versicherungen", symbol: "shield.lefthalf.filled",
-            terms: "Versicherungsschein, Versicherungspolice, Versicherungsbedingungen, Nachtrag zum Versicherungsschein, Beitragsrechnung Versicherung"
+            key: template.key, title: template.title, symbol: template.symbol,
+            terms: AppLanguage.running == "de" ? template.german : template.english + ", " + template.german,
+            parentKey: template.parentKey
+        )
+    }
+
+    private struct Template {
+        let key: String
+        let title: String
+        let symbol: String
+        let german: String
+        let english: String
+        var parentKey: String? = nil
+    }
+
+    private static let templates: [Template] = [
+        Template(
+            key: "insurance", title: String(localized: "Insurance"), symbol: "shield.lefthalf.filled",
+            german: "Versicherungsschein, Versicherungspolice, Versicherungsbedingungen, Nachtrag zum Versicherungsschein, Beitragsrechnung Versicherung",
+            english: "insurance policy, policy schedule, insurance certificate, policy terms, insurance premium"
         ),
-        EmergencyCategory(
-            key: "insurance-liability", title: "Haftpflicht", symbol: "shield.lefthalf.filled",
-            terms: "Privathaftpflichtversicherung, Haftpflichtversicherung, Hundehalterhaftpflicht, Diensthaftpflicht",
+        Template(
+            key: "insurance-liability", title: String(localized: "Liability"), symbol: "shield.lefthalf.filled",
+            german: "Privathaftpflichtversicherung, Haftpflichtversicherung, Hundehalterhaftpflicht, Diensthaftpflicht",
+            english: "personal liability insurance, liability insurance, pet liability insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "insurance-home", title: "Hausrat & Wohngebäude", symbol: "shield.lefthalf.filled",
-            terms: "Hausratversicherung, Wohngebäudeversicherung, Gebäudeversicherung, Elementarschadenversicherung, Glasversicherung",
+        Template(
+            key: "insurance-home", title: String(localized: "Home Contents & Buildings"), symbol: "shield.lefthalf.filled",
+            german: "Hausratversicherung, Wohngebäudeversicherung, Gebäudeversicherung, Elementarschadenversicherung, Glasversicherung",
+            english: "home contents insurance, buildings insurance, homeowners insurance, flood insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "insurance-health", title: "Kranken & Pflege", symbol: "shield.lefthalf.filled",
-            terms: "Krankenversicherung, Krankenzusatzversicherung, Zahnzusatzversicherung, Pflegeversicherung, Pflegezusatzversicherung, Auslandsreisekrankenversicherung",
+        Template(
+            key: "insurance-health", title: String(localized: "Health & Long-Term Care"), symbol: "shield.lefthalf.filled",
+            german: "Krankenversicherung, Krankenzusatzversicherung, Zahnzusatzversicherung, Pflegeversicherung, Pflegezusatzversicherung, Auslandsreisekrankenversicherung",
+            english: "health insurance, supplementary health insurance, dental insurance, long-term care insurance, travel health insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "insurance-life", title: "Leben & Berufsunfähigkeit", symbol: "shield.lefthalf.filled",
-            terms: "Lebensversicherung, Risikolebensversicherung, Berufsunfähigkeitsversicherung, private Rentenversicherung, Sterbegeldversicherung",
+        Template(
+            key: "insurance-life", title: String(localized: "Life & Disability"), symbol: "shield.lefthalf.filled",
+            german: "Lebensversicherung, Risikolebensversicherung, Berufsunfähigkeitsversicherung, private Rentenversicherung, Sterbegeldversicherung",
+            english: "life insurance, term life insurance, disability insurance, income protection insurance, funeral insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "insurance-accident", title: "Unfall", symbol: "shield.lefthalf.filled",
-            terms: "Unfallversicherung, Kinderunfallversicherung, Unfallpolice",
+        Template(
+            key: "insurance-accident", title: String(localized: "Accident"), symbol: "shield.lefthalf.filled",
+            german: "Unfallversicherung, Kinderunfallversicherung, Unfallpolice",
+            english: "accident insurance, personal accident insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "insurance-legal", title: "Rechtsschutz", symbol: "shield.lefthalf.filled",
-            terms: "Rechtsschutzversicherung, Verkehrsrechtsschutz, Privatrechtsschutz",
+        Template(
+            key: "insurance-legal", title: String(localized: "Legal Protection"), symbol: "shield.lefthalf.filled",
+            german: "Rechtsschutzversicherung, Verkehrsrechtsschutz, Privatrechtsschutz",
+            english: "legal expenses insurance, legal protection insurance",
             parentKey: "insurance"
         ),
-        EmergencyCategory(
-            key: "property", title: "Immobilie, Kredite & Darlehen", symbol: "house",
-            terms: "Grundbuchauszug, Kaufvertrag Immobilie, Darlehensvertrag, Baufinanzierung, Hypothek, Kreditvertrag, Tilgungsplan, Mietvertrag"
+        Template(
+            key: "property", title: String(localized: "Property, Loans & Mortgages"), symbol: "house",
+            german: "Grundbuchauszug, Kaufvertrag Immobilie, Darlehensvertrag, Baufinanzierung, Hypothek, Kreditvertrag, Tilgungsplan, Mietvertrag",
+            english: "land register extract, property purchase agreement, loan agreement, mortgage, home loan, repayment schedule, rental agreement"
         ),
-        EmergencyCategory(
-            key: "taxes", title: "Steuern", symbol: "building.columns",
-            terms: "Einkommensteuerbescheid, Steuerbescheid, Einkommensteuererklärung, Finanzamt, Steuernummer, Steuer-Identifikationsnummer"
+        Template(
+            key: "taxes", title: String(localized: "Taxes"), symbol: "building.columns",
+            german: "Einkommensteuerbescheid, Steuerbescheid, Einkommensteuererklärung, Finanzamt, Steuernummer, Steuer-Identifikationsnummer",
+            english: "income tax assessment, tax assessment, tax return, tax office, tax number, tax identification number"
         ),
-        EmergencyCategory(
-            key: "bank", title: "Bank & Konten", symbol: "banknote",
-            terms: "Kontoauszug, Girokonto, Bankverbindung, Kontoeröffnung, Depot, Sparkonto, Kreditkarte, Bankvollmacht"
+        Template(
+            key: "bank", title: String(localized: "Bank & Accounts"), symbol: "banknote",
+            german: "Kontoauszug, Girokonto, Bankverbindung, Kontoeröffnung, Depot, Sparkonto, Kreditkarte, Bankvollmacht",
+            english: "bank statement, current account, checking account, bank details, securities account, savings account, credit card"
         ),
-        EmergencyCategory(
-            key: "pension", title: "Rente & Altersvorsorge", symbol: "hourglass",
-            terms: "Renteninformation, Rentenbescheid, Deutsche Rentenversicherung, Betriebsrente, Riester-Rente, Rürup-Rente, Altersvorsorge, Versorgungswerk"
+        Template(
+            key: "pension", title: String(localized: "Pension & Retirement"), symbol: "hourglass",
+            german: "Renteninformation, Rentenbescheid, Deutsche Rentenversicherung, Betriebsrente, Riester-Rente, Rürup-Rente, Altersvorsorge, Versorgungswerk",
+            english: "pension statement, pension notice, state pension, company pension, retirement savings, pension fund"
         ),
-        EmergencyCategory(
-            key: "certificates", title: "Zeugnisse & Nachweise", symbol: "graduationcap",
-            terms: "Arbeitszeugnis, Abschlusszeugnis, Diplom, Zertifikat, Arbeitsvertrag, Berufsabschluss"
+        Template(
+            key: "certificates", title: String(localized: "Certificates & Records"), symbol: "graduationcap",
+            german: "Arbeitszeugnis, Abschlusszeugnis, Diplom, Zertifikat, Arbeitsvertrag, Berufsabschluss",
+            english: "employment reference, degree certificate, diploma, certificate, employment contract, qualification"
         ),
-        EmergencyCategory(
-            key: "identity", title: "Ausweise & Personenstand", symbol: "person.text.rectangle",
-            terms: "Personalausweis, Reisepass, Geburtsurkunde, Heiratsurkunde, Eheurkunde, Meldebescheinigung, Familienstammbuch, Führerschein"
+        Template(
+            key: "identity", title: String(localized: "IDs & Civil Status"), symbol: "person.text.rectangle",
+            german: "Personalausweis, Reisepass, Geburtsurkunde, Heiratsurkunde, Eheurkunde, Meldebescheinigung, Familienstammbuch, Führerschein",
+            english: "identity card, passport, birth certificate, marriage certificate, residence registration, driving licence, driver’s license"
         ),
-        EmergencyCategory(
-            key: "health", title: "Gesundheit & Vollmachten", symbol: "cross.case",
-            terms: "Patientenverfügung, Vorsorgevollmacht, Betreuungsverfügung, Impfpass, Arztbrief, Krankenkasse, Organspendeausweis"
+        Template(
+            key: "health", title: String(localized: "Health & Powers of Attorney"), symbol: "cross.case",
+            german: "Patientenverfügung, Vorsorgevollmacht, Betreuungsverfügung, Impfpass, Arztbrief, Krankenkasse, Organspendeausweis",
+            english: "living will, advance directive, power of attorney, health care proxy, vaccination record, medical report, organ donor card"
         ),
-        EmergencyCategory(
-            key: "vehicles", title: "Fahrzeuge", symbol: "car",
-            terms: "Fahrzeugschein, Zulassungsbescheinigung, Fahrzeugbrief, Kfz-Versicherung, Kfz-Steuer, Leasingvertrag Fahrzeug"
+        Template(
+            key: "vehicles", title: String(localized: "Vehicles"), symbol: "car",
+            german: "Fahrzeugschein, Zulassungsbescheinigung, Fahrzeugbrief, Kfz-Versicherung, Kfz-Steuer, Leasingvertrag Fahrzeug",
+            english: "vehicle registration, registration certificate, car insurance, vehicle tax, car lease"
         ),
-        EmergencyCategory(
-            key: "contracts", title: "Verträge & Testament", symbol: "signature",
-            terms: "Testament, Erbvertrag, Ehevertrag, Vertragsbestätigung, Mobilfunkvertrag, Stromvertrag, Mitgliedschaft, Abonnement"
+        Template(
+            key: "contracts", title: String(localized: "Contracts & Will"), symbol: "signature",
+            german: "Testament, Erbvertrag, Ehevertrag, Vertragsbestätigung, Mobilfunkvertrag, Stromvertrag, Mitgliedschaft, Abonnement",
+            english: "last will, inheritance contract, prenuptial agreement, contract confirmation, mobile phone contract, electricity contract, membership, subscription"
         ),
     ]
 
     /// Wörter in Ordner- und Dateinamen, die auf eine Kategorie hinweisen (klein, zusammengesetzte Form).
     /// Mit „=“ muss das ganze Wort passen (ggf. mit Plural-Endung), sonst genügt es, wenn das Wort es enthält –
     /// „versicherung“ passt so auch zu „Hausratversicherung“, „=bank“ aber nicht zu „Datenbank“.
-    static let folderKeywords: [String: [String]] = [
+    /// Englische Wörter kommen nur bei englischer Oberfläche dazu – die deutsche bleibt unverändert.
+    static let folderKeywords: [String: [String]] = AppLanguage.running == "de"
+        ? germanFolderKeywords
+        : germanFolderKeywords.merging(englishFolderKeywords) { german, english in german + english }
+
+    private static let germanFolderKeywords: [String: [String]] = [
         "insurance": ["versicherung", "=police", "=policen"],
         "insurance-liability": ["haftpflicht"],
         "insurance-home": ["hausrat", "wohngebäude", "gebäudeversicherung", "elementarschaden"],
@@ -123,6 +164,25 @@ enum EmergencyCategories {
         "health": ["gesundheit", "patientenverfügung", "vollmacht", "betreuungsverfügung", "=arzt", "krankenkasse", "=impfpass"],
         "vehicles": ["=auto", "=kfz", "=pkw", "fahrzeug", "=motorrad"],
         "contracts": ["=vertrag", "verträge", "testament", "erbvertrag", "nachlass", "ehevertrag"],
+    ]
+
+    private static let englishFolderKeywords: [String: [String]] = [
+        "insurance": ["insurance", "=policy", "=policies"],
+        "insurance-liability": ["liability"],
+        "insurance-home": ["homeowner", "=household"],
+        "insurance-health": ["=dental"],
+        "insurance-life": ["=annuity", "=disability"],
+        "insurance-accident": ["=accident"],
+        "insurance-legal": ["=legal"],
+        "property": ["mortgage", "=property", "=loan", "=deed"],
+        "taxes": ["=tax", "=taxes"],
+        "bank": ["=banking", "=account", "=savings", "brokerage"],
+        "pension": ["retirement"],
+        "certificates": ["certificate", "diploma"],
+        "identity": ["passport", "=identity", "marriage", "=license", "=licence"],
+        "health": ["=health", "=medical", "vaccination", "directive"],
+        "vehicles": ["=car", "vehicle", "motorcycle"],
+        "contracts": ["contract", "=will", "inheritance"],
     ]
 
     /// Stichwörter einer Kategorie. Eigene Kategorien nutzen ihre einzelnen Suchbegriffe (ein Wort, ab 4 Buchstaben);
@@ -145,7 +205,7 @@ enum EmergencyCategories {
     }
 
     /// Name für Dokumente und Einträge, die direkt in einer Hauptkategorie mit Unterkategorien liegen.
-    static let generalTitle = "Allgemein"
+    static var generalTitle: String { String(localized: "General") }
 
     /// Vorgegebene Unterkategorien einer Hauptkategorie.
     static func defaultSubcategories(of key: String) -> [EmergencyCategory] {

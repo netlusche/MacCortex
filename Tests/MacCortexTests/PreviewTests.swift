@@ -20,6 +20,18 @@ struct PreviewTests {
         #expect(PassageLocation.pages(in: "Seitenzahlen") == nil)
     }
 
+    /// Ohne Katalog (wie in den Tests) liefert die Übersetzung den englischen Schlüssel.
+    @Test func translatesIndexLocationsForDisplay() {
+        #expect(PassageLocation.displayName("Seite 3–4") == "Page 3–4")
+        #expect(PassageLocation.displayName("Folie 7") == "Slide 7")
+        #expect(PassageLocation.displayName("Blatt Umsatz, Zeilen 2–20") == "Sheet Umsatz, rows 2–20")
+        #expect(PassageLocation.displayName("Blatt Umsatz, Zeile 5") == "Sheet Umsatz, row 5")
+        #expect(PassageLocation.displayName("Blatt Kontakte") == "Sheet Kontakte")
+        #expect(PassageLocation.displayName("Folie 3 – Einleitung") == "Slide 3 – Einleitung")
+        #expect(PassageLocation.displayName("Einleitung") == "Einleitung")
+        #expect(PassageLocation.displayName("Seitenzahlen") == "Seitenzahlen")
+    }
+
     @Test func parsesSlideLocations() {
         #expect(PassageLocation.numberedRange(in: "Folie 7–9", label: "Folie") == 7...9)
     }

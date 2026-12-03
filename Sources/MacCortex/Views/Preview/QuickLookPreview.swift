@@ -36,9 +36,9 @@ struct QuickLookPreview: View {
 
     private var hint: String {
         if let location = target.location {
-            return "Fundstelle: \(location) – die Vorschau beginnt am Anfang des Dokuments."
+            return String(localized: "Passage: \(PassageLocation.displayName(location)) – the preview starts at the beginning of the document.")
         }
-        return "Die Vorschau beginnt am Anfang des Dokuments."
+        return String(localized: "The preview starts at the beginning of the document.")
     }
 }
 

@@ -268,7 +268,7 @@ final class CollectionsController {
         if !trimmed.isEmpty { return trimmed }
         let first = topic.split(whereSeparator: { $0 == "," || $0 == ";" || $0.isNewline }).first
             .map { $0.trimmingCharacters(in: .whitespaces) } ?? ""
-        return first.isEmpty ? "Neue Mappe" : String(first.prefix(60))
+        return first.isEmpty ? String(localized: "New Collection") : String(first.prefix(60))
     }
 
     /// `searchFolders`: neuer Suchbereich – nil lässt ihn, wie er ist.
@@ -370,7 +370,7 @@ final class CollectionsController {
     var chatModelProblem: String? {
         let model = settings.chatModel
         guard !model.isEmpty, ollama.chatModels.contains(where: { $0.name == model }) else {
-            return "Für Beschreibungen und Zusammenfassung oben rechts ein Chat-Modell wählen."
+            return String(localized: "Choose a chat model at the top right for descriptions and the summary.")
         }
         return nil
     }
@@ -636,7 +636,7 @@ final class CollectionsController {
         let folder = Self.temporaryFolder(Self.overviewFolderName)
         try? FileManager.default.removeItem(at: folder)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let url = folder.appending(path: Self.fileSafeName(title) + " – Übersicht.pdf")
+        let url = folder.appending(path: Self.fileSafeName(title) + String(localized: " – Overview.pdf"))
         try await OverviewPDFRenderer.render(html: html, to: url)
         return url
     }
@@ -684,7 +684,7 @@ final class CollectionsController {
     nonisolated static func fileSafeName(_ name: String) -> String {
         let cleaned = name.replacingOccurrences(of: "[/:\\\\]", with: "-", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: ".")))
-        return cleaned.isEmpty ? "Mappe" : String(cleaned.prefix(120))
+        return cleaned.isEmpty ? String(localized: "Collection") : String(cleaned.prefix(120))
     }
 
     private func makeDescriber() async throws -> CollectionDescriber {
@@ -830,13 +830,13 @@ enum CollectionError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .emptyIndex:
-            "Noch nichts indexiert – füge in der Übersicht einen Ordner hinzu, damit MacCortex Dokumente finden kann."
+            String(localized: "Nothing indexed yet – add a folder in the overview so MacCortex can find documents.")
         case .modelMismatch:
-            "Der Index passt nicht zum gewählten Embedding-Modell. Baue ihn in der Übersicht neu auf."
+            String(localized: "The index doesn’t match the selected embedding model. Rebuild it in the overview.")
         case .noChatModel(let message):
             message
         case .emptyOverview:
-            "Die Mappe enthält noch keine Dokumente."
+            String(localized: "The collection doesn’t contain any documents yet.")
         }
     }
 }

@@ -56,7 +56,7 @@ struct EmergencyOverviewDocument: Sendable, Equatable {
     var hasAutomaticEntries: Bool { automaticEntryCount > 0 }
     let automaticEntryCount: Int
 
-    static let otherFolderTitle = "Ohne Kategorie"
+    static var otherFolderTitle: String { String(localized: "No Category") }
 
     /// Baut Übersicht und Paketpfade aus Kategorien, aufgenommenen (vorhandenen) Dokumenten und Einträgen.
     /// - Returns: die Übersicht und den Paketpfad je Dokumentpfad (Reihenfolge wie `items`).

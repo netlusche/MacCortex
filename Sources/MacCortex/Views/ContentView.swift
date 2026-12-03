@@ -7,10 +7,10 @@ enum SidebarItem: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .dashboard: "Übersicht"
-        case .search: "Suche"
-        case .chat: "Chat"
-        case .collections: "Mappen"
+        case .dashboard: String(localized: "Overview")
+        case .search: String(localized: "Search")
+        case .chat: String(localized: "Chat")
+        case .collections: String(localized: "Collections")
         }
     }
 

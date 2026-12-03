@@ -46,17 +46,21 @@ enum CollectionPrompt {
     static let summaryBudget = 12_000
     static let passagePerSource = 600
 
+    /// Sprache der erzeugten Texte = Sprache der Oberfläche (die Prompts selbst bleiben deutsch).
+    static var outputLanguage: String { AppLanguage.running == "de" ? "Deutsch" : "Englisch" }
+
     // MARK: Kurzbeschreibung
 
-    static let descriptionSystemPrompt = """
+    static var descriptionSystemPrompt: String { """
         Du beschreibst Dokumente für die Übersicht einer Dokumentenmappe.
 
         Regeln:
-        - Antworte mit ein oder zwei kurzen Sätzen auf Deutsch, höchstens 40 Wörter.
+        - Antworte mit ein oder zwei kurzen Sätzen auf \(outputLanguage), höchstens 40 Wörter.
         - Sag, worum es im Dokument geht und welche Art Dokument es ist (z. B. Vertrag, Angebot, Rechnung, Präsentation, Leitfaden, Protokoll).
         - Nutze nur den gegebenen Text. Erfinde nichts.
         - Kein Markdown, keine Aufzählung, keine Anführungszeichen, keine Einleitung wie „Hier ist …“.
         """
+    }
 
     static func descriptionMessages(topic: String, fileName: String, leadingText: String, passage: String) -> [ChatMessage] {
         var content = "Thema der Mappe: \(topic)\nDatei: \(fileName)\n\nAnfang des Dokuments:\n\(leadingText.prefix(leadingCharacters))"
@@ -74,7 +78,7 @@ enum CollectionPrompt {
         text = text.replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "__", with: "")
         text = text.replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
-        for prefix in ["Beschreibung:", "Kurzbeschreibung:"] where text.lowercased().hasPrefix(prefix.lowercased()) {
+        for prefix in ["Beschreibung:", "Kurzbeschreibung:", "Description:", "Short description:"] where text.lowercased().hasPrefix(prefix.lowercased()) {
             text = String(text.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
         }
         let quotes: Set<Character> = ["\"", "„", "“", "”", "»", "«", "'"]
@@ -87,15 +91,16 @@ enum CollectionPrompt {
 
     // MARK: Zusammenfassung
 
-    static let summarySystemPrompt = """
+    static var summarySystemPrompt: String { """
         Du schreibst die Zusammenfassung einer Dokumentenmappe – ausschließlich anhand der nummerierten Dokumente.
 
         Regeln:
-        - 5 bis 10 Sätze auf Deutsch, sachlich, in einem oder zwei Absätzen.
+        - 5 bis 10 Sätze auf \(outputLanguage), sachlich, in einem oder zwei Absätzen.
         - Belege jede Aussage mit der passenden Dokumentnummer in eckigen Klammern, z. B. [1] oder [2][3].
         - Nutze nur die Informationen aus den Dokumenten. Kein Allgemeinwissen, nichts erfinden.
         - Keine Überschrift, keine Aufzählung, kein Markdown.
         """
+    }
 
     /// Je Dokument Dateiname, Beschreibung und ein Auszug – innerhalb des Zeichenbudgets.
     /// Reicht das Budget nicht, bekommen spätere Dokumente nur noch Dateiname und Beschreibung.

@@ -14,11 +14,11 @@ struct EmergencyEntrySheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(isNew ? "Eintrag hinzufügen" : "Eintrag bearbeiten")
+                Text(isNew ? String(localized: "Add Entry") : String(localized: "Edit Entry"))
                     .font(.title2.weight(.semibold))
                 Text(entry.origin == .automatic
-                     ? "Automatisch aus deinen Dokumenten übernommen – bitte prüfen. Deine Änderungen werden nie automatisch überschrieben."
-                     : "Angaben, die Angehörige im Notfall brauchen. Leere Felder erscheinen nicht in der Übersicht.")
+                     ? String(localized: "Taken automatically from your documents – please review. Your changes are never overwritten automatically.")
+                     : String(localized: "Details your family needs in an emergency. Empty fields don’t appear in the overview."))
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -26,8 +26,8 @@ struct EmergencyEntrySheet: View {
 
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Picker("Kategorie", selection: $draft.category) {
-                        Text("Ohne Kategorie").tag(String?.none)
+                    Picker("Category", selection: $draft.category) {
+                        Text("No Category").tag(String?.none)
                         Divider()
                         // Unterkategorien mit Pfad („Versicherungen › Haftpflicht“), damit klar bleibt, wohin es gehört.
                         ForEach(categories) { category in
@@ -40,7 +40,7 @@ struct EmergencyEntrySheet: View {
                     Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 12, verticalSpacing: 8) {
                         ForEach(EmergencyField.Group.allCases, id: \.self) { group in
                             GridRow {
-                                Text(group.rawValue)
+                                Text(group.title)
                                     .font(.headline)
                                     .padding(.top, group == EmergencyField.Group.allCases.first ? 0 : 10)
                                     .gridCellColumns(2)
@@ -65,13 +65,13 @@ struct EmergencyEntrySheet: View {
             .frame(minHeight: 320, maxHeight: 520)
 
             HStack {
-                Toggle("Geprüft", isOn: $draft.isChecked)
+                Toggle("Checked", isOn: $draft.isChecked)
                     .toggleStyle(.checkbox)
-                    .help("Die Angaben stimmen")
+                    .help("The details are correct")
                 Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }
+                Button("Cancel", role: .cancel) { dismiss() }
                     .keyboardShortcut(.cancelAction)
-                Button(isNew ? "Hinzufügen" : "Sichern") {
+                Button(isNew ? String(localized: "Add") : String(localized: "Save")) {
                     onSave(saved)
                     dismiss()
                 }
@@ -119,7 +119,7 @@ struct EmergencyEntrySheet: View {
 
     private var documentsSection: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Dokumente")
+            Text("Documents")
                 .font(.headline)
             ForEach(draft.documents, id: \.self) { path in
                 HStack(spacing: 8) {
@@ -137,8 +137,8 @@ struct EmergencyEntrySheet: View {
                             .foregroundStyle(.secondary)
                     }
                     .buttonStyle(.borderless)
-                    .help("Verknüpfung lösen – das Dokument bleibt in der Mappe")
-                    .accessibilityLabel("Verknüpfung mit \(URL(fileURLWithPath: path).lastPathComponent) lösen")
+                    .help("Unlink – the document stays in the collection")
+                    .accessibilityLabel("Unlink \(URL(fileURLWithPath: path).lastPathComponent)")
                 }
                 .font(.callout)
             }

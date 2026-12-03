@@ -39,13 +39,13 @@ enum SyncError: LocalizedError, Equatable {
     var errorDescription: String? {
         switch self {
         case .embeddingModelMismatch(let indexed, let selected):
-            "Der Index wurde mit „\(OllamaModel.normalizedName(indexed))“ erstellt, gewählt ist „\(OllamaModel.normalizedName(selected))“."
+            String(localized: "The index was built with “\(OllamaModel.normalizedName(indexed))”, but “\(OllamaModel.normalizedName(selected))” is selected.")
         case .embeddingModelMissing(let model):
-            "Das Embedding-Modell „\(OllamaModel.normalizedName(model))“ ist nicht installiert."
+            String(localized: "The embedding model “\(OllamaModel.normalizedName(model))” is not installed.")
         case .dimensionMismatch(let expected, let actual):
-            "Das Embedding-Modell liefert \(actual) statt \(expected) Dimensionen."
+            String(localized: "The embedding model returns \(actual) instead of \(expected) dimensions.")
         case .ollamaUnavailable:
-            "Ollama ist nicht erreichbar – der Sync wurde angehalten."
+            String(localized: "Ollama is not reachable – the sync was paused.")
         }
     }
 }
