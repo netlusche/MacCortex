@@ -42,6 +42,7 @@ struct IndexCard: View {
             Divider()
 
             if indexing.isSyncing {
+                LargeSyncNotice()
                 syncProgress
             } else {
                 idleFooter
@@ -122,6 +123,9 @@ struct IndexCard: View {
     private var idleFooter: some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
+                if let autoSyncText {
+                    Text(autoSyncText)
+                }
                 if let summary = indexing.lastSummary {
                     Text(summaryText(summary))
                 }
@@ -145,6 +149,15 @@ struct IndexCard: View {
             }
             .disabled(!settings.hasEnabledFolders || indexing.modelMismatch != nil)
             .help(syncButtonHelp)
+        }
+    }
+
+    private var autoSyncText: String? {
+        guard settings.autoSync, settings.hasEnabledFolders else { return nil }
+        switch indexing.autoSyncWaiting {
+        case .ollama: return String(localized: "Automatic sync is waiting for Ollama")
+        case .lowPower: return String(localized: "Automatic sync is waiting until Low Power Mode is off")
+        case nil: return String(localized: "Automatic sync is on")
         }
     }
 

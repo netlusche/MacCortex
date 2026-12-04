@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(LoginItem.self) private var loginItem
     @Environment(ChatController.self) private var chat
+    @Environment(IndexingController.self) private var indexing
     @State private var exclusionsText = ""
     @State private var confirmDeleteChats = false
     @State private var language = AppLanguage.stored
@@ -101,6 +102,18 @@ struct SettingsView: View {
             }
 
             Section("Indexing") {
+                Toggle("Sync folders automatically", isOn: $settings.autoSync)
+                    .onChange(of: settings.autoSync) { _, isOn in
+                        indexing.updateWatching()
+                        // Änderungen aus der Zeit, in der der Schalter aus war, gleich nachholen.
+                        if isOn { indexing.requestAutoSync() }
+                    }
+
+                Text("Changes in the indexed folders are picked up while MacCortex is running – about 30 seconds after the last change. Waits while Ollama isn’t running or Low Power Mode is on.")
+                    .font(.hint)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 TextField("Excluded Folders", text: $exclusionsText, prompt: Text(verbatim: "node_modules, DerivedData"))
                     .onSubmit(applyExclusions)
 

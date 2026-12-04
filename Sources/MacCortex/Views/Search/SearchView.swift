@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(SearchController.self) private var search
+    @Environment(IndexingController.self) private var indexing
     @Environment(AppCoordinator.self) private var coordinator
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
@@ -23,6 +24,13 @@ struct SearchView: View {
                 .frame(maxWidth: ContentWidth.list)
                 .frame(maxWidth: .infinity)
             Divider()
+            if indexing.largeSyncTotal != nil {
+                LargeSyncNotice(showsControls: true)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 10)
+                    .frame(maxWidth: ContentWidth.list)
+                    .frame(maxWidth: .infinity)
+            }
             content
                 .frame(maxWidth: ContentWidth.list, maxHeight: .infinity)
                 .frame(maxWidth: .infinity)

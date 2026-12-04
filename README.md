@@ -64,7 +64,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 | 🔒 **100 % local** | Embeddings and answers come from your own [Ollama](https://ollama.com) instance. No cloud, no account, no tracking. |
 | 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
-| ⚡ **Incremental sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. Cloud placeholders are skipped, never downloaded. |
+| ⚡ **Incremental & automatic sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. New and changed files are picked up while the app runs and synced about 30 seconds after the last change. Cloud placeholders are skipped, never downloaded. |
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge and **Show in Finder**. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
@@ -178,7 +178,7 @@ scripts/build-app.sh --install --open
 | Card | What it shows |
 |---|---|
 | 🖥️ **Ollama** | Connection status, version, embedding model, installed models |
-| 📚 **Knowledge index** | Files, chunks, last sync, database size, progress with pause/cancel, reset index |
+| 📚 **Knowledge index** | Files, chunks, last sync, database size, automatic sync status, progress with pause/cancel (with remaining time for large syncs), reset index |
 | 📁 **Folders** | Switch folders on/off, add or remove them (switched-off folders are removed from the index) |
 | ⚠️ **Notices** | Files with errors, without text (e.g. scans), cloud-only or too large |
 
@@ -260,7 +260,8 @@ An emergency folder gathers what your family needs in an emergency — insurance
 ### Menu bar & launch at login
 
 - 🧠 The menu bar icon offers status, search, chat, sync and settings. Closing the window keeps MacCortex running.
-- 🔁 **Launch at login** (Settings → General): MacCortex starts silently — **no window and no Ollama start**. It only syncs if Ollama is already running and starts Ollama when you actually search or chat.
+- 🔁 **Launch at login** (Settings → General): MacCortex starts silently — **no window and no Ollama start**. It only syncs if Ollama is already running; otherwise the sync is queued and runs once Ollama is up (MacCortex starts Ollama when you actually search or chat).
+- 🔄 **Automatic sync** (Settings → Indexing, on by default): while MacCortex is running, changes in the indexed folders are picked up about 30 seconds after the last change (at the latest after 5 minutes of continuous changes). It never starts Ollama on its own — it waits until Ollama is running, and also while Low Power Mode is on. From 200 new or changed files on, Overview and Search show a notice with a rough remaining time, pause and cancel.
 - 🧷 The Dock icon can be hidden in the settings.
 
 ## 📄 Supported formats
@@ -451,7 +452,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] RAG chat with citations
 - [x] Global hotkey, menu bar, launch at login
 
-**Next**
+**v0.2 — v0.6** ✅
 - [x] 🔀 Hybrid search (semantic + keyword, SQLite FTS5)
 - [x] 🔄 Extraction versioning — automatic re-processing after improvements
 - [x] 👁️ OCR for scanned PDFs (Vision)
@@ -465,12 +466,29 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 🎨 App icon
 - [x] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
 
+**Next**
+
+_Always up-to-date index_
+- [x] 🔄 Automatic sync — changes in the indexed folders are picked up while the app runs; only changed files are re-indexed
+- [ ] 📦 Move and rename without re-computing — existing results are reused based on the file content
+
+_Chat understands folders and collections_
+- [ ] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
+- [ ] 💼 Limit the chat to a collection or specific folders
+- [ ] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
+- [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
+- [ ] 📤 Export a chat as Markdown or PDF
+
+_Search_
+- [ ] 🔍 Filters for file type, folder and time range
+- [ ] 🧲 “Similar documents” — right-click a result
+
 **Later**
+- [ ] 🧮 Lower memory use of the search index (more compact number format) — only once it becomes noticeable
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes
 - [ ] 🖼️ OCR for image files (`.jpg` `.png` `.heic` `.tiff`) — optional, switchable
-- [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
-- [ ] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
+- [ ] 🛠️ Chat with tools (tool calling) — the model explores folders and the index on its own. ⚠️ Risk: with local models much slower and less reliable (wrong or made-up tool calls, long response times) and a larger rework of the chat — only if folder questions turn out not to be enough
 
 ## 📦 Distribution (maintainers)
 

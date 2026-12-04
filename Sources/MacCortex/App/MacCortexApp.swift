@@ -23,6 +23,7 @@ struct MacCortexApp: App {
         let indexing = IndexingController(settings: settings, ollama: ollama)
         let search = SearchController(settings: settings, ollama: ollama, indexing: indexing)
         indexing.onIndexChanged = { [weak search] in search?.reloadIndex() }
+        ollama.onConnected = { [weak indexing] in indexing?.ollamaDidConnect() }
 
         _settings = State(initialValue: settings)
         _ollama = State(initialValue: ollama)

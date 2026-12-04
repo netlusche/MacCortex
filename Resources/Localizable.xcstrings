@@ -992,6 +992,36 @@
         }
       }
     },
+    "Automatic sync is on" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatischer Abgleich ist an"
+          }
+        }
+      }
+    },
+    "Automatic sync is waiting for Ollama" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatischer Abgleich wartet auf Ollama"
+          }
+        }
+      }
+    },
+    "Automatic sync is waiting until Low Power Mode is off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Automatischer Abgleich wartet, bis der Stromsparmodus aus ist"
+          }
+        }
+      }
+    },
     "Automatically taken details come from your documents – please review and tick them. The categories are a suggestion, not legal advice." : {
       "localizations" : {
         "de" : {
@@ -1068,6 +1098,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zeugnisse & Nachweise"
+          }
+        }
+      }
+    },
+    "Changes in the indexed folders are picked up while MacCortex is running – about 30 seconds after the last change. Waits while Ollama isn’t running or Low Power Mode is on." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Änderungen in den eingelesenen Ordnern werden im laufenden Betrieb übernommen – etwa 30 Sekunden nach der letzten Änderung. Wartet, solange Ollama nicht läuft oder der Stromsparmodus an ist."
           }
         }
       }
@@ -2786,6 +2826,16 @@
         }
       }
     },
+    "Large sync: %@ new or changed files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Großer Abgleich: %@ neue oder geänderte Dateien"
+          }
+        }
+      }
+    },
     "Last Sync" : {
       "localizations" : {
         "de" : {
@@ -3940,6 +3990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pausieren"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angehalten"
           }
         }
       }
@@ -5290,6 +5350,16 @@
         }
       }
     },
+    "Sync folders automatically" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner automatisch abgleichen"
+          }
+        }
+      }
+    },
     "Sync paused – Ollama is not reachable." : {
       "localizations" : {
         "de" : {
@@ -5780,6 +5850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Diese Ollama-Version unterstützt den Endpunkt nicht."
+          }
+        }
+      }
+    },
+    "This can take a while; search and chat use the previous state until then." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das kann länger dauern; Suche und Chat nutzen bis dahin den bisherigen Stand."
           }
         }
       }
@@ -6303,6 +6383,16 @@
     "[%lld]" : {
       "shouldTranslate" : false
     },
+    "about %@ left" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch etwa %@"
+          }
+        }
+      }
+    },
     "content.xml missing" : {
       "localizations" : {
         "de" : {
@@ -6379,6 +6469,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bearbeitet"
+          }
+        }
+      }
+    },
+    "less than a minute left" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "noch weniger als eine Minute"
           }
         }
       }

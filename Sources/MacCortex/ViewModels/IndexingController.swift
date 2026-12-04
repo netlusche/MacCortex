@@ -18,6 +18,19 @@ final class IndexingController {
         case failed(String)
     }
 
+    /// Wer den Abgleich ausgelöst hat. Bei mehreren Wünschen gilt der stärkste (manuell > Start > automatisch).
+    enum SyncOrigin: Int, Comparable {
+        case automatic, launch, manual
+
+        static func < (lhs: Self, rhs: Self) -> Bool { lhs.rawValue < rhs.rawValue }
+    }
+
+    /// Warum ein automatischer Abgleich vorgemerkt ist, statt zu laufen.
+    enum AutoSyncWait: Equatable {
+        case ollama
+        case lowPower
+    }
+
     static let issueStatuses: [FileStatus] = [.failed, .noText, .cloudOnly, .tooLarge]
 
     private(set) var activity: Activity = .idle
@@ -27,6 +40,20 @@ final class IndexingController {
     private(set) var issues: [FileStatus: [FileRecord]] = [:]
     private(set) var lastSummary: SyncSummary?
     private(set) var notice: Notice?
+    /// Vorgemerkter automatischer Abgleich – wird nachgeholt, sobald der Grund entfällt.
+    private(set) var autoSyncWaiting: AutoSyncWait?
+
+    /// Ein großer Abgleich läuft (Hinweis mit Restzeit in Dashboard und Suche).
+    var largeSyncTotal: Int? {
+        guard case .indexing(_, let total, _) = activity, total >= AutoSyncPolicy.largeSyncThreshold else { return nil }
+        return total
+    }
+
+    /// Grobe Restzeit des laufenden Abgleichs; nil, solange zu wenig gemessen wurde oder er angehalten ist.
+    func estimatedRemaining(now: Date = .now) -> TimeInterval? {
+        guard !isPaused, case .indexing(let processed, let total, _) = activity, let syncEstimate else { return nil }
+        return syncEstimate.remaining(processed: processed, total: total, now: now)
+    }
 
     var isSyncing: Bool { syncTask != nil }
     var hasIssues: Bool { issues.values.contains { !$0.isEmpty } }
@@ -47,7 +74,16 @@ final class IndexingController {
     @ObservationIgnored private let gate = PauseGate()
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var workTask: Task<SyncSummary, Error>?
-    @ObservationIgnored private var resyncRequested = false
+    /// Während eines Abgleichs gewünschter weiterer Abgleich (nil = keiner).
+    @ObservationIgnored private var resyncOrigin: SyncOrigin?
+    @ObservationIgnored private var syncEstimate: SyncTimeEstimate?
+    // Automatischer Abgleich
+    @ObservationIgnored private var watcher: FolderWatcher?
+    @ObservationIgnored private var watchedRoots: [String] = []
+    @ObservationIgnored private var firstChange: Date?
+    @ObservationIgnored private var lastChange: Date?
+    @ObservationIgnored private var autoSyncTask: Task<Void, Never>?
+    @ObservationIgnored private var powerObserver: NSObjectProtocol?
     @ObservationIgnored private var cancelRequested = false
     @ObservationIgnored private var started = false
 
@@ -74,12 +110,18 @@ final class IndexingController {
         started = true
         await refresh()
         await prepareKeywordIndex()
+        observePowerState()
+        updateWatching()
         guard Self.shouldSyncOnStart(
             hasEnabledFolders: settings.hasEnabledFolders,
             allowOllamaLaunch: allowOllamaLaunch,
             ollamaConnected: ollama.state.isConnected
-        ) else { return }
-        sync(allowOllamaLaunch: allowOllamaLaunch)
+        ) else {
+            // Start per Anmeldung ohne laufendes Ollama: Abgleich vormerken statt ausfallen lassen.
+            if settings.autoSync && settings.hasEnabledFolders { autoSyncWaiting = .ollama }
+            return
+        }
+        startSync(origin: .launch, allowOllamaLaunch: allowOllamaLaunch)
     }
 
     /// Einmalig nach einem Update: Volltextindex und Inhalts-Prüfwerte aus den vorhandenen Chunks
@@ -115,20 +157,29 @@ final class IndexingController {
 
     // MARK: Sync
 
-    /// Startet einen Sync. Läuft bereits einer, folgt direkt danach ein weiterer.
+    /// Startet einen Sync (Nutzeraktion). Läuft bereits einer, folgt direkt danach ein weiterer.
     func sync(allowOllamaLaunch: Bool = true) {
+        startSync(origin: .manual, allowOllamaLaunch: allowOllamaLaunch)
+    }
+
+    private func startSync(origin: SyncOrigin, allowOllamaLaunch: Bool) {
         guard syncTask == nil else {
-            resyncRequested = true
+            resyncOrigin = max(resyncOrigin ?? origin, origin)
             return
         }
         syncTask = Task { [weak self] in
             guard let self else { return }
+            var origin = origin
             var allowLaunch = allowOllamaLaunch
-            repeat {
-                self.resyncRequested = false
-                await self.performSync(allowOllamaLaunch: allowLaunch)
-                allowLaunch = true // Folge-Syncs stammen aus Nutzeraktionen.
-            } while self.resyncRequested && !self.cancelRequested
+            while true {
+                self.resyncOrigin = nil
+                await self.performSync(origin: origin, allowOllamaLaunch: allowLaunch)
+                guard let next = self.resyncOrigin, !self.cancelRequested else { break }
+                origin = next
+                // Folge-Syncs aus Nutzeraktionen dürfen Ollama starten, automatische nicht.
+                allowLaunch = next != .automatic
+            }
+            self.resyncOrigin = nil
             self.cancelRequested = false
             self.syncTask = nil
         }
@@ -143,20 +194,25 @@ final class IndexingController {
     func resume() {
         guard isPaused else { return }
         isPaused = false
+        syncEstimate = nil // Restzeit neu messen – die Pause soll nicht mitzählen.
         Task { await gate.resume() }
     }
 
     func cancel() {
         guard isSyncing else { return }
         cancelRequested = true
+        // Bereits gesammelte Änderungen lösen danach keinen automatischen Abgleich aus.
+        cancelPendingAutoSync()
         workTask?.cancel()
         isPaused = false
         Task { await gate.resume() }
     }
 
-    private func performSync(allowOllamaLaunch: Bool) async {
+    private func performSync(origin: SyncOrigin, allowOllamaLaunch: Bool) async {
         guard let store else { return }
         notice = nil
+        autoSyncWaiting = nil
+        syncEstimate = nil
         activity = .scanning
 
         // Nutzeraktion bzw. normaler App-Start: Ollama darf gestartet werden.
@@ -182,7 +238,12 @@ final class IndexingController {
         } catch is CancellationError {
             notice = .cancelled
         } catch SyncError.ollamaUnavailable {
-            notice = .ollamaUnavailable
+            // Automatisch: still vormerken und nachholen, sobald Ollama läuft.
+            if origin == .automatic {
+                autoSyncWaiting = .ollama
+            } else {
+                notice = .ollamaUnavailable
+            }
         } catch SyncError.embeddingModelMismatch {
             // Wird über `modelMismatch` als Banner angezeigt.
         } catch {
@@ -191,6 +252,7 @@ final class IndexingController {
 
         workTask = nil
         isPaused = false
+        syncEstimate = nil
         activity = .idle
         await refresh()
         if lastSummary?.changedAnything != false || notice != nil {
@@ -202,7 +264,97 @@ final class IndexingController {
         guard workTask != nil else { return }
         switch progress.phase {
         case .scanning: activity = .scanning
-        case .indexing: activity = .indexing(processed: progress.processed, total: progress.total, file: progress.currentFile)
+        case .indexing:
+            activity = .indexing(processed: progress.processed, total: progress.total, file: progress.currentFile)
+            if syncEstimate == nil, !isPaused {
+                syncEstimate = SyncTimeEstimate(startedAt: .now, startProcessed: progress.processed)
+            }
+        }
+    }
+
+    // MARK: Automatischer Abgleich
+
+    /// Überwachung an Einstellungen und Ordnerliste anpassen (beim Start und nach jeder Änderung).
+    func updateWatching() {
+        let roots = settings.autoSync
+            ? settings.scanConfiguration.roots.map { $0.standardizedFileURL.resolvingSymlinksInPath().path }
+            : []
+        guard roots != watchedRoots || (watcher == nil && !roots.isEmpty) else { return }
+        watcher?.stop()
+        watcher = nil
+        watchedRoots = roots
+        guard !roots.isEmpty else {
+            cancelPendingAutoSync()
+            autoSyncWaiting = nil
+            return
+        }
+        watcher = FolderWatcher(paths: roots) { [weak self] changes in
+            Task { @MainActor in self?.handle(changes) }
+        }
+    }
+
+    private func handle(_ changes: [FolderChange]) {
+        let excluded = Set(settings.excludedFolderNames)
+        guard changes.contains(where: { AutoSyncPolicy.isRelevant($0, roots: watchedRoots, excludedFolderNames: excluded) })
+        else { return }
+        let now = Date()
+        if firstChange == nil { firstChange = now }
+        lastChange = now
+        let deadline = AutoSyncPolicy.deadline(firstChange: firstChange ?? now, lastChange: now)
+
+        autoSyncTask?.cancel()
+        autoSyncTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(max(0, deadline.timeIntervalSinceNow)))
+            guard !Task.isCancelled, let self else { return }
+            self.firstChange = nil
+            self.lastChange = nil
+            self.autoSyncTask = nil
+            self.requestAutoSync()
+        }
+    }
+
+    private func cancelPendingAutoSync() {
+        autoSyncTask?.cancel()
+        autoSyncTask = nil
+        firstChange = nil
+        lastChange = nil
+    }
+
+    /// Automatischen Abgleich starten – oder vormerken, solange Ollama fehlt oder der Stromsparmodus an ist.
+    func requestAutoSync() {
+        guard settings.autoSync, settings.hasEnabledFolders, store != nil, modelMismatch == nil else {
+            autoSyncWaiting = nil
+            return
+        }
+        if isSyncing {
+            startSync(origin: .automatic, allowOllamaLaunch: false) // folgt direkt auf den laufenden
+            return
+        }
+        if ProcessInfo.processInfo.isLowPowerModeEnabled {
+            autoSyncWaiting = .lowPower
+        } else if !ollama.state.isConnected {
+            autoSyncWaiting = .ollama
+        } else {
+            autoSyncWaiting = nil
+            startSync(origin: .automatic, allowOllamaLaunch: false)
+        }
+    }
+
+    /// Von `OllamaController`: Ollama ist wieder erreichbar.
+    func ollamaDidConnect() {
+        if autoSyncWaiting == .ollama { requestAutoSync() }
+    }
+
+    private func observePowerState() {
+        guard powerObserver == nil else { return }
+        powerObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.autoSyncWaiting == .lowPower,
+                      !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+                self.requestAutoSync()
+            }
         }
     }
 
@@ -227,17 +379,22 @@ final class IndexingController {
 
     func addFolders(_ urls: [URL]) {
         let changed = urls.map { settings.addFolder($0) }.contains(true)
-        if changed { sync() }
+        if changed {
+            updateWatching()
+            sync()
+        }
     }
 
     func setFolder(_ folder: IndexedFolder, enabled: Bool) {
         settings.setFolder(folder, enabled: enabled)
+        updateWatching()
         sync()
     }
 
     func removeFolder(_ folder: IndexedFolder) {
         let wasEnabled = folder.isEnabled
         settings.removeFolder(folder)
+        updateWatching()
         if wasEnabled { sync() }
     }
 

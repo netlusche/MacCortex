@@ -64,7 +64,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | 🔒 **100 % lokal** | Embeddings und Antworten kommen von deiner eigenen [Ollama](https://ollama.com)-Instanz. Keine Cloud, kein Konto, kein Tracking. |
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
-| ⚡ **Inkrementeller Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
+| ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
@@ -178,7 +178,7 @@ scripts/build-app.sh --install --open
 | Karte | Inhalt |
 |---|---|
 | 🖥️ **Ollama** | Verbindungsstatus, Version, Embedding-Modell, installierte Modelle |
-| 📚 **Wissensindex** | Dateien, Chunks, letzter Sync, Größe der Datenbank, Fortschritt mit Pause/Abbruch, Index zurücksetzen |
+| 📚 **Wissensindex** | Dateien, Chunks, letzter Sync, Größe der Datenbank, Status des automatischen Abgleichs, Fortschritt mit Pause/Abbruch (bei großen Abgleichen mit Restzeit), Index zurücksetzen |
 | 📁 **Ordner** | Ordner ein-/ausschalten, hinzufügen oder entfernen (ausgeschaltete Ordner werden aus dem Index genommen) |
 | ⚠️ **Hinweise** | Dateien mit Fehlern, ohne Text (z. B. Scans), nur in der Cloud oder zu groß |
 
@@ -260,7 +260,8 @@ Eine Notfallmappe sammelt, was Angehörige im Ernstfall brauchen – Versicherun
 ### Menüleiste & Start bei Anmeldung
 
 - 🧠 Das Menüleisten-Symbol bietet Status, Suche, Chat, Sync und Einstellungen. Fenster schließen beendet MacCortex nicht.
-- 🔁 **Beim Anmelden starten** (Einstellungen → Allgemein): MacCortex startet still – **kein Fenster, kein Ollama-Start**. Synchronisiert wird nur, wenn Ollama schon läuft; gestartet wird es erst, wenn du suchst oder chattest.
+- 🔁 **Beim Anmelden starten** (Einstellungen → Allgemein): MacCortex startet still – **kein Fenster, kein Ollama-Start**. Synchronisiert wird nur, wenn Ollama schon läuft; sonst wird der Abgleich vorgemerkt und nachgeholt, sobald Ollama läuft (gestartet wird es erst, wenn du suchst oder chattest).
+- 🔄 **Automatischer Abgleich** (Einstellungen → Indexierung, standardmäßig an): Solange MacCortex läuft, werden Änderungen in den eingelesenen Ordnern etwa 30 Sekunden nach der letzten Änderung übernommen (bei Dauerbetrieb spätestens nach 5 Minuten). Ollama startet dafür nie von selbst – der Abgleich wartet, bis es läuft, und ebenso, solange der Stromsparmodus an ist. Ab 200 neuen oder geänderten Dateien erscheint in Übersicht und Suche ein Hinweis mit grober Restzeit, Anhalten und Abbrechen.
 - 🧷 Das Dock-Symbol lässt sich in den Einstellungen ausblenden.
 
 ## 📄 Unterstützte Formate
@@ -451,7 +452,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] RAG-Chat mit Quellenangaben
 - [x] Globaler Hotkey, Menüleiste, Start bei Anmeldung
 
-**Als Nächstes**
+**v0.2 – v0.6** ✅
 - [x] 🔀 Hybride Suche (semantisch + Stichwörter, SQLite FTS5)
 - [x] 🔄 Versionierte Extraktion – automatische Neuverarbeitung nach Verbesserungen
 - [x] 👁️ OCR für eingescannte PDFs (Vision)
@@ -465,12 +466,29 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🎨 App-Icon
 - [x] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
 
+**Als Nächstes**
+
+_Index immer aktuell_
+- [x] 🔄 Automatischer Abgleich – Änderungen in den eingelesenen Ordnern werden im laufenden Betrieb erkannt; nur geänderte Dateien werden neu eingelesen
+- [ ] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
+
+_Chat versteht Ordner und Mappen_
+- [ ] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad
+- [ ] 💼 Chat auf eine Mappe oder bestimmte Ordner beschränken
+- [ ] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
+- [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell
+- [ ] 📤 Chat als Markdown oder PDF exportieren
+
+_Suche_
+- [ ] 🔍 Filter nach Dateityp, Ordner und Zeitraum
+- [ ] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
+
 **Später**
+- [ ] 🧮 Geringerer Speicherbedarf des Suchindex (platzsparenderes Zahlenformat) – erst, wenn er spürbar wird
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
 - [ ] 🖼️ OCR für Bilddateien (`.jpg` `.png` `.heic` `.tiff`) – optional, abschaltbar
-- [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell
-- [ ] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
+- [ ] 🛠️ Chat mit Werkzeugen (Tool Calling) – das Modell durchsucht Ordner und Index selbst. ⚠️ Risiko: Mit lokalen Modellen deutlich langsamer und weniger verlässlich (falsche oder erfundene Werkzeugaufrufe, lange Antwortzeiten) und ein größerer Umbau des Chats – nur, falls die Ordnerfragen nicht ausreichen
 
 ## 📦 Veröffentlichung (für Maintainer)
 

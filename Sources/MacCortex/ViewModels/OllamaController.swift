@@ -33,7 +33,11 @@ enum OllamaConnectionState: Equatable {
 @MainActor
 @Observable
 final class OllamaController {
-    private(set) var state: OllamaConnectionState = .unknown
+    private(set) var state: OllamaConnectionState = .unknown {
+        didSet {
+            if state.isConnected && !oldValue.isConnected { onConnected?() }
+        }
+    }
     private(set) var models: [OllamaModel] = []
     private(set) var lastError: String?
 
@@ -50,6 +54,8 @@ final class OllamaController {
     var canLaunch: Bool { OllamaLauncher.isLocal(settings.ollamaBaseURL) }
 
     @ObservationIgnored let settings: AppSettings
+    /// Ollama ist (wieder) erreichbar – z. B. um einen vorgemerkten Abgleich nachzuholen.
+    @ObservationIgnored var onConnected: (@MainActor () -> Void)?
     @ObservationIgnored private var monitorTask: Task<Void, Never>?
     @ObservationIgnored private var startTask: Task<Bool, Never>?
     @ObservationIgnored private let pollInterval: Duration = .seconds(5)

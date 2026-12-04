@@ -47,6 +47,7 @@ final class AppSettings {
         static let hotKey = "hotKey"
         static let showInDock = "showInDock"
         static let saveChats = "saveChats"
+        static let autoSync = "autoSync"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -92,6 +93,11 @@ final class AppSettings {
         didSet { defaults.set(saveChats, forKey: Key.saveChats) }
     }
 
+    /// Änderungen in den eingelesenen Ordnern im laufenden Betrieb erkennen und abgleichen.
+    var autoSync: Bool {
+        didSet { defaults.set(autoSync, forKey: Key.autoSync) }
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         ollamaBaseURLString = defaults.string(forKey: Key.ollamaBaseURL) ?? OllamaService.defaultBaseURL.absoluteString
@@ -107,6 +113,7 @@ final class AppSettings {
         hotKey = defaults.string(forKey: Key.hotKey).flatMap(HotKeyShortcut.init(rawValue:)) ?? .default
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         saveChats = defaults.object(forKey: Key.saveChats) as? Bool ?? true
+        autoSync = defaults.object(forKey: Key.autoSync) as? Bool ?? true
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.
