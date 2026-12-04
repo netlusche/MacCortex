@@ -249,6 +249,19 @@ final class ChatController {
     }
 
     /// Nachrichten eines Chats, der weder sichtbar ist noch antwortet, werden aus dem Speicher genommen.
+    /// Nach einem Abgleich mit verschobenen Dateien: Quellen gespeicherter und geladener Chats nachziehen.
+    func applyMoves(_ remap: PathRemap) async {
+        if let store {
+            do { try await store.applyMoves(remap) } catch { storeError = error.localizedDescription }
+        }
+        for (chatID, turns) in conversations {
+            for turn in turns {
+                guard let sources = turn.sources.remapped(remap) else { continue }
+                update(turn.id, in: chatID) { $0.sources = sources }
+            }
+        }
+    }
+
     private func releaseIfUnused(_ id: UUID) {
         guard id != currentChatID, activeResponse?.chatID != id else { return }
         conversations[id] = nil

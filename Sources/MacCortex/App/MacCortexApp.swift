@@ -29,8 +29,14 @@ struct MacCortexApp: App {
         _ollama = State(initialValue: ollama)
         _indexing = State(initialValue: indexing)
         _search = State(initialValue: search)
-        _chat = State(initialValue: ChatController(settings: settings, ollama: ollama, indexing: indexing, search: search))
-        _collections = State(initialValue: CollectionsController(settings: settings, ollama: ollama, indexing: indexing, search: search))
+        let chat = ChatController(settings: settings, ollama: ollama, indexing: indexing, search: search)
+        let collections = CollectionsController(settings: settings, ollama: ollama, indexing: indexing, search: search)
+        indexing.onFilesMoved = { [weak chat, weak collections] remap in
+            await collections?.applyMoves(remap)
+            await chat?.applyMoves(remap)
+        }
+        _chat = State(initialValue: chat)
+        _collections = State(initialValue: collections)
         let coordinator = AppCoordinator(settings: settings, ollama: ollama, indexing: indexing, search: search)
         _coordinator = State(initialValue: coordinator)
         AppDelegate.coordinator = coordinator

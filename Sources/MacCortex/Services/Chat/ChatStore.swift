@@ -225,6 +225,30 @@ actor ChatStore {
         return result
     }
 
+    /// Zieht die Pfade gespeicherter Quellen nach, nachdem der Abgleich Dateien als verschoben erkannt hat.
+    /// - Returns: Anzahl der geänderten Nachrichten.
+    @discardableResult
+    func applyMoves(_ remap: PathRemap) throws -> Int {
+        guard !remap.isEmpty else { return 0 }
+        var updates: [(id: String, sources: String)] = []
+        let statement = try database.prepare("SELECT id, sources FROM chat_turns WHERE sources <> '[]'")
+        try statement.bind([])
+        while try statement.step() {
+            guard let id = statement.text(0),
+                  let sources = statement.text(1).flatMap({ try? JSONDecoder().decode([ChatSource].self, from: Data($0.utf8)) }),
+                  let mapped = sources.remapped(remap),
+                  let json = (try? JSONEncoder().encode(mapped)).flatMap({ String(data: $0, encoding: .utf8) })
+            else { continue }
+            updates.append((id, json))
+        }
+        guard !updates.isEmpty else { return 0 }
+        try database.transaction {
+            let write = try database.prepare("UPDATE chat_turns SET sources = ? WHERE id = ?")
+            for update in updates { try write.run([.text(update.sources), .text(update.id)]) }
+        }
+        return updates.count
+    }
+
     /// Legt eine Nachricht an oder aktualisiert sie. Eine Antwort, die noch läuft, wird als
     /// „abgebrochen“ gespeichert – so steht sie richtig da, falls die App vorher beendet wird.
     func saveTurn(_ turn: ChatTurn, in chatID: UUID, position: Int, model: String? = nil, now: Date = .now) throws {

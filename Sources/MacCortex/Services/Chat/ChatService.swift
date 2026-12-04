@@ -17,6 +17,17 @@ struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     }
 }
 
+extension [ChatSource] {
+    /// Dieselben Quellen mit nachgezogenen Pfaden – nil, wenn keine betroffen ist.
+    func remapped(_ remap: PathRemap) -> [ChatSource]? {
+        guard contains(where: { remap.mapped($0.path) != nil }) else { return nil }
+        return map { source in
+            guard let path = remap.mapped(source.path) else { return source }
+            return ChatSource(number: source.number, path: path, location: source.location, text: source.text, score: source.score)
+        }
+    }
+}
+
 /// RAG: passende Textstellen finden und daraus die Anfrage an das Chat-Modell bauen.
 struct ChatService: Sendable {
     let store: IndexStore

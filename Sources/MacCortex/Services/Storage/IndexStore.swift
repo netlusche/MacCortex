@@ -327,6 +327,43 @@ actor IndexStore {
             .run([.int(Int64(version)), .int(size), .double(mtime), .text(path)])
     }
 
+    // MARK: Verschieben und Kopieren
+
+    /// Die gespeicherten Chunks einer Datei samt Embeddings – zum Übernehmen für eine Kopie
+    /// oder zum Neu-Einbetten unter neuem Namen, ohne die Datei erneut zu lesen.
+    func storedChunks(path: String) throws -> [StoredChunk] {
+        let statement = try database.prepare("""
+            SELECT c.ordinal, c.location, c.text, c.embedding FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE f.path = ? ORDER BY c.ordinal
+            """)
+        try statement.bind([.text(path)])
+        var result: [StoredChunk] = []
+        while try statement.step() {
+            result.append(StoredChunk(
+                ordinal: statement.int(0),
+                location: statement.text(1),
+                text: statement.text(2) ?? "",
+                embedding: statement.blob(3).map(Self.decode) ?? []
+            ))
+        }
+        return result
+    }
+
+    /// Eine verschobene Datei übernehmen: nur Pfad und Metadaten ändern – Chunks und Embeddings
+    /// bleiben samt IDs erhalten. Ändert sich der Dateiname, folgt der Titel der Stichwortsuche.
+    func move(from oldPath: String, to newPath: String, size: Int64, mtime: Double, indexedAt: Double) throws {
+        try database.transaction {
+            try database.prepare("UPDATE files SET path = ?, size = ?, mtime = ?, indexed_at = ? WHERE path = ?")
+                .run([.text(newPath), .int(size), .double(mtime), .double(indexedAt), .text(oldPath)])
+            let newName = (newPath as NSString).lastPathComponent
+            guard (oldPath as NSString).lastPathComponent != newName else { return }
+            try database.prepare("""
+                UPDATE chunks_fts SET title = ?
+                WHERE rowid IN (SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id WHERE f.path = ?)
+                """).run([.text(newName), .text(newPath)])
+        }
+    }
+
     func delete(paths: [String]) throws {
         guard !paths.isEmpty else { return }
         try database.transaction {

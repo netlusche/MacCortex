@@ -173,6 +173,9 @@ struct IndexCard: View {
         if summary.added > 0 { parts.append(String(localized: "\(summary.added) new")) }
         if summary.updated > 0 { parts.append(String(localized: "\(summary.updated) updated")) }
         if summary.deleted > 0 { parts.append(String(localized: "\(summary.deleted) removed")) }
+        if summary.moved > 0 { parts.append(String(localized: "\(summary.moved) moved")) }
+        if summary.renamed > 0 { parts.append(String(localized: "\(summary.renamed) renamed")) }
+        if summary.copied > 0 { parts.append(String(localized: "\(summary.copied) copies reused")) }
         let afterUpdate = summary.reprocessed + summary.refreshed
         if afterUpdate > 0 { parts.append(String(localized: "\(afterUpdate) rechecked after update (\(summary.reprocessed) re-embedded)")) }
         let problems = summary.failed + summary.noText + summary.skipped

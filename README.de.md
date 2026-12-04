@@ -64,7 +64,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | 🔒 **100 % lokal** | Embeddings und Antworten kommen von deiner eigenen [Ollama](https://ollama.com)-Instanz. Keine Cloud, kein Konto, kein Tracking. |
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
-| ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
+| ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Verschobene, umbenannte und kopierte Dateien werden am Inhalt erkannt und ohne erneutes Einlesen übernommen; Mappen und Chat-Quellen folgen dem neuen Ort. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
@@ -470,7 +470,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 
 _Index immer aktuell_
 - [x] 🔄 Automatischer Abgleich – Änderungen in den eingelesenen Ordnern werden im laufenden Betrieb erkannt; nur geänderte Dateien werden neu eingelesen
-- [ ] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
+- [x] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
 
 _Chat versteht Ordner und Mappen_
 - [ ] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad

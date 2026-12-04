@@ -141,6 +141,18 @@ final class CollectionsController {
         }
     }
 
+    /// Nach einem Abgleich mit verschobenen Dateien: gespeicherte Pfade nachziehen und neu laden.
+    func applyMoves(_ remap: PathRemap) async {
+        guard let store else { return }
+        do {
+            guard try await store.applyMoves(remap) else { return }
+            await loadList()
+            if let id = openCollection?.id { await open(id) }
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
     private func reload(_ id: Int64) async {
         await loadList()
         if openCollection?.id == id || path.last == id { await open(id) }

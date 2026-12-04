@@ -25,9 +25,19 @@ struct SyncSummary: Sendable, Equatable {
     var reprocessed = 0
     /// Nach einem Versionssprung neu extrahiert, Inhalt gleich → nur Versionsstand aktualisiert.
     var refreshed = 0
+    /// Verschoben (gleicher Inhalt und Name an neuem Ort) – Ergebnisse übernommen, nichts neu berechnet.
+    var moved = 0
+    /// Identische Kopie einer vorhandenen Datei – Ergebnisse übernommen.
+    var copied = 0
+    /// Umbenannt – Text übernommen, nur unter neuem Namen neu eingebettet.
+    var renamed = 0
+    /// Alter → neuer Pfad verschobener und umbenannter Dateien (für Mappen und Chats).
+    var moves: [String: String] = [:]
     var duration: TimeInterval = 0
 
-    var changedAnything: Bool { added + updated + deleted + noText + failed + skipped + reprocessed + refreshed > 0 }
+    var changedAnything: Bool {
+        added + updated + deleted + noText + failed + skipped + reprocessed + refreshed + moved + copied + renamed > 0
+    }
 }
 
 enum SyncError: LocalizedError, Equatable {
@@ -106,25 +116,181 @@ struct IndexingPipeline: Sendable {
         let changes = ChangeDetector.diff(scan: scan, existing: existing, currentVersion: processingVersion)
         summary.unchanged = changes.unchangedCount
 
-        // 3. Entfernte Dateien und reine Status-Vermerke.
-        try await store.delete(paths: changes.deletedPaths)
-        summary.deleted = changes.deletedPaths.count
+        // 3. Reine Status-Vermerke. Verschwundene Dateien werden erst am Ende gelöscht –
+        //    bis dahin können sie Quelle eines Umzugs sein.
         for file in changes.toMark {
             let status: FileStatus = file.availability == .cloudOnly ? .cloudOnly : .tooLarge
             try await store.save(record(for: file, hash: nil, status: status), chunks: [])
             summary.skipped += 1
         }
+        var pendingDeletes = Set(changes.deletedPaths)
+        var renamedSources = Set<String>()
 
-        // 4. Neue und geänderte Dateien.
-        let total = changes.toProcess.count
-        for (index, file) in changes.toProcess.enumerated() {
-            await gate.waitIfPaused()
+        do {
+            // 4. Verschoben, kopiert, umbenannt: gleicher Inhalt (SHA-256) wie eine bekannte Datei.
+            let reuse = try await reuseKnownContent(
+                changes.toProcess, existing: existing, deletedPaths: pendingDeletes
+            )
+            summary.moved = reuse.moved
+            summary.copied = reuse.copied
+            summary.moves = reuse.moves
+            pendingDeletes.subtract(reuse.movedSources)
+            renamedSources = reuse.renamedSources
+
+            // 5. Neue und geänderte Dateien (Umbenannte ohne erneutes Lesen).
+            let total = reuse.remaining.count
+            for (index, file) in reuse.remaining.enumerated() {
+                await gate.waitIfPaused()
+                try Task.checkCancellation()
+                await progress(SyncProgress(phase: .indexing, processed: index, total: total, currentFile: file.url.lastPathComponent))
+                try await process(
+                    file, previous: existing[file.path], knownHash: reuse.hashes[file.path],
+                    textSource: reuse.textSources[file.path], embedder: embedder,
+                    expectedDimensions: &expectedDimensions, summary: &summary
+                )
+            }
+            await progress(SyncProgress(phase: .indexing, processed: total, total: total))
+        } catch {
+            // Auch bei Abbruch oder Fehler: verschwundene Dateien nicht in der Suche stehen lassen.
+            try? await store.delete(paths: pendingDeletes.sorted())
+            throw error
+        }
+
+        try await store.delete(paths: pendingDeletes.sorted())
+        summary.deleted = pendingDeletes.subtracting(renamedSources).count
+
+        try await store.setMeta(.lastSync, String(Date().timeIntervalSince1970))
+        summary.duration = Date().timeIntervalSince(started)
+        return summary
+    }
+
+    // MARK: Bekannte Inhalte übernehmen
+
+    /// Ergebnis der Übernahme: was erledigt ist und was noch eingelesen werden muss.
+    struct ReusePlan {
+        /// Noch zu verarbeiten (normal oder – mit `textSources` – nur neu einzubetten).
+        var remaining: [ScannedFile] = []
+        /// Schon berechnete Prüfsummen je neuem Pfad.
+        var hashes: [String: String] = [:]
+        /// Neuer Pfad → Datei, deren gespeicherte Texte übernommen werden (`isRename`: Quelle ist verschwunden).
+        var textSources: [String: (record: FileRecord, isRename: Bool)] = [:]
+        var moves: [String: String] = [:]
+        /// Per Pfadänderung umgezogen – gibt es unter dem alten Pfad nicht mehr.
+        var movedSources = Set<String>()
+        /// Verschwundene Quellen, deren Inhalt unter neuem Namen weiterlebt – am Ende löschen.
+        var renamedSources = Set<String>()
+        var moved = 0
+        var copied = 0
+    }
+
+    /// Neue Pfade mit dem Inhalt (SHA-256) einer bekannten Datei übernehmen statt neu zu berechnen:
+    /// - verschoben (Quelle verschwunden, gleicher Name): nur Pfad ändern,
+    /// - Kopie (Quelle vorhanden, gleicher Name): Chunks samt Embeddings kopieren,
+    /// - anderer Name: Texte übernehmen, unter neuem Namen neu einbetten (in `process`).
+    /// Übernommen wird nur, was mit dem aktuellen Verarbeitungsstand und als gleiches Format eingelesen wurde.
+    func reuseKnownContent(
+        _ files: [ScannedFile], existing: [String: FileRecord], deletedPaths: Set<String>
+    ) async throws -> ReusePlan {
+        var plan = ReusePlan()
+        var vanished: [String: [FileRecord]] = [:]
+        var present: [String: FileRecord] = [:]
+        for record in existing.values {
+            guard let hash = record.hash, isReusable(record) else { continue }
+            if deletedPaths.contains(record.path) {
+                vanished[hash, default: []].append(record)
+            } else if present[hash].map({ record.path < $0.path }) ?? true {
+                present[hash] = record
+            }
+        }
+        guard !vanished.isEmpty || !present.isEmpty else {
+            plan.remaining = files
+            return plan
+        }
+        for hash in vanished.keys { vanished[hash]?.sort { $0.path < $1.path } }
+        let now = Date().timeIntervalSince1970
+
+        for file in files {
+            // Geänderte Datei am alten Ort → normal verarbeiten.
+            guard existing[file.path] == nil else {
+                plan.remaining.append(file)
+                continue
+            }
             try Task.checkCancellation()
-            await progress(SyncProgress(phase: .indexing, processed: index, total: total, currentFile: file.url.lastPathComponent))
+            guard let hash = try? FileHasher.sha256(of: file.url, isPackage: file.isPackage) else {
+                plan.remaining.append(file)
+                continue
+            }
+            plan.hashes[file.path] = hash
 
-            let previous = existing[file.path]
-            let version = processingVersion(file.kind)
-            let hash: String
+            let name = file.url.lastPathComponent
+            func fits(_ record: FileRecord) -> Bool { DocumentKind(url: URL(fileURLWithPath: record.path)) == file.kind }
+            func sameName(_ record: FileRecord) -> Bool { (record.path as NSString).lastPathComponent == name }
+
+            var candidates = vanished[hash] ?? []
+            let index = candidates.firstIndex { fits($0) && sameName($0) } ?? candidates.firstIndex(where: fits)
+            let source = index.map { candidates.remove(at: $0) }
+            vanished[hash] = candidates
+            let copySource = present[hash].flatMap { fits($0) ? $0 : nil }
+
+            if let source, sameName(source) {
+                try await store.move(from: source.path, to: file.path, size: file.size, mtime: file.mtime, indexedAt: now)
+                plan.movedSources.insert(source.path)
+                plan.moves[source.path] = file.path
+                plan.moved += 1
+            } else if let copySource, sameName(copySource) {
+                let chunks = try await store.storedChunks(path: copySource.path)
+                try await store.save(
+                    record(for: file, hash: hash, status: copySource.status, contentHash: copySource.contentHash),
+                    chunks: chunks
+                )
+                if let source {
+                    // Umbenannt, aber eine gleichnamige Kopie gibt es schon: deren Ergebnisse nehmen.
+                    plan.renamedSources.insert(source.path)
+                    plan.moves[source.path] = file.path
+                    plan.moved += 1
+                } else {
+                    plan.copied += 1
+                }
+            } else if let source {
+                plan.renamedSources.insert(source.path)
+                plan.moves[source.path] = file.path
+                plan.textSources[file.path] = (source, true)
+                plan.remaining.append(file)
+            } else if let copySource {
+                plan.textSources[file.path] = (copySource, false)
+                plan.remaining.append(file)
+            } else {
+                plan.remaining.append(file)
+            }
+        }
+        return plan
+    }
+
+    private func isReusable(_ record: FileRecord) -> Bool {
+        guard record.status == .indexed || record.status == .noText,
+              let kind = DocumentKind(url: URL(fileURLWithPath: record.path)) else { return false }
+        return record.processingVersion >= processingVersion(kind)
+    }
+
+    // MARK: Eine Datei verarbeiten
+
+    /// Eine neue oder geänderte Datei lesen, zerlegen, einbetten und atomar speichern.
+    /// Mit `textSource` werden deren gespeicherte Texte übernommen und nur neu eingebettet –
+    /// ohne erneutes Lesen oder Texterkennung.
+    private func process(
+        _ file: ScannedFile,
+        previous: FileRecord?,
+        knownHash: String?,
+        textSource: (record: FileRecord, isRename: Bool)?,
+        embedder: TextEmbedder,
+        expectedDimensions: inout Int?,
+        summary: inout SyncSummary
+    ) async throws {
+        let version = processingVersion(file.kind)
+        let hash: String
+        if let knownHash {
+            hash = knownHash
+        } else {
             do {
                 hash = try FileHasher.sha256(of: file.url, isPackage: file.isPackage)
             } catch is CancellationError {
@@ -132,21 +298,31 @@ struct IndexingPipeline: Sendable {
             } catch {
                 try await store.save(record(for: file, hash: nil, status: .failed, version: version, error: error.localizedDescription), chunks: [])
                 summary.failed += 1
-                continue
+                return
             }
+        }
 
-            // Datei unverändert (gleicher Hash): nur Zeitstempel – es sei denn, die Verarbeitung ist veraltet.
-            var isUpgrade = false
-            if let previous, previous.hash == hash, previous.status != .cloudOnly, previous.status != .tooLarge {
-                if previous.processingVersion >= version {
-                    try await store.touch(path: file.path, size: file.size, mtime: file.mtime)
-                    summary.unchanged += 1
-                    continue
-                }
-                isUpgrade = true
+        // Datei unverändert (gleicher Hash): nur Zeitstempel – es sei denn, die Verarbeitung ist veraltet.
+        var isUpgrade = false
+        if let previous, previous.hash == hash, previous.status != .cloudOnly, previous.status != .tooLarge {
+            if previous.processingVersion >= version {
+                try await store.touch(path: file.path, size: file.size, mtime: file.mtime)
+                summary.unchanged += 1
+                return
             }
-            let wasIndexed = isUpgrade && previous?.status == .indexed
+            isUpgrade = true
+        }
+        let wasIndexed = isUpgrade && previous?.status == .indexed
 
+        var stored: [StoredChunk] = []
+        if let textSource { stored = try await store.storedChunks(path: textSource.record.path) }
+
+        let chunks: [TextChunk]
+        let contentHash: String
+        if let textSource, textSource.record.status == .noText || !stored.isEmpty {
+            chunks = stored.map { TextChunk(location: $0.location, text: $0.text) }
+            contentHash = textSource.record.contentHash ?? ProcessingVersion.contentHash(of: chunks)
+        } else {
             let document: ExtractedDocument
             do {
                 document = try extraction.extract(file)
@@ -161,66 +337,63 @@ struct IndexingPipeline: Sendable {
                     try await store.save(record(for: file, hash: hash, status: .failed, version: version, error: error.localizedDescription), chunks: [])
                     summary.failed += 1
                 }
-                continue
+                return
             }
 
-            let chunks = chunker.chunks(for: document)
-            let contentHash = ProcessingVersion.contentHash(of: chunks)
+            chunks = chunker.chunks(for: document)
+            contentHash = ProcessingVersion.contentHash(of: chunks)
 
             // Versionssprung ohne inhaltliche Änderung: keine neuen Embeddings nötig.
             if isUpgrade, let previous, previous.contentHash == contentHash {
                 try await store.markProcessed(path: file.path, version: version, size: file.size, mtime: file.mtime)
                 summary.refreshed += 1
-                continue
-            }
-
-            guard !chunks.isEmpty else {
-                try await store.save(record(for: file, hash: hash, status: .noText, version: version, contentHash: contentHash), chunks: [])
-                summary.noText += 1
-                continue
-            }
-
-            let vectors: [[Float]]
-            do {
-                vectors = try await embed(chunks, fileName: file.url.lastPathComponent, embedder: embedder)
-            } catch let error as SyncError {
-                throw error
-            } catch is CancellationError {
-                throw CancellationError()
-            } catch {
-                try await store.save(record(for: file, hash: hash, status: .failed, version: version, error: error.localizedDescription), chunks: [])
-                summary.failed += 1
-                continue
-            }
-
-            // Dimension beim ersten Mal festhalten, danach prüfen.
-            let dimensions = vectors.first?.count ?? 0
-            if let expected = expectedDimensions, expected != dimensions {
-                throw SyncError.dimensionMismatch(expected: expected, actual: dimensions)
-            }
-            if expectedDimensions == nil {
-                expectedDimensions = dimensions
-                try await store.setMeta(.embeddingModel, embedder.modelName)
-                try await store.setMeta(.embeddingDimensions, String(dimensions))
-            }
-
-            let stored = zip(chunks, vectors).enumerated().map { ordinal, pair in
-                StoredChunk(ordinal: ordinal, location: pair.0.location, text: pair.0.text, embedding: pair.1)
-            }
-            try await store.save(record(for: file, hash: hash, status: .indexed, version: version, contentHash: contentHash), chunks: stored)
-            if previous == nil {
-                summary.added += 1
-            } else if isUpgrade {
-                summary.reprocessed += 1
-            } else {
-                summary.updated += 1
+                return
             }
         }
 
-        await progress(SyncProgress(phase: .indexing, processed: total, total: total))
-        try await store.setMeta(.lastSync, String(Date().timeIntervalSince1970))
-        summary.duration = Date().timeIntervalSince(started)
-        return summary
+        guard !chunks.isEmpty else {
+            try await store.save(record(for: file, hash: hash, status: .noText, version: version, contentHash: contentHash), chunks: [])
+            summary.noText += 1
+            return
+        }
+
+        let vectors: [[Float]]
+        do {
+            vectors = try await embed(chunks, fileName: file.url.lastPathComponent, embedder: embedder)
+        } catch let error as SyncError {
+            throw error
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            try await store.save(record(for: file, hash: hash, status: .failed, version: version, error: error.localizedDescription), chunks: [])
+            summary.failed += 1
+            return
+        }
+
+        // Dimension beim ersten Mal festhalten, danach prüfen.
+        let dimensions = vectors.first?.count ?? 0
+        if let expected = expectedDimensions, expected != dimensions {
+            throw SyncError.dimensionMismatch(expected: expected, actual: dimensions)
+        }
+        if expectedDimensions == nil {
+            expectedDimensions = dimensions
+            try await store.setMeta(.embeddingModel, embedder.modelName)
+            try await store.setMeta(.embeddingDimensions, String(dimensions))
+        }
+
+        let storedChunks = zip(chunks, vectors).enumerated().map { ordinal, pair in
+            StoredChunk(ordinal: ordinal, location: pair.0.location, text: pair.0.text, embedding: pair.1)
+        }
+        try await store.save(record(for: file, hash: hash, status: .indexed, version: version, contentHash: contentHash), chunks: storedChunks)
+        if let textSource {
+            if textSource.isRename { summary.renamed += 1 } else { summary.copied += 1 }
+        } else if previous == nil {
+            summary.added += 1
+        } else if isUpgrade {
+            summary.reprocessed += 1
+        } else {
+            summary.updated += 1
+        }
     }
 
     private func embed(_ chunks: [TextChunk], fileName: String, embedder: TextEmbedder) async throws -> [[Float]] {

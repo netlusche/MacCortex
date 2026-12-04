@@ -71,6 +71,8 @@ final class IndexingController {
     @ObservationIgnored let store: IndexStore?
     /// Wird aufgerufen, wenn sich der Index (möglicherweise) geändert hat – z. B. um den Suchindex neu zu laden.
     @ObservationIgnored var onIndexChanged: (@MainActor () -> Void)?
+    /// Dateien wurden verschoben oder umbenannt – Mappen und Chats ziehen ihre Pfade nach.
+    @ObservationIgnored var onFilesMoved: (@MainActor (PathRemap) async -> Void)?
     @ObservationIgnored private let gate = PauseGate()
     private var syncTask: Task<Void, Never>?
     @ObservationIgnored private var workTask: Task<SyncSummary, Error>?
@@ -234,7 +236,13 @@ final class IndexingController {
         workTask = work
 
         do {
-            lastSummary = try await work.value
+            let summary = try await work.value
+            lastSummary = summary
+            if !summary.moves.isEmpty, let onFilesMoved {
+                let moves = summary.moves
+                let remap = await Task.detached(priority: .utility) { PathRemap(files: moves) }.value
+                await onFilesMoved(remap)
+            }
         } catch is CancellationError {
             notice = .cancelled
         } catch SyncError.ollamaUnavailable {

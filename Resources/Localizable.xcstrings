@@ -180,6 +180,16 @@
         }
       }
     },
+    "%lld copies reused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Kopien übernommen"
+          }
+        }
+      }
+    },
     "%lld documents" : {
       "localizations" : {
         "de" : {
@@ -242,6 +252,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Einträge sind nicht geprüft. Sie kommen mit dem Hinweis „nicht geprüft“ in die Übersicht – prüfe sie am besten vorher in der Übersicht."
+          }
+        }
+      }
+    },
+    "%lld moved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld verschoben"
           }
         }
       }
@@ -362,6 +382,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld entfernt"
+          }
+        }
+      }
+    },
+    "%lld renamed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld umbenannt"
           }
         }
       }

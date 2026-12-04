@@ -686,6 +686,119 @@ actor CollectionStore {
             .run([.double(now.timeIntervalSince1970), .int(collectionID)])
     }
 
+    // MARK: Verschobene Dateien
+
+    /// Zieht gespeicherte Pfade nach, nachdem der Abgleich Dateien oder Ordner als verschoben erkannt hat:
+    /// Einträge samt Kopien, Quellen der Zusammenfassung, Dokumente der Notfall-Einträge,
+    /// ausgeschlossene Ordner und Suchbereiche. Status, Beschreibungen und Kategorien bleiben erhalten.
+    /// - Returns: `true`, wenn sich etwas geändert hat.
+    @discardableResult
+    func applyMoves(_ remap: PathRemap) throws -> Bool {
+        guard !remap.isEmpty else { return false }
+        var changed = false
+        func mapList(_ paths: [String]) -> [String]? {
+            let mapped = paths.map { remap.mapped($0) ?? $0 }
+            return mapped == paths ? nil : mapped
+        }
+        func rank(_ status: String) -> Int {
+            switch CollectionItemStatus(rawValue: status) {
+            case .accepted: 2
+            case .rejected: 1
+            default: 0
+            }
+        }
+
+        try database.transaction {
+            // Einträge (Schlüssel: Mappe + Pfad). Gibt es den neuen Pfad schon, gewinnt der wichtigere Status.
+            var rows: [(collection: Int64, path: String, status: String, copies: [String])] = []
+            let select = try database.prepare("SELECT collection_id, path, status, copies FROM collection_items")
+            try select.bind([])
+            while try select.step() {
+                rows.append((select.int64(0), select.text(1) ?? "", select.text(2) ?? "", Self.decodePaths(select.text(3))))
+            }
+            var statusByKey: [String: String] = [:]
+            func key(_ collection: Int64, _ path: String) -> String { "\(collection)\u{0}\(path)" }
+            for row in rows { statusByKey[key(row.collection, row.path)] = row.status }
+
+            let remove = try database.prepare("DELETE FROM collection_items WHERE collection_id = ? AND path = ?")
+            let update = try database.prepare(
+                "UPDATE collection_items SET path = ?, copies = ? WHERE collection_id = ? AND path = ?"
+            )
+            for row in rows {
+                guard statusByKey[key(row.collection, row.path)] != nil else { continue } // schon entfernt
+                let newPath = remap.mapped(row.path) ?? row.path
+                let newCopies = (mapList(row.copies) ?? row.copies).filter { $0 != newPath }
+                guard newPath != row.path || newCopies != row.copies else { continue }
+                if newPath != row.path, let other = statusByKey[key(row.collection, newPath)] {
+                    if rank(other) >= rank(row.status) {
+                        try remove.run([.int(row.collection), .text(row.path)])
+                        statusByKey[key(row.collection, row.path)] = nil
+                        changed = true
+                        continue
+                    }
+                    try remove.run([.int(row.collection), .text(newPath)])
+                }
+                try update.run([.text(newPath), .text(Self.encodePaths(newCopies)), .int(row.collection), .text(row.path)])
+                statusByKey[key(row.collection, row.path)] = nil
+                statusByKey[key(row.collection, newPath)] = row.status
+                changed = true
+            }
+
+            // JSON-Listen von Pfaden: Quellen der Zusammenfassung, Dokumente der Notfall-Einträge.
+            for (table, column, idColumn) in [("collections", "summary_sources", "id"), ("emergency_entries", "documents", "id")] {
+                var updates: [(id: Int64, paths: [String])] = []
+                let statement = try database.prepare("SELECT \(idColumn), \(column) FROM \(table) WHERE \(column) <> '[]'")
+                try statement.bind([])
+                while try statement.step() {
+                    if let mapped = mapList(Self.decodePaths(statement.text(1))) { updates.append((statement.int64(0), mapped)) }
+                }
+                let write = try database.prepare("UPDATE \(table) SET \(column) = ? WHERE \(idColumn) = ?")
+                for item in updates { try write.run([.text(Self.encodePaths(item.paths)), .int(item.id)]) }
+                changed = changed || !updates.isEmpty
+            }
+
+            // Ordner-Regeln: ausgeschlossene Ordner und Suchbereiche der Mappe.
+            for table in ["collection_excluded_folders", "collection_search_folders"] {
+                var folders: [(collection: Int64, folder: String)] = []
+                let statement = try database.prepare("SELECT collection_id, folder FROM \(table)")
+                try statement.bind([])
+                while try statement.step() { folders.append((statement.int64(0), statement.text(1) ?? "")) }
+                let known = Set(folders.map { key($0.collection, $0.folder) })
+                let write = try database.prepare("UPDATE \(table) SET folder = ? WHERE collection_id = ? AND folder = ?")
+                let drop = try database.prepare("DELETE FROM \(table) WHERE collection_id = ? AND folder = ?")
+                for row in folders {
+                    guard let mapped = remap.mappedFolder(row.folder), mapped != row.folder else { continue }
+                    if known.contains(key(row.collection, mapped)) {
+                        try drop.run([.int(row.collection), .text(row.folder)])
+                    } else {
+                        try write.run([.text(mapped), .int(row.collection), .text(row.folder)])
+                    }
+                    changed = true
+                }
+            }
+
+            // Suchbereiche einzelner Kategorien (JSON-Liste von Ordnern).
+            var categoryUpdates: [(collection: Int64, key: String, folders: [String])] = []
+            let categories = try database.prepare(
+                "SELECT collection_id, key, search_folders FROM collection_categories WHERE search_folders <> '[]'"
+            )
+            try categories.bind([])
+            while try categories.step() {
+                let folders = Self.decodePaths(categories.text(2))
+                let mapped = folders.map { remap.mappedFolder($0) ?? $0 }
+                if mapped != folders { categoryUpdates.append((categories.int64(0), categories.text(1) ?? "", mapped)) }
+            }
+            let writeCategory = try database.prepare(
+                "UPDATE collection_categories SET search_folders = ? WHERE collection_id = ? AND key = ?"
+            )
+            for item in categoryUpdates {
+                try writeCategory.run([.text(Self.encodePaths(item.folders)), .int(item.collection), .text(item.key)])
+            }
+            changed = changed || !categoryUpdates.isEmpty
+        }
+        return changed
+    }
+
     static func encodePaths(_ paths: [String]) -> String {
         (try? String(decoding: JSONEncoder().encode(paths), as: UTF8.self)) ?? "[]"
     }
