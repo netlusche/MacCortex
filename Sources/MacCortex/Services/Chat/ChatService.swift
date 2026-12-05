@@ -7,14 +7,36 @@ struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     let location: String?
     let text: String
     let score: Float
+    /// Ordnerquelle [O1], [O2] … (Ordnerfragen) – nil für Fundstellen in Dateien.
+    var folder: ChatFolderInfo? = nil
 
-    var id: Int { number }
-    var url: URL { URL(fileURLWithPath: path) }
+    var id: String { reference }
+    var isFolder: Bool { folder != nil }
+    /// Verweis ohne Klammern: „3“ bzw. „O3“.
+    var reference: String { isFolder ? "O\(number)" : String(number) }
+    var url: URL { URL(fileURLWithPath: path, isDirectory: isFolder) }
     var fileName: String { url.lastPathComponent }
 
     var label: String {
         [fileName, location].compactMap { $0 }.joined(separator: " · ")
     }
+}
+
+/// Was das Modell zu einem Ordner erfährt.
+struct ChatFolderInfo: Sendable, Equatable, Codable {
+    var matchCount: Int
+    var fileCount: Int
+    var examples: [String]
+    var subfolders: [String]
+    var categories: [String] = []
+    /// Der Ordnername passt zur Frage (Stichwort oder sinngemäß). Fehlt in älteren Chats.
+    var nameMatches: Bool? = nil
+}
+
+/// Ordnerquellen und – bei Ortsfragen – die Dateien, die am ehesten gemeint sind.
+struct FolderRetrieval: Sendable {
+    var folders: [ChatSource] = []
+    var leadFiles: [String] = []
 }
 
 extension [ChatSource] {
@@ -23,7 +45,10 @@ extension [ChatSource] {
         guard contains(where: { remap.mapped($0.path) != nil }) else { return nil }
         return map { source in
             guard let path = remap.mapped(source.path) else { return source }
-            return ChatSource(number: source.number, path: path, location: source.location, text: source.text, score: source.score)
+            return ChatSource(
+                number: source.number, path: path, location: source.location, text: source.text, score: source.score,
+                folder: source.folder
+            )
         }
     }
 }
@@ -33,6 +58,8 @@ struct ChatService: Sendable {
     let store: IndexStore
     let embedder: TextEmbedder
     let ollama: OllamaService
+    /// Eingelesene Wurzelordner – für den Speicherort je Quelle und den System-Prompt.
+    var roots = IndexRoots([])
 
     var minimumScore: Float = 0.40
     var relativeWindow: Float = 0.20
@@ -42,7 +69,10 @@ struct ChatService: Sendable {
     var historyLimit = 6
 
     /// Sucht die passenden Stellen zur Frage. Leeres Ergebnis = keine belastbare Grundlage.
-    func retrieveSources(question: String, previousQuestions: [String], index: VectorIndex) async throws -> [ChatSource] {
+    /// `limit`: weniger Stellen (bei eindeutigen Ordnerfragen), sonst `maxSources`.
+    func retrieveSources(
+        question: String, previousQuestions: [String], index: VectorIndex, limit: Int? = nil
+    ) async throws -> [ChatSource] {
         guard !index.isEmpty else { return [] }
         let query = ChatPrompt.retrievalQuery(question: question, previousQuestions: previousQuestions)
 
@@ -55,7 +85,49 @@ struct ChatService: Sendable {
         let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: query, index: index)
         let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
-        return ChatPrompt.selectSources(matches: matches, details: details, maxSources: maxSources, characterBudget: characterBudget)
+        let count = limit.map { min($0, maxSources) } ?? maxSources
+        return ChatPrompt.selectSources(
+            matches: matches, details: details, maxSources: count,
+            characterBudget: characterBudget * count / maxSources
+        )
+    }
+
+    /// Ordnerquellen [O1] … für Ordner- und Ortsfragen; sonst leer. Bei Ortsfragen („Wo ist meine Diplomarbeit?“)
+    /// dazu die Dateien aus den besten Ordnern, deren Name passt – ihr Text nennt das Gesuchte oft gar nicht.
+    func retrieveFolders(for question: FolderQuestion, index: VectorIndex) async throws -> FolderRetrieval {
+        guard question.intent != .none else { return FolderRetrieval() }
+        let suggester = FolderSuggester(store: store, embedder: embedder, roots: roots)
+        let suggestions = try await suggester.suggest(for: question, index: index)
+        // Nur aus dem obersten Ordner, dessen Name passt – dem wahrscheinlichsten Ort. Weitere Ordner mit nur
+        // sinngemäß ähnlichem Namen („Vertrag“ zu „Darlehensvertrag“) brächten eher Rauschen.
+        let leadFiles = question.intent == .location
+            ? suggestions.first(where: \.nameMatches).flatMap(\.leadFile).map { [$0] } ?? []
+            : []
+        let folders = suggestions.enumerated().map { offset, suggestion in
+            ChatSource(
+                number: offset + 1, path: suggestion.path, location: nil, text: "", score: Float(suggestion.score),
+                folder: ChatFolderInfo(
+                    matchCount: suggestion.matchCount, fileCount: suggestion.fileCount, examples: suggestion.examples,
+                    subfolders: suggestion.subfolders, categories: suggestion.categories,
+                    nameMatches: suggestion.nameMatches
+                )
+            )
+        }
+        return FolderRetrieval(folders: folders, leadFiles: leadFiles)
+    }
+
+    /// Fundstellen für Dateien, die noch nicht dabei sind – mit dem Anfang ihres Textes.
+    func leadSources(paths: [String], excluding existing: [ChatSource]) async -> [ChatSource] {
+        let known = Set(existing.map(\.path))
+        var result: [ChatSource] = []
+        for path in paths where !known.contains(path) && !result.contains(where: { $0.path == path }) {
+            let text = (try? await store.leadingText(path: path, maxCharacters: 600)) ?? ""
+            result.append(ChatSource(
+                number: 0, path: path, location: nil,
+                text: text.isEmpty ? "(Kein Text erkannt, z. B. ein Scan.)" : text, score: 0
+            ))
+        }
+        return result
     }
 
     /// Streamt die Antwort des Chat-Modells.
@@ -68,7 +140,9 @@ struct ChatService: Sendable {
         numCtx: Int?,
         keepAlive: String? = nil
     ) -> AsyncThrowingStream<OllamaChatChunk, Error> {
-        let messages = ChatPrompt.messages(history: Array(history.suffix(historyLimit)), question: question, sources: sources)
+        let messages = ChatPrompt.messages(
+            history: Array(history.suffix(historyLimit)), question: question, sources: sources, roots: roots
+        )
         return ollama.chatStream(model: model, messages: messages, think: think, numCtx: numCtx, temperature: 0.3, keepAlive: keepAlive)
     }
 }
@@ -81,15 +155,26 @@ enum ChatPrompt {
     static let promptNoSourcesAnswer = "Dazu finde ich nichts in deinen Dokumenten."
     static let sourceScheme = "maccortex-source"
 
-    static let systemPrompt = """
-        Du bist MacCortex, ein persönlicher Assistent, der Fragen ausschließlich anhand der Dokumente des Nutzers beantwortet.
+    /// System-Prompt; mit den Namen der eingelesenen Ordner, damit das Modell weiß, woher die Quellen stammen.
+    static func systemPrompt(roots: IndexRoots = IndexRoots([])) -> String {
+        let folders = roots.names.isEmpty ? "" : " MacCortex hat diese Ordner des Nutzers eingelesen: \(roots.names.joined(separator: ", "))."
+        return """
+            Du bist MacCortex, ein persönlicher Assistent auf dem Mac des Nutzers, der Fragen ausschließlich anhand seiner Dokumente beantwortet.
 
-        Regeln:
-        - Nutze nur die Informationen aus den nummerierten Quellen in der letzten Nachricht. Ergänze kein Allgemeinwissen.
-        - Belege jede Aussage mit der passenden Quellennummer in eckigen Klammern, z. B. [1] oder [2][3].
-        - Wenn die Quellen die Frage nicht beantworten, sage klar: „\(promptNoSourcesAnswer)“ Erfinde nichts.
-        - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
-        """
+            Die Quellen sind die zur Frage passenden Ausschnitte aus den Dokumenten in den eingelesenen Ordnern.\(folders) \
+            Zu jeder Quelle steht ihr Speicherort: der Ordner, in dem die Datei liegt, ab dem eingelesenen Ordner. \
+            Der Speicherort sagt nur, wo die Datei auf dem Mac liegt – nichts über ihren Inhalt.
+
+            Regeln:
+            - Nutze nur die Informationen aus den nummerierten Quellen in der letzten Nachricht. Ergänze kein Allgemeinwissen.
+            - Belege jede Aussage mit der passenden Quellennummer in eckigen Klammern, z. B. [1] oder [2][3].
+            - Nenne einen Speicherort nur, wenn nach dem Ablageort gefragt ist oder ein Dateiname genau zur Frage passt. Nenne nur Ordner, die bei den Quellen stehen – erfinde keine. Behaupte nicht, du hättest keinen Zugriff auf die Ordner: Du siehst die passenden Ausschnitte daraus.
+            - Stehen zusätzlich Ordner mit [O1], [O2] … dabei und fragt der Nutzer nach Ordnern oder Ablageorten, antworte mit diesen Ordnern: Schreibe den Ordnerpfad aus und belege ihn mit seinem Verweis, als normalen Text ohne Code-Formatierung, z. B. „Documents/Finanzen/Versicherungen“ [O1]. Nenne keine anderen Ordner. „Dateien im Index“ zählt alle Dateien im Ordner, „davon zum Thema gefunden“ nur die passenden.
+            - Fragt der Nutzer, wo etwas Eigenes liegt (z. B. „Wo ist meine Diplomarbeit?“), nenne zuerst den wahrscheinlichsten Ort – die passende Datei oder einen Ordner, dessen Name zur Frage passt – und erst danach kurz andere Funde. Ein passender Ordnername ist ein guter Hinweis, auch wenn darin keine Textstellen zum Thema gefunden wurden (z. B. bei Scans).
+            - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(promptNoSourcesAnswer)“ Erfinde nichts. Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
+            - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
+            """
+    }
 
     /// Folgefragen („Und 1900?“, „Fasse das zusammen.“) werden um die vorige Frage ergänzt,
     /// damit die Suche den Bezug behält.
@@ -151,17 +236,50 @@ enum ChatPrompt {
         return sources
     }
 
-    static func contextMessage(question: String, sources: [ChatSource]) -> String {
-        let blocks = sources.map { source in
-            "[\(source.number)] Datei: \(source.fileName)" + (source.location.map { " · \($0)" } ?? "") + "\n" + source.text
+    static func contextMessage(question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([])) -> String {
+        let files = sources.filter { !$0.isFolder }.map { source in
+            "[\(source.number)] Datei: \(source.fileName)" + (source.location.map { " · \($0)" } ?? "")
+                + "\nSpeicherort der Datei: \(roots.displayFolder(ofFile: source.path))"
+                + "\n" + source.text
         }
-        return "Quellen:\n\n" + blocks.joined(separator: "\n\n") + "\n\nFrage: " + question
+        let folders = sources.compactMap { source in source.folder.map { folderBlock(source, $0, roots: roots) } }
+        var parts: [String] = []
+        if !files.isEmpty { parts.append("Quellen:\n\n" + files.joined(separator: "\n\n")) }
+        if !folders.isEmpty {
+            parts.append("Ordner (aus den eingelesenen Ordnern, passend zur Frage):\n\n" + folders.joined(separator: "\n\n"))
+        }
+        return (parts + ["Frage: " + question]).joined(separator: "\n\n")
     }
 
-    static func messages(history: [ChatMessage], question: String, sources: [ChatSource]) -> [ChatMessage] {
-        [ChatMessage(role: .system, content: systemPrompt)]
+    /// Dateiquellen neu durchnummerieren (1, 2, …) – z. B. nachdem Dateien vorangestellt wurden.
+    static func renumbered(_ sources: [ChatSource]) -> [ChatSource] {
+        sources.enumerated().map { offset, source in
+            ChatSource(
+                number: offset + 1, path: source.path, location: source.location, text: source.text,
+                score: source.score, folder: source.folder
+            )
+        }
+    }
+
+    static func folderBlock(_ source: ChatSource, _ info: ChatFolderInfo, roots: IndexRoots) -> String {
+        var lines = ["[O\(source.number)] Ordner: \(roots.displayPath(ofFolder: source.path))"]
+        if !info.categories.isEmpty { lines.append("Kategorie: " + info.categories.joined(separator: ", ")) }
+        // Ohne Treffer keine „0 gefunden“ – das liest das Modell sonst als Beleg gegen den Ordner.
+        var counts = ["Dateien im Index: \(info.fileCount)"]
+        if info.matchCount > 0 { counts.append("davon zum Thema gefunden: \(info.matchCount)") }
+        if info.nameMatches == true { counts.append("Ordnername passt zur Frage") }
+        lines.append(counts.joined(separator: " · "))
+        if !info.subfolders.isEmpty { lines.append("Unterordner u. a.: " + info.subfolders.joined(separator: ", ")) }
+        if !info.examples.isEmpty { lines.append("Beispiele: " + info.examples.joined(separator: ", ")) }
+        return lines.joined(separator: "\n")
+    }
+
+    static func messages(
+        history: [ChatMessage], question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([])
+    ) -> [ChatMessage] {
+        [ChatMessage(role: .system, content: systemPrompt(roots: roots))]
             + history
-            + [ChatMessage(role: .user, content: contextMessage(question: question, sources: sources))]
+            + [ChatMessage(role: .user, content: contextMessage(question: question, sources: sources, roots: roots))]
     }
 
     /// Block-Markdown für die einfache Inline-Darstellung aufbereiten:
@@ -184,36 +302,63 @@ enum ChatPrompt {
 
     // MARK: Quellenverweise
 
-    private static let citationPattern = try! NSRegularExpression(pattern: #"\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()"#)
+    /// Verweise wie [1], [2, 3], [O1], [o 2] oder [1, O2] – nicht aber Markdown-Links [x](y).
+    private static let citationPattern = try! NSRegularExpression(
+        pattern: #"\[((?:[Oo]\s?)?\d{1,2}(?:\s*,\s*(?:[Oo]\s?)?\d{1,2})*)\](?!\()"#
+    )
 
-    /// Alle zitierten Quellennummern, z. B. aus „[1]“, „[2][3]“ oder „[1, 4]“.
-    static func citedNumbers(in text: String) -> Set<Int> {
-        var numbers = Set<Int>()
-        let range = NSRange(text.startIndex..., in: text)
-        for match in citationPattern.matches(in: text, range: range) {
-            guard let inner = Range(match.range(at: 1), in: text) else { continue }
-            for part in text[inner].split(separator: ",") {
-                if let number = Int(part.trimmingCharacters(in: .whitespaces)) { numbers.insert(number) }
-            }
-        }
-        return numbers
+    /// Ein Verweis aus dem Antworttext: Nummer und ob es ein Ordner [O…] ist.
+    struct Citation: Hashable {
+        let number: Int
+        let isFolder: Bool
     }
 
-    /// Macht Verweise auf vorhandene Quellen zu Markdown-Links (`maccortex-source://n?turn=…`).
+    static func citations(in text: String) -> [[Citation]] {
+        let nsText = text as NSString
+        return citationPattern.matches(in: text, range: NSRange(location: 0, length: nsText.length)).map { match in
+            citations(inGroup: nsText.substring(with: match.range(at: 1)))
+        }
+    }
+
+    private static func citations(inGroup inner: String) -> [Citation] {
+        inner.split(separator: ",").compactMap { part in
+            let token = part.trimmingCharacters(in: .whitespaces)
+            let isFolder = token.first == "O" || token.first == "o"
+            let digits = isFolder ? token.dropFirst().trimmingCharacters(in: .whitespaces) : token
+            return Int(digits).map { Citation(number: $0, isFolder: isFolder) }
+        }
+    }
+
+    /// Alle zitierten Quellennummern (Dateien), z. B. aus „[1]“, „[2][3]“ oder „[1, 4]“.
+    static func citedNumbers(in text: String) -> Set<Int> {
+        Set(citations(in: text).joined().filter { !$0.isFolder }.map(\.number))
+    }
+
+    /// Alle zitierten Ordnernummern, z. B. aus „[O1]“ oder „[1, O2]“.
+    static func citedFolders(in text: String) -> Set<Int> {
+        Set(citations(in: text).joined().filter(\.isFolder).map(\.number))
+    }
+
+    /// Macht Verweise auf vorhandene Quellen zu Markdown-Links (`maccortex-source://n?turn=…`, Ordner `…://o1?turn=…`).
     ///
     /// Die Antwort-ID im Link sorgt dafür, dass die App den Verweis auch dann der richtigen Antwort
     /// zuordnet, wenn er nicht per Mausklick, sondern über macOS ankommt (VoiceOver, Tastatur).
-    static func linkifiedMarkdown(_ text: String, validNumbers: Set<Int>, turnID: UUID? = nil) -> String {
+    static func linkifiedMarkdown(
+        _ text: String, validNumbers: Set<Int>, validFolders: Set<Int> = [], turnID: UUID? = nil
+    ) -> String {
         let nsText = text as NSString
         var result = ""
         var last = 0
         for match in citationPattern.matches(in: text, range: NSRange(location: 0, length: nsText.length)) {
             result += nsText.substring(with: NSRange(location: last, length: match.range.location - last))
-            let inner = nsText.substring(with: match.range(at: 1))
-            let numbers = inner.split(separator: ",").compactMap { Int($0.trimmingCharacters(in: .whitespaces)) }
-            if numbers.allSatisfy(validNumbers.contains) {
+            let group = citations(inGroup: nsText.substring(with: match.range(at: 1)))
+            if group.allSatisfy({ $0.isFolder ? validFolders.contains($0.number) : validNumbers.contains($0.number) }) {
                 let query = turnID.map { "?turn=\($0.uuidString)" } ?? ""
-                result += numbers.map { "[[\($0)]](\(sourceScheme)://\($0)\(query))" }.joined()
+                result += group.map { citation in
+                    citation.isFolder
+                        ? "[[O\(citation.number)]](\(sourceScheme)://o\(citation.number)\(query))"
+                        : "[[\(citation.number)]](\(sourceScheme)://\(citation.number)\(query))"
+                }.joined()
             } else {
                 result += nsText.substring(with: match.range)
             }
@@ -224,10 +369,12 @@ enum ChatPrompt {
     }
 
     /// Liest einen Quellenverweis-Link: Nummer der Quelle und – falls vorhanden – die Antwort-ID.
-    static func sourceLink(from url: URL) -> (number: Int, turnID: UUID?)? {
-        guard url.scheme == sourceScheme, let number = Int(url.host() ?? "") else { return nil }
+    static func sourceLink(from url: URL) -> (number: Int, isFolder: Bool, turnID: UUID?)? {
+        guard url.scheme == sourceScheme, let host = url.host()?.lowercased() else { return nil }
+        let isFolder = host.hasPrefix("o")
+        guard let number = Int(isFolder ? String(host.dropFirst()) : host) else { return nil }
         let turn = URLComponents(url: url, resolvingAgainstBaseURL: false)?
             .queryItems?.first { $0.name == "turn" }?.value
-        return (number, turn.flatMap(UUID.init(uuidString:)))
+        return (number, isFolder, turn.flatMap(UUID.init(uuidString:)))
     }
 }

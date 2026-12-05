@@ -71,8 +71,23 @@ struct ChatPromptTests {
         #expect(messages.first?.role == .system)
         #expect(messages.count == 4)
         let last = messages[3].content
-        #expect(last.contains("[1] Datei: Bericht.pdf · Seite 2\nUmsatz 2024: 5 Mio."))
+        #expect(last.contains("[1] Datei: Bericht.pdf · Seite 2\nSpeicherort der Datei: /x\nUmsatz 2024: 5 Mio."))
         #expect(last.hasSuffix("Frage: Wie hoch war der Umsatz?"))
+    }
+
+    @Test func storageLocationStartsAtIndexedRoot() {
+        let roots = IndexRoots([.init(path: "/Users/a/Documents", name: "Documents"),
+                                .init(path: "/Users/a/Library/Mobile Documents/com~apple~CloudDocs", name: "iCloud Drive")])
+        let source = ChatSource(number: 1, path: "/Users/a/Documents/Finanzen/Versicherungen/Police.pdf",
+                                location: nil, text: "Text", score: 0.7)
+        let context = ChatPrompt.contextMessage(question: "Wo?", sources: [source], roots: roots)
+        #expect(context.contains("Speicherort der Datei: Documents/Finanzen/Versicherungen\n"))
+        #expect(roots.displayFolder(ofFile: "/Users/a/Library/Mobile Documents/com~apple~CloudDocs/Notiz.txt") == "iCloud Drive")
+        #expect(ChatPrompt.systemPrompt(roots: roots).contains("eingelesen: Documents, iCloud Drive."))
+        // Gleiche Anzeigenamen werden über den Pfad unterschieden.
+        let twins = IndexRoots(folders: [IndexedFolder(path: "/Volumes/A/Documents", isEnabled: true),
+                                         IndexedFolder(path: "/Volumes/B/Documents", isEnabled: true)])
+        #expect(twins.displayFolder(ofFile: "/Volumes/B/Documents/x/y.txt") == "/Volumes/B/Documents/x")
     }
 
     @Test func findsCitedNumbers() {

@@ -74,6 +74,14 @@ actor IndexStore {
             CREATE TRIGGER IF NOT EXISTS chunks_fts_delete AFTER DELETE ON chunks BEGIN
                 DELETE FROM chunks_fts WHERE rowid = old.id;
             END;
+
+            -- Embeddings von Ordnernamen für Ordnerfragen im Chat (Cache, je Modell).
+            CREATE TABLE IF NOT EXISTS folder_name_embeddings (
+                model     TEXT NOT NULL,
+                name      TEXT NOT NULL,
+                embedding BLOB NOT NULL,
+                PRIMARY KEY (model, name)
+            );
             """)
         // Schema 3: Versionsstand der Verarbeitung und Prüfwert des extrahierten Inhalts je Datei.
         let columns = try columnNames(of: "files", in: database)
@@ -458,6 +466,31 @@ actor IndexStore {
         return result
     }
 
+    // MARK: Ordnernamen
+
+    /// Gespeicherte Embeddings von Ordnernamen für dieses Modell.
+    func folderNameEmbeddings(model: String) throws -> [String: [Float]] {
+        let statement = try database.prepare("SELECT name, embedding FROM folder_name_embeddings WHERE model = ?")
+        try statement.bind([.text(model)])
+        var result: [String: [Float]] = [:]
+        while try statement.step() {
+            guard let name = statement.text(0), let data = statement.blob(1) else { continue }
+            result[name] = Self.decode(data)
+        }
+        return result
+    }
+
+    func saveFolderNameEmbeddings(_ embeddings: [String: [Float]], model: String) throws {
+        try database.transaction {
+            let statement = try database.prepare(
+                "INSERT OR REPLACE INTO folder_name_embeddings(model, name, embedding) VALUES (?, ?, ?)"
+            )
+            for (name, vector) in embeddings {
+                try statement.run([.text(model), .text(name), .blob(Self.encode(vector))])
+            }
+        }
+    }
+
     // MARK: Statistik & Reset
 
     func stats() throws -> IndexStats {
@@ -486,7 +519,7 @@ actor IndexStore {
     /// Löscht alle Dateien, Chunks und Modell-Informationen.
     func reset() throws {
         try database.transaction {
-            try database.execute("DELETE FROM chunks; DELETE FROM files; DELETE FROM chunks_fts;")
+            try database.execute("DELETE FROM chunks; DELETE FROM files; DELETE FROM chunks_fts; DELETE FROM folder_name_embeddings;")
             try database.prepare("DELETE FROM meta WHERE key NOT IN (?, ?, ?)").run([
                 .text(IndexMetaKey.schemaVersion.rawValue),
                 .text(IndexMetaKey.keywordIndexReady.rawValue),

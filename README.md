@@ -211,6 +211,7 @@ scripts/build-app.sh --install --open
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 - Short follow-up questions (“And 1900?”, “Summarize that.”) keep the context of the previous question.
+- 📂 **Folder questions:** every source shows the folder it is stored in. Ask where something is or which folders belong to a topic (“Where do I find everything about my taxes?”, “Which folders do I need for an emergency folder?”) and MacCortex adds an overview of matching folders: counted from many search hits and matched by folder name, condensed to the topmost folder that carries the topic, copies in other folders left out. The answer only names these folders, cited as `[O1]`; a click opens the folder in Finder. “Where is the Sparrenburg?” stays an ordinary question about your documents.
 
 **Chat history** — a column on the left, shown or hidden with **History** in the toolbar:
 
@@ -473,7 +474,7 @@ _Always up-to-date index_
 - [x] 📦 Move and rename without re-computing — existing results are reused based on the file content
 
 _Chat understands folders and collections_
-- [ ] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
+- [x] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
 - [ ] 💼 Limit the chat to a collection or specific folders
 - [ ] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
 - [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question

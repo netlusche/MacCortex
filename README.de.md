@@ -211,6 +211,7 @@ scripts/build-app.sh --install --open
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 - Kurze Folgefragen („Und 1900?“, „Fasse das zusammen.“) behalten den Bezug zur vorigen Frage.
+- 📂 **Ordnerfragen:** Jede Quelle zeigt den Ordner, in dem sie liegt. Fragst du, wo etwas liegt oder welche Ordner zu einem Thema gehören („Wo finde ich alles zu meiner Steuer?“, „Welche Ordner brauche ich für eine Notfallmappe?“), bekommt der Chat eine Übersicht passender Ordner: gezählt aus vielen Suchtreffern und abgeglichen mit den Ordnernamen, zusammengefasst auf den obersten Ordner, der das Thema trägt, Kopien in anderen Ordnern weggelassen. Die Antwort nennt nur diese Ordner, mit Verweisen wie `[O1]`; ein Klick öffnet den Ordner im Finder. „Wo liegt die Sparrenburg?“ bleibt eine normale Frage an deine Dokumente.
 
 **Chat-Verlauf** – Spalte links, ein- und ausblendbar über *Verlauf* in der Symbolleiste:
 
@@ -473,7 +474,7 @@ _Index immer aktuell_
 - [x] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
 
 _Chat versteht Ordner und Mappen_
-- [ ] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad
+- [x] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad
 - [ ] 💼 Chat auf eine Mappe oder bestimmte Ordner beschränken
 - [ ] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
 - [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell

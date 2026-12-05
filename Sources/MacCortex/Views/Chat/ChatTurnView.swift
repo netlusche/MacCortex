@@ -47,8 +47,17 @@ struct ChatTurnView: View {
                         .font(.detail)
                         .foregroundStyle(.secondary)
                 }
-                if !turn.sources.isEmpty && turn.state != .retrieving {
-                    SourceList(turnID: turn.id, sources: turn.sources, cited: ChatPrompt.citedNumbers(in: turn.text), isFinal: !turn.isInProgress)
+                if turn.state != .retrieving {
+                    // Ordner nur, wenn die Antwort sie nennt – sonst bleibt alles wie bei einer normalen Frage.
+                    let citedFolders = ChatPrompt.citedFolders(in: turn.text)
+                    let folders = turn.sources.filter { $0.isFolder && citedFolders.contains($0.number) }
+                    if !folders.isEmpty {
+                        FolderList(folders: folders)
+                    }
+                    let files = turn.sources.filter { !$0.isFolder }
+                    if !files.isEmpty {
+                        SourceList(turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbers(in: turn.text), isFinal: !turn.isInProgress)
+                    }
                 }
             }
             Spacer(minLength: 40)
@@ -59,7 +68,10 @@ struct ChatTurnView: View {
     private var status: some View {
         switch turn.state {
         case .retrieving:
-            Label("Searching for matching passages …", systemImage: "magnifyingglass")
+            Label(
+                turn.isFolderSearch ? "Searching for matching passages and folders …" : "Searching for matching passages …",
+                systemImage: "magnifyingglass"
+            )
                 .font(.hint)
                 .foregroundStyle(.secondary)
         case .generating where turn.text.isEmpty:
@@ -76,8 +88,11 @@ struct ChatTurnView: View {
 
     /// Markdown (inline) mit klickbaren Quellenverweisen; während des Streamings mit Schreibmarke.
     private var renderedAnswer: AttributedString {
-        let valid = Set(turn.sources.map(\.number))
-        var markdown = ChatPrompt.linkifiedMarkdown(ChatPrompt.displayMarkdown(turn.text), validNumbers: valid, turnID: turn.id)
+        let valid = Set(turn.sources.filter { !$0.isFolder }.map(\.number))
+        let validFolders = Set(turn.sources.filter(\.isFolder).map(\.number))
+        var markdown = ChatPrompt.linkifiedMarkdown(
+            ChatPrompt.displayMarkdown(turn.text), validNumbers: valid, validFolders: validFolders, turnID: turn.id
+        )
         if turn.state == .generating { markdown += " ▍" }
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(turn.text)
@@ -116,6 +131,86 @@ private struct SourceList: View {
     }
 }
 
+/// Die Ordner, die die Antwort nennt – ein Klick öffnet sie im Finder.
+private struct FolderList: View {
+    let folders: [ChatSource]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Folders")
+                .font(.detail.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ForEach(folders) { folder in
+                FolderRow(source: folder)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+private struct FolderRow: View {
+    @Environment(ChatController.self) private var chat
+    let source: ChatSource
+
+    private var exists: Bool {
+        var isDirectory: ObjCBool = false
+        return FileManager.default.fileExists(atPath: source.path, isDirectory: &isDirectory) && isDirectory.boolValue
+    }
+
+    var body: some View {
+        Button {
+            chat.openFolder(source)
+        } label: {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(verbatim: "[O\(source.number)]")
+                    .font(.badge.weight(.semibold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.accentColor)
+                Image(nsImage: NSWorkspace.shared.icon(forFile: source.path))
+                    .resizable()
+                    .frame(width: 14, height: 14)
+                    .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(source.fileName)
+                        .font(.detail.weight(.medium))
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(chat.roots.displayPath(ofFolder: (source.path as NSString).deletingLastPathComponent))
+                        .font(.badge)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                }
+                Spacer(minLength: 8)
+                if let info = source.folder {
+                    Group {
+                        if info.fileCount == 1 {
+                            Text(info.matchCount > 0 ? "1 of 1 file" : "1 file")
+                        } else if info.matchCount > 0 {
+                            Text("\(info.matchCount) of \(info.fileCount) files")
+                        } else {
+                            Text("\(info.fileCount) files")
+                        }
+                    }
+                    .font(.badge)
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(!exists)
+        .help(source.folder.map { $0.examples.isEmpty ? "" : $0.examples.joined(separator: "\n") } ?? "")
+        .contextMenu {
+            Button("Open in Finder") { chat.openFolder(source) }
+            Button("Reveal in Finder") { chat.revealSource(source) }
+        }
+    }
+}
+
 /// Eine Datei mit ihren Fundstellen als Plaketten.
 private struct SourceFileGroup: View {
     @Environment(ChatController.self) private var chat
@@ -132,14 +227,22 @@ private struct SourceFileGroup: View {
             Button {
                 chat.showPreview(first, in: turnID)
             } label: {
-                HStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Image(nsImage: NSWorkspace.shared.icon(forFile: first.path))
                         .resizable()
                         .frame(width: 14, height: 14)
-                    Text(first.fileName)
-                        .font(.detail.weight(.medium))
-                        .lineLimit(1)
-                        .truncationMode(.middle)
+                        .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(first.fileName)
+                            .font(.detail.weight(.medium))
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text(chat.displayFolder(of: first))
+                            .font(.badge)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                 }
                 .contentShape(Rectangle())
             }

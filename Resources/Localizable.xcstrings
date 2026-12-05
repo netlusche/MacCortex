@@ -256,6 +256,16 @@
         }
       }
     },
+    "%lld files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Dateien"
+          }
+        }
+      }
+    },
     "%lld moved" : {
       "localizations" : {
         "de" : {
@@ -314,6 +324,22 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "%1$lld of %2$lld categories with documents"
+          }
+        }
+      }
+    },
+    "%lld of %lld files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld von %lld Dateien"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$lld of %2$lld files"
           }
         }
       }
@@ -552,6 +578,16 @@
         }
       }
     },
+    "1 file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Datei"
+          }
+        }
+      }
+    },
     "1 file indexed" : {
       "localizations" : {
         "de" : {
@@ -578,6 +614,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 neuer Vorschlag gefunden"
+          }
+        }
+      }
+    },
+    "1 of 1 file" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 von 1 Datei"
           }
         }
       }
@@ -3764,6 +3810,16 @@
         }
       }
     },
+    "Open in Finder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Finder öffnen"
+          }
+        }
+      }
+    },
     "Open in Preview" : {
       "localizations" : {
         "de" : {
@@ -4754,6 +4810,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suche passende Dokumente …"
+          }
+        }
+      }
+    },
+    "Searching for matching passages and folders …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche passende Stellen und Ordner …"
           }
         }
       }

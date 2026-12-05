@@ -21,6 +21,8 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
     var text: String
     var sources: [ChatSource]
     var state: State
+    /// Während der Suche: Es werden auch passende Ordner gesucht (nur für die Statuszeile, wird nicht gespeichert).
+    var isFolderSearch = false
 
     init(id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done) {
         self.id = id
@@ -329,6 +331,14 @@ final class ChatController {
         return turns[..<index].last(where: { $0.role == .user })?.text
     }
 
+    /// Eingelesene Wurzelordner, wie sie gerade eingestellt sind.
+    var roots: IndexRoots { IndexRoots(folders: settings.folders) }
+
+    /// Ordner einer Quelle ab dem eingelesenen Ordner, z. B. „Documents/Finanzen/Versicherungen“.
+    func displayFolder(of source: ChatSource) -> String {
+        roots.displayFolder(ofFile: source.path)
+    }
+
     func revealSource(_ source: ChatSource) {
         NSWorkspace.shared.activateFileViewerSelecting([source.url])
     }
@@ -337,27 +347,39 @@ final class ChatController {
         NSWorkspace.shared.open(source.url)
     }
 
-    /// Klick auf einen `[n]`-Verweis im Antworttext.
+    /// Ordner einer Ordnerquelle im Finder öffnen.
+    func openFolder(_ source: ChatSource) {
+        NSWorkspace.shared.open(source.url)
+    }
+
+    /// Klick auf einen `[n]`- oder `[On]`-Verweis im Antworttext.
     func handleSourceLink(_ url: URL, in turnID: ChatTurn.ID) -> Bool {
         guard let link = ChatPrompt.sourceLink(from: url) else { return false }
-        return showSource(number: link.number, in: turnID)
+        return showSource(number: link.number, isFolder: link.isFolder, in: turnID)
     }
 
     /// Verweis, der über macOS ankommt (VoiceOver, Tastatur-Bedienung). Ohne Antwort-ID gilt
     /// die jüngste Antwort, die diese Quelle enthält.
     func handleOpenedURL(_ url: URL) -> Bool {
         guard let link = ChatPrompt.sourceLink(from: url) else { return false }
+        let matches = { (source: ChatSource) in source.number == link.number && source.isFolder == link.isFolder }
         let turnID = link.turnID
-            ?? turns.last(where: { $0.role == .assistant && $0.sources.contains { $0.number == link.number } })?.id
+            ?? turns.last(where: { $0.role == .assistant && $0.sources.contains(where: matches) })?.id
         guard let turnID else { return false }
-        return showSource(number: link.number, in: turnID)
+        return showSource(number: link.number, isFolder: link.isFolder, in: turnID)
     }
 
-    private func showSource(number: Int, in turnID: ChatTurn.ID) -> Bool {
-        guard let source = turns.first(where: { $0.id == turnID })?.sources.first(where: { $0.number == number }) else {
+    /// Datei → Vorschau; Ordner → im Finder öffnen.
+    private func showSource(number: Int, isFolder: Bool, in turnID: ChatTurn.ID) -> Bool {
+        guard let source = turns.first(where: { $0.id == turnID })?.sources
+            .first(where: { $0.number == number && $0.isFolder == isFolder }) else {
             return false
         }
-        showPreview(source, in: turnID)
+        if isFolder {
+            openFolder(source)
+        } else {
+            showPreview(source, in: turnID)
+        }
         return true
     }
 
@@ -380,16 +402,25 @@ final class ChatController {
             return
         }
 
-        let service = ChatService(
+        var service = ChatService(
             store: store,
             embedder: OllamaEmbedder(service: ollama.service, modelName: settings.embeddingModel),
             ollama: ollama.service
         )
+        service.roots = roots
 
         do {
-            let sources = try await service.retrieveSources(
-                question: question, previousQuestions: previousQuestions, index: search.currentIndex
+            // Ordnerfragen: zusätzlich passende Ordner als [O1] …; bei eindeutigen weniger Fundstellen.
+            let folderQuestion = FolderQuestion.analyze(question, previousQuestions: previousQuestions)
+            if folderQuestion.intent != .none { update(turnID, in: chatID) { $0.isFolderSearch = true } }
+            let files = try await service.retrieveSources(
+                question: folderQuestion.retrievalQuestion(for: question), previousQuestions: previousQuestions, index: search.currentIndex,
+                limit: folderQuestion.intent == .folders ? 4 : nil
             )
+            let folders = try await service.retrieveFolders(for: folderQuestion, index: search.currentIndex)
+            // Ortsfragen: die Datei aus dem passenden Ordner zuerst, falls die Suche sie nicht schon gefunden hat.
+            let lead = await service.leadSources(paths: folders.leadFiles, excluding: files)
+            let sources = ChatPrompt.renumbered(lead + files) + folders.folders
             guard !sources.isEmpty else {
                 update(turnID, in: chatID) {
                     $0.text = ChatPrompt.noSourcesAnswer
