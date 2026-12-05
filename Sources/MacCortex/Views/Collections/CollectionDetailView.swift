@@ -7,6 +7,7 @@ struct CollectionDetailView: View {
     @Environment(CollectionsController.self) private var collections
     @Environment(ChatController.self) private var chat
     @Environment(AppCoordinator.self) private var coordinator
+    @Environment(LargePreviewController.self) private var largePreview
     @State private var tab: CollectionItemStatus = .suggested
     @State private var selection: Set<CollectionItem.ID> = []
     @State private var didChooseInitialTab = false
@@ -166,6 +167,10 @@ struct CollectionDetailView: View {
             }
         }
         .onChange(of: collections.items) { chooseInitialTabIfNeeded() }
+        .onChange(of: largePreview.isPresented) { _, shown in
+            // Nach der großen Vorschau zurück in die Liste – die Auswahl ist mitgewandert.
+            if !shown, mode == .documents, !selection.isEmpty { listFocused = true }
+        }
         .onChange(of: tab) { selection = [] }
         .onChange(of: categoryFilter) { selection = [] }
         .inspector(isPresented: $previewVisible) {
@@ -174,7 +179,8 @@ struct CollectionDetailView: View {
                 placeholder: mode == .documents && selection.count > 1
                     ? "\(selection.count) documents selected."
                     : "Select a document to view it here.",
-                headerAccessory: mode == .documents ? previewFolderMenu : nil
+                headerAccessory: mode == .documents ? previewFolderMenu : nil,
+                onEnlarge: showLargePreview
             )
                 .inspectorColumnWidth(min: 280, ideal: 380, max: 800)
         }
@@ -670,6 +676,11 @@ struct CollectionDetailView: View {
             withAnimation { previewVisible.toggle() }
             return .handled
         }
+        .onKeyPress(keys: ["y"]) { press in
+            guard press.modifiers.contains(.command), selection.count == 1 else { return .ignored }
+            showLargePreview()
+            return .handled
+        }
     }
 
     private func itemRow(_ item: CollectionItem) -> some View {
@@ -789,6 +800,37 @@ struct CollectionDetailView: View {
         guard !didChooseInitialTab, mode != .checklist, collection != nil, !collections.items.isEmpty else { return }
         didChooseInitialTab = true
         tab = collections.items(.suggested).isEmpty && !collections.items(.accepted).isEmpty ? .accepted : .suggested
+    }
+
+    /// Große Vorschau: in „Dokumente“ alle sichtbaren Dokumente des Reiters, in der Übersicht die der Übersicht.
+    /// Dateien, die es nicht mehr gibt, werden übersprungen.
+    private func showLargePreview() {
+        let list: [CollectionItem]
+        let currentPath: String?
+        switch mode {
+        case .checklist:
+            return
+        case .documents:
+            list = visibleItems
+            currentPath = selection.count == 1 ? selection.first : nil
+        case .overview:
+            list = collections.overviewItems
+            currentPath = overviewPreviewPath
+        }
+        let items = list.filter { !collections.missingPaths.contains($0.path) }
+        guard let currentPath, let index = items.firstIndex(where: { $0.path == currentPath }) else { return }
+        let targets = items.map {
+            PreviewTarget(path: $0.path, location: $0.location, passageText: $0.passage, terms: terms(for: $0))
+        }
+        let isOverview = mode == .overview
+        largePreview.present(targets, at: index, from: .collection) { newIndex in
+            guard items.indices.contains(newIndex) else { return }
+            if isOverview {
+                overviewPreviewPath = items[newIndex].path
+            } else {
+                selection = [items[newIndex].id]
+            }
+        }
     }
 
     private var previewTarget: PreviewTarget? {

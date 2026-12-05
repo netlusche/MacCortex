@@ -5,6 +5,7 @@ struct SearchView: View {
     @Environment(IndexingController.self) private var indexing
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(CollectionsController.self) private var collections
+    @Environment(LargePreviewController.self) private var largePreview
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
     /// Eine der „weiteren Stellen“ des ausgewählten Treffers; nil = beste Stelle.
@@ -46,13 +47,17 @@ struct SearchView: View {
         }
         .onChange(of: selection) { previewPassageID = nil }
         .onChange(of: search.query) { collections.dismissAddition(from: .search) }
+        .onChange(of: largePreview.isPresented) { _, shown in
+            // Nach der großen Vorschau zurück in die Liste – die Auswahl ist mitgewandert.
+            if !shown, selection != nil { focus = .results }
+        }
         .inspector(isPresented: inspectorBinding) {
             DocumentPreview(target: previewTarget, headerAccessory: previewTarget.map { target in
                 AnyView(AddToCollectionMenu(
                     document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
                     origin: .search, style: .icon
                 ))
-            })
+            }, onEnlarge: showLargePreview)
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
         }
         .toolbar {
@@ -249,6 +254,11 @@ struct SearchView: View {
                 withAnimation { previewVisible.toggle() }
                 return .handled
             }
+            .onKeyPress(keys: ["y"]) { press in
+                guard press.modifiers.contains(.command), selection != nil else { return .ignored }
+                showLargePreview()
+                return .handled
+            }
             .onKeyPress(.upArrow) {
                 guard selection == search.results.first?.id else { return .ignored }
                 focus = .field
@@ -266,6 +276,20 @@ struct SearchView: View {
             text += " · \(String(format: "%.2f", duration)) s"
         }
         return text
+    }
+
+    /// Große Vorschau: alle Treffer zum Blättern, beim ausgewählten die gerade gezeigte Stelle.
+    private func showLargePreview() {
+        let results = search.results
+        guard let selection, let index = results.firstIndex(where: { $0.id == selection }) else { return }
+        let targets = results.map { result in
+            let passage = result.id == selection ? (result.more.first { $0.id == previewPassageID } ?? result.best) : result.best
+            return PreviewTarget(path: result.path, location: passage.location, passageText: passage.text, terms: search.terms)
+        }
+        largePreview.present(targets, at: index, from: .search) { newIndex in
+            guard results.indices.contains(newIndex) else { return }
+            self.selection = results[newIndex].id
+        }
     }
 
     private func result(for id: DocumentResult.ID?) -> DocumentResult? {

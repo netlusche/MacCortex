@@ -189,6 +189,7 @@ scripts/build-app.sh --install --open
 | <kbd>⌥</kbd> <kbd>Leertaste</kbd> *(einstellbar)* | Suche aus jeder App aufrufen / MacCortex ausblenden |
 | <kbd>↓</kbd> <kbd>↑</kbd> | Vom Suchfeld in die Treffer / zwischen Treffern wechseln |
 | <kbd>Leertaste</kbd> | Vorschau des ausgewählten Treffers ein-/ausblenden |
+| <kbd>⌘</kbd> <kbd>Y</kbd> | Große Vorschau (Suche, Chat, Mappen); darin <kbd>←</kbd> <kbd>→</kbd> blättern, <kbd>esc</kbd> oder <kbd>Leertaste</kbd> schließt |
 | <kbd>↩</kbd> oder Doppelklick | Dokument öffnen |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Dokument im Finder zeigen |
 | <kbd>esc</kbd> | Suche leeren |
@@ -203,6 +204,7 @@ scripts/build-app.sh --install --open
 - **Text, Markdown, Word, RTF, ODT:** das Dokument wie auf Papier, gescrollt zur hellblau hinterlegten Passage.
 - **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look ab Dokumentanfang – ein Sprung zur Folie bzw. Zeile ist dort technisch nicht möglich; Fundstelle und Auszug stehen darüber.
 - In der Suche zeigt ein Klick auf eine der „weiteren Stellen“ genau diese Stelle.
+- 🔎 **Große Vorschau:** Knopf *Vergrößern* oben in der Vorschau, Doppelklick auf ihren Kopf oder <kbd>⌘</kbd> <kbd>Y</kbd> – das Dokument erscheint groß über der App, Texte als gut lesbare Papierspalte. Oben stehen *Öffnen*, *Im Finder anzeigen* und (in Suche und Chat) *Zu einer Mappe hinzufügen*; mit ‹ › bzw. <kbd>←</kbd> <kbd>→</kbd> blätterst du durch die Treffer, die Fundstellen einer Antwort oder die Dokumente einer Mappe – die Auswahl dahinter wandert mit. <kbd>esc</kbd>, <kbd>Leertaste</kbd>, ✕ oder ein Klick daneben schließt sie.
 
 ### Chat
 
@@ -476,7 +478,7 @@ _Index immer aktuell_
 - [x] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
 
 _Vorschau_
-- [ ] 🔎 Große Vorschau – Knopf „Vergrößern“ bzw. Doppelklick auf den Kopf der Vorschau öffnet eine große Ansicht über der App, mit markierter Fundstelle und den Knöpfen Öffnen, Im Finder zeigen und Zu einer Mappe hinzufügen; <kbd>Esc</kbd> schließt sie
+- [x] 🔎 Große Vorschau – Knopf „Vergrößern“ bzw. Doppelklick auf den Kopf der Vorschau öffnet eine große Ansicht über der App, mit markierter Fundstelle und den Knöpfen Öffnen, Im Finder zeigen und Zu einer Mappe hinzufügen; <kbd>Esc</kbd> schließt sie
 
 _Chat versteht Ordner und Mappen_
 - [x] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad

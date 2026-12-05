@@ -419,14 +419,31 @@ final class ChatController {
 
     /// Zeigt eine Quelle in der Vorschau; markiert werden die Begriffe der zugehörigen Frage.
     func showPreview(_ source: ChatSource, in turnID: ChatTurn.ID) {
-        preview = PreviewTarget(
+        preview = previewTarget(for: source, in: turnID)
+        previewedSource = PreviewedSource(turnID: turnID, number: source.number)
+        isPreviewVisible = true
+    }
+
+    private func previewTarget(for source: ChatSource, in turnID: ChatTurn.ID) -> PreviewTarget {
+        PreviewTarget(
             path: source.path,
             location: source.location,
             passageText: source.text,
             terms: SnippetBuilder.terms(in: question(answeredBy: turnID) ?? "")
         )
-        previewedSource = PreviewedSource(turnID: turnID, number: source.number)
-        isPreviewVisible = true
+    }
+
+    /// Für die große Vorschau: alle Fundstellen (ohne Ordner) der Antwort, deren Quelle gerade in der Vorschau ist.
+    func previewSequence() -> (targets: [PreviewTarget], index: Int, select: (Int) -> Void)? {
+        guard let previewed = previewedSource,
+              let turn = turns.first(where: { $0.id == previewed.turnID }) else { return nil }
+        let sources = turn.sources.filter { !$0.isFolder }
+        guard let index = sources.firstIndex(where: { $0.number == previewed.number }) else { return nil }
+        let targets = sources.map { previewTarget(for: $0, in: turn.id) }
+        return (targets, index, { [weak self] newIndex in
+            guard sources.indices.contains(newIndex) else { return }
+            self?.showPreview(sources[newIndex], in: turn.id)
+        })
     }
 
     private func question(answeredBy turnID: ChatTurn.ID) -> String? {

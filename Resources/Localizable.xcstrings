@@ -1503,6 +1503,16 @@
         }
       }
     },
+    "Close (Esc)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schließen (Esc)"
+          }
+        }
+      }
+    },
     "Collapse" : {
       "localizations" : {
         "de" : {
@@ -2315,6 +2325,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disk-Image verschlüsseln …"
+          }
+        }
+      }
+    },
+    "Enlarge" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößern"
+          }
+        }
+      }
+    },
+    "Enlarge (⌘Y)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vergrößern (⌘Y)"
           }
         }
       }
@@ -3534,6 +3564,26 @@
         }
       }
     },
+    "Next" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes"
+          }
+        }
+      }
+    },
+    "Next (→)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächstes (→)"
+          }
+        }
+      }
+    },
     "No Category" : {
       "localizations" : {
         "de" : {
@@ -4418,6 +4468,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorschau"
+          }
+        }
+      }
+    },
+    "Previous" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges"
+          }
+        }
+      }
+    },
+    "Previous (←)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorheriges (←)"
           }
         }
       }

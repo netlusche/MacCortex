@@ -4,6 +4,7 @@ import SwiftUI
 struct ChatView: View {
     @Environment(ChatController.self) private var chat
     @Environment(CollectionsController.self) private var collections
+    @Environment(LargePreviewController.self) private var largePreview
     @FocusState private var inputFocused: Bool
     @AppStorage("chatHistoryVisible") private var isHistoryVisible = true
 
@@ -35,6 +36,10 @@ struct ChatView: View {
                         document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
                         origin: .chat, style: .icon
                     ))
+                },
+                onEnlarge: {
+                    guard let sequence = chat.previewSequence() else { return }
+                    largePreview.present(sequence.targets, at: sequence.index, from: .chat, onMove: sequence.select)
                 }
             )
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)

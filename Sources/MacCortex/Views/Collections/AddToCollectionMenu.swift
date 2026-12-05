@@ -9,6 +9,8 @@ struct AddToCollectionMenu: View {
         case menuItem
         /// Symbol im Kopf der Vorschau.
         case icon
+        /// Knopf mit Text – in der großen Vorschau.
+        case labeled
     }
 
     @Environment(CollectionsController.self) private var collections
@@ -32,6 +34,15 @@ struct AddToCollectionMenu: View {
             .fixedSize()
             .help("Add to a Collection")
             .accessibilityLabel("Add to a Collection")
+            .disabled(collections.summaries.isEmpty)
+            .task { if !collections.isLoaded { await collections.loadList() } }
+        case .labeled:
+            Menu {
+                collectionItems
+            } label: {
+                Label("Add to a Collection", systemImage: "briefcase")
+            }
+            .fixedSize()
             .disabled(collections.summaries.isEmpty)
             .task { if !collections.isLoaded { await collections.loadList() } }
         }
@@ -121,6 +132,9 @@ struct CollectionAdditionNotice: View {
     @Environment(CollectionsController.self) private var collections
     @Environment(AppCoordinator.self) private var coordinator
     let origin: CollectionsController.AdditionOrigin
+    /// Verschwindet die Ansicht (anderer Bereich), schließt sich der Hinweis. Nicht in der großen Vorschau –
+    /// dort soll er nach dem Schließen in der Liste stehen bleiben.
+    var dismissesOnDisappear = true
 
     var body: some View {
         ZStack {
@@ -130,7 +144,7 @@ struct CollectionAdditionNotice: View {
             }
         }
         .animation(.smooth(duration: 0.25), value: collections.lastAddition?.id)
-        .onDisappear { collections.dismissAddition(from: origin) }
+        .onDisappear { if dismissesOnDisappear { collections.dismissAddition(from: origin) } }
     }
 
     private func content(_ notice: CollectionsController.AdditionNotice) -> some View {

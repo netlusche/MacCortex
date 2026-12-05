@@ -8,13 +8,15 @@ struct DocumentPreview: View {
     var placeholder: LocalizedStringKey = "Select a result to view it here."
     /// Zusätzlicher Knopf im Kopf (z. B. „Ordner ausschließen“ in Mappen).
     var headerAccessory: AnyView?
+    /// Große Vorschau öffnen (Knopf „Vergrößern“, ⌘Y, Doppelklick auf den Kopf); nil = nicht angeboten.
+    var onEnlarge: (() -> Void)?
 
     var body: some View {
         if let target {
             VStack(spacing: 0) {
-                PreviewHeader(target: target, accessory: headerAccessory)
+                PreviewHeader(target: target, accessory: headerAccessory, onEnlarge: onEnlarge)
                 Divider()
-                content(for: target)
+                DocumentPreviewContent(target: target)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         } else {
@@ -26,17 +28,36 @@ struct DocumentPreview: View {
         }
     }
 
-    @ViewBuilder
-    private func content(for target: PreviewTarget) -> some View {
+}
+
+/// Das Dokument selbst – PDF, Text oder die Schnellansicht von macOS.
+/// `readableWidth`: Text als Papierspalte mit begrenzter Zeilenlänge (große Vorschau); PDFs und Bilder nutzen die volle Fläche.
+struct DocumentPreviewContent: View {
+    let target: PreviewTarget
+    var readableWidth = false
+
+    var body: some View {
         switch target.kind {
         case .pdf:
             PDFPreview(target: target)
         case let kind? where TextDocumentLoader.supports(kind):
-            TextPreview(target: target)
+            paper(TextPreview(target: target))
         case .some:
             QuickLookPreview(target: target)
         case nil:
-            PassageFallbackView(target: target)
+            paper(PassageFallbackView(target: target))
+        }
+    }
+
+    @ViewBuilder
+    private func paper(_ content: some View) -> some View {
+        if readableWidth {
+            content
+                .frame(maxWidth: 860)
+                .frame(maxWidth: .infinity)
+                .background(Color(nsColor: .underPageBackgroundColor))
+        } else {
+            content
         }
     }
 }
@@ -44,6 +65,7 @@ struct DocumentPreview: View {
 private struct PreviewHeader: View {
     let target: PreviewTarget
     var accessory: AnyView?
+    var onEnlarge: (() -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -86,11 +108,23 @@ private struct PreviewHeader: View {
                 }
                 .help("Reveal in Finder")
                 .accessibilityLabel("Reveal in Finder")
+
+                if let onEnlarge {
+                    Button(action: onEnlarge) {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    }
+                    .keyboardShortcut("y", modifiers: .command)
+                    .help("Enlarge (⌘Y)")
+                    .accessibilityLabel("Enlarge")
+                }
             }
             .buttonStyle(.borderless)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        // Doppelklick auf den Kopf vergrößert – im Dokument selbst markiert ein Doppelklick ein Wort.
+        .contentShape(Rectangle())
+        .onTapGesture(count: 2) { onEnlarge?() }
     }
 }
 

@@ -13,6 +13,7 @@ struct MacCortexApp: App {
     @State private var collections: CollectionsController
     @State private var coordinator: AppCoordinator
     @State private var loginItem = LoginItem()
+    @State private var largePreview = LargePreviewController()
 
     init() {
         // Tooltips nach 0,3 s statt nach der macOS-Vorgabe (≈ 1 s) – gilt nur für MacCortex.
@@ -80,6 +81,7 @@ struct MacCortexApp: App {
                 .environment(app.collections)
                 .environment(app.coordinator)
                 .environment(app.loginItem)
+                .environment(app.largePreview)
         }
     }
 }

@@ -28,6 +28,7 @@ struct ContentView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(ChatController.self) private var chat
     @Environment(CollectionsController.self) private var collections
+    @Environment(LargePreviewController.self) private var largePreview
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
 
@@ -61,6 +62,8 @@ struct ContentView: View {
                 CollectionsView()
             }
         }
+        .overlay { LargePreviewOverlay() }
+        .onChange(of: selection) { largePreview.close() }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
                 ChatModelPicker()

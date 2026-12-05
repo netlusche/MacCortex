@@ -189,6 +189,7 @@ scripts/build-app.sh --install --open
 | <kbd>⌥</kbd> <kbd>Space</kbd> *(configurable)* | Show search from any app / hide MacCortex |
 | <kbd>↓</kbd> <kbd>↑</kbd> | Move from the search field into the results / between results |
 | <kbd>Space</kbd> | Show/hide the preview of the selected result |
+| <kbd>⌘</kbd> <kbd>Y</kbd> | Large preview (Search, Chat, Collections); inside, <kbd>←</kbd> <kbd>→</kbd> step through, <kbd>esc</kbd> or <kbd>Space</kbd> closes |
 | <kbd>↩</kbd> or double-click | Open the document |
 | <kbd>⌘</kbd> <kbd>↩</kbd> | Show the document in Finder |
 | <kbd>esc</kbd> | Clear the search |
@@ -203,6 +204,7 @@ scripts/build-app.sh --install --open
 - **Text, Markdown, Word, RTF, ODT:** the document as on paper, scrolled to the passage highlighted in light blue.
 - **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look from the start of the document — jumping to a slide or row isn’t technically possible there; location and excerpt are shown above.
 - In search, clicking one of the “weitere Stellen” (further passages) shows exactly that passage.
+- 🔎 **Large preview:** the *Enlarge* button at the top of the preview, a double-click on its header or <kbd>⌘</kbd> <kbd>Y</kbd> — the document appears large on top of the app, text as an easy-to-read paper column. At the top: *Open*, *Reveal in Finder* and (in Search and Chat) *Add to a Collection*; ‹ › or <kbd>←</kbd> <kbd>→</kbd> step through the results, the passages of an answer or the documents of a collection — the selection behind follows. <kbd>esc</kbd>, <kbd>Space</kbd>, ✕ or a click outside closes it.
 
 ### Chat
 
@@ -476,7 +478,7 @@ _Always up-to-date index_
 - [x] 📦 Move and rename without re-computing — existing results are reused based on the file content
 
 _Preview_
-- [ ] 🔎 Large preview — an “Enlarge” button or a double-click on the preview header opens a large view on top of the app, with the passage highlighted and buttons for Open, Reveal in Finder and Add to a Collection; <kbd>Esc</kbd> closes it
+- [x] 🔎 Large preview — an “Enlarge” button or a double-click on the preview header opens a large view on top of the app, with the passage highlighted and buttons for Open, Reveal in Finder and Add to a Collection; <kbd>Esc</kbd> closes it
 
 _Chat understands folders and collections_
 - [x] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
