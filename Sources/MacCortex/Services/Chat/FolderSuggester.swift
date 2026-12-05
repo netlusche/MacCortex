@@ -46,6 +46,8 @@ struct FolderSuggester: Sendable {
     let store: IndexStore
     let embedder: TextEmbedder
     var roots: IndexRoots
+    /// Chat auf Ordner oder eine Mappe beschränkt: nur Ordner und Dateien im Bereich.
+    var scope: ResolvedChatScope = .all
 
     var maxFolders = 15
     var documentsPerTopic = 150
@@ -78,7 +80,7 @@ struct FolderSuggester: Sendable {
         guard !topics.isEmpty, !index.isEmpty else { return [] }
 
         let files = try await store.allFiles().values
-            .filter { $0.status == .indexed || $0.status == .noText }
+            .filter { ($0.status == .indexed || $0.status == .noText) && scope.contains($0.path) }
             .map(\.path)
         let tree = FolderTree(files: files, roots: roots)
         let nameVectors = await nameEmbeddings(for: tree.folders)
@@ -87,6 +89,8 @@ struct FolderSuggester: Sendable {
         for topic in topics {
             try Task.checkCancellation()
             var finder = CollectionFinder(store: store, embedder: embedder)
+            finder.folders = scope.folders
+            finder.files = scope.files
             finder.maxDocuments = question.isEmergency ? documentsPerCategory : documentsPerTopic
             if question.isEmergency { finder.maxPartQueries = 4 }
             let documents = try await finder.find(topic: topic.query, in: index)

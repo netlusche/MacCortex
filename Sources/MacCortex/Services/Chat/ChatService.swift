@@ -60,6 +60,9 @@ struct ChatService: Sendable {
     let ollama: OllamaService
     /// Eingelesene Wurzelordner – für den Speicherort je Quelle und den System-Prompt.
     var roots = IndexRoots([])
+    /// Bereich des Chats (Ordner oder Mappe); der Index für die Suche muss dazu passend eingeschränkt sein
+    /// (`scopedIndex`).
+    var scope = ResolvedChatScope.all
 
     var minimumScore: Float = 0.40
     var relativeWindow: Float = 0.20
@@ -78,10 +81,12 @@ struct ChatService: Sendable {
 
         // Bedeutung und Stichwörter: Frage, bei Folgefragen samt Vorfrage – sonst ziehen reine
         // Arbeitsanweisungen („Fasse … zusammen“) wörtlich passende, aber fremde Dokumente nach vorn.
-        let retriever = HybridRetriever(
+        var retriever = HybridRetriever(
             store: store, embedder: embedder,
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
         )
+        retriever.folders = scope.folders
+        retriever.files = scope.files
         let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: query, index: index)
         let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
@@ -92,11 +97,23 @@ struct ChatService: Sendable {
         )
     }
 
+    /// Der Index, eingeschränkt auf den Bereich des Chats (unverändert bei „Alle Dokumente“).
+    func scopedIndex(_ index: VectorIndex) async throws -> VectorIndex {
+        if !scope.files.isEmpty || !scope.folders.isEmpty {
+            var allowed = try await store.chunkIDs(forFiles: scope.files)
+            allowed.formUnion(try await store.chunkIDs(inFolders: scope.folders))
+            return index.restricted(to: allowed)
+        }
+        // Bereich ohne Ordner und Dateien (leere Mappe): nichts durchsuchen.
+        return scope.isAll ? index : index.restricted(to: [])
+    }
+
     /// Ordnerquellen [O1] … für Ordner- und Ortsfragen; sonst leer. Bei Ortsfragen („Wo ist meine Diplomarbeit?“)
     /// dazu die Dateien aus den besten Ordnern, deren Name passt – ihr Text nennt das Gesuchte oft gar nicht.
     func retrieveFolders(for question: FolderQuestion, index: VectorIndex) async throws -> FolderRetrieval {
         guard question.intent != .none else { return FolderRetrieval() }
-        let suggester = FolderSuggester(store: store, embedder: embedder, roots: roots)
+        var suggester = FolderSuggester(store: store, embedder: embedder, roots: roots)
+        suggester.scope = scope
         let suggestions = try await suggester.suggest(for: question, index: index)
         // Nur aus dem obersten Ordner, dessen Name passt – dem wahrscheinlichsten Ort. Weitere Ordner mit nur
         // sinngemäß ähnlichem Namen („Vertrag“ zu „Darlehensvertrag“) brächten eher Rauschen.
@@ -141,7 +158,8 @@ struct ChatService: Sendable {
         keepAlive: String? = nil
     ) -> AsyncThrowingStream<OllamaChatChunk, Error> {
         let messages = ChatPrompt.messages(
-            history: Array(history.suffix(historyLimit)), question: question, sources: sources, roots: roots
+            history: Array(history.suffix(historyLimit)), question: question, sources: sources, roots: roots,
+            scope: scope.scope
         )
         return ollama.chatStream(model: model, messages: messages, think: think, numCtx: numCtx, temperature: 0.3, keepAlive: keepAlive)
     }
@@ -151,13 +169,22 @@ struct ChatService: Sendable {
 enum ChatPrompt {
     /// Antwort, wenn keine Quelle passt (ohne Modellaufruf) – in der Sprache der Oberfläche.
     static var noSourcesAnswer: String { String(localized: "I can’t find anything about this in your documents.") }
+    /// Dasselbe für einen Chat, der auf Ordner oder eine Mappe beschränkt ist.
+    static func noSourcesAnswer(in scope: ChatScope?) -> String {
+        guard let scope, !scope.isAll else { return noSourcesAnswer }
+        return String(localized: "I can’t find anything about this in “\(scope.title)”.")
+    }
     /// Dieselbe Aussage für den (deutschen) System-Prompt; das Modell antwortet in der Sprache der Frage.
     static let promptNoSourcesAnswer = "Dazu finde ich nichts in deinen Dokumenten."
     static let sourceScheme = "maccortex-source"
 
     /// System-Prompt; mit den Namen der eingelesenen Ordner, damit das Modell weiß, woher die Quellen stammen.
-    static func systemPrompt(roots: IndexRoots = IndexRoots([])) -> String {
-        let folders = roots.names.isEmpty ? "" : " MacCortex hat diese Ordner des Nutzers eingelesen: \(roots.names.joined(separator: ", "))."
+    static func systemPrompt(roots: IndexRoots = IndexRoots([]), scope: ChatScope = .all) -> String {
+        var folders = roots.names.isEmpty ? "" : " MacCortex hat diese Ordner des Nutzers eingelesen: \(roots.names.joined(separator: ", "))."
+        if let description = scope.promptDescription {
+            folders += " Der Nutzer hat die Suche auf \(description) beschränkt – alle Quellen stammen nur daraus."
+        }
+        let noSources = scope.promptLocation.map { "Dazu finde ich \($0) nichts." } ?? promptNoSourcesAnswer
         return """
             Du bist MacCortex, ein persönlicher Assistent auf dem Mac des Nutzers, der Fragen ausschließlich anhand seiner Dokumente beantwortet.
 
@@ -171,7 +198,7 @@ enum ChatPrompt {
             - Nenne einen Speicherort nur, wenn nach dem Ablageort gefragt ist oder ein Dateiname genau zur Frage passt. Nenne nur Ordner, die bei den Quellen stehen – erfinde keine. Behaupte nicht, du hättest keinen Zugriff auf die Ordner: Du siehst die passenden Ausschnitte daraus.
             - Stehen zusätzlich Ordner mit [O1], [O2] … dabei und fragt der Nutzer nach Ordnern oder Ablageorten, antworte mit diesen Ordnern: Schreibe den Ordnerpfad aus und belege ihn mit seinem Verweis, als normalen Text ohne Code-Formatierung, z. B. „Documents/Finanzen/Versicherungen“ [O1]. Nenne keine anderen Ordner. „Dateien im Index“ zählt alle Dateien im Ordner, „davon zum Thema gefunden“ nur die passenden.
             - Fragt der Nutzer, wo etwas Eigenes liegt (z. B. „Wo ist meine Diplomarbeit?“), nenne zuerst den wahrscheinlichsten Ort – die passende Datei oder einen Ordner, dessen Name zur Frage passt – und erst danach kurz andere Funde. Ein passender Ordnername ist ein guter Hinweis, auch wenn darin keine Textstellen zum Thema gefunden wurden (z. B. bei Scans).
-            - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(promptNoSourcesAnswer)“ Erfinde nichts. Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
+            - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(noSources)“ Erfinde nichts. Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
             - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
             """
     }
@@ -275,9 +302,10 @@ enum ChatPrompt {
     }
 
     static func messages(
-        history: [ChatMessage], question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([])
+        history: [ChatMessage], question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([]),
+        scope: ChatScope = .all
     ) -> [ChatMessage] {
-        [ChatMessage(role: .system, content: systemPrompt(roots: roots))]
+        [ChatMessage(role: .system, content: systemPrompt(roots: roots, scope: scope))]
             + history
             + [ChatMessage(role: .user, content: contextMessage(question: question, sources: sources, roots: roots))]
     }

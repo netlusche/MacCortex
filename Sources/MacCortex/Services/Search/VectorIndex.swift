@@ -55,6 +55,12 @@ struct VectorIndex: Sendable {
         return copy
     }
 
+    /// Kommt der Chunk als Treffer in Frage (im Index und im Suchbereich)?
+    func allows(_ chunkID: Int64) -> Bool {
+        guard let row = rowByChunkID[chunkID] else { return false }
+        return allowedRows?[row] ?? true
+    }
+
     /// Cosine-Ähnlichkeit einzelner Chunks zur Anfrage (z. B. für reine Stichworttreffer).
     func similarity(of ids: [Int64], to query: [Float]) -> [Int64: Float] {
         guard !isEmpty, query.count == dimensions else { return [:] }

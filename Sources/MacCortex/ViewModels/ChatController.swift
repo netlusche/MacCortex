@@ -23,13 +23,19 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
     var state: State
     /// Während der Suche: Es werden auch passende Ordner gesucht (nur für die Statuszeile, wird nicht gespeichert).
     var isFolderSearch = false
+    /// Fragen: Bereich, mit dem sie gestellt wurde (nil bei Antworten).
+    var scope: ChatScope?
 
-    init(id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done) {
+    init(
+        id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done,
+        scope: ChatScope? = nil
+    ) {
         self.id = id
         self.role = role
         self.text = text
         self.sources = sources
         self.state = state
+        self.scope = scope
     }
 
     var isInProgress: Bool { state == .retrieving || state == .generating }
@@ -53,6 +59,12 @@ final class ChatController {
     /// Letzter Fehler beim Laden oder Speichern des Verlaufs; der Chat selbst funktioniert weiter.
     private(set) var storeError: String?
     var input = ""
+    /// Bereich des sichtbaren Chats – gilt ab der nächsten Frage. Ein neuer Chat beginnt mit allen Dokumenten.
+    private(set) var scope: ChatScope = .all
+    /// Hinweis, wenn ein Bereich nicht mehr gilt (Mappe gelöscht, Ordner nicht mehr im Index).
+    private(set) var scopeNotice: String?
+    /// Liefert Name und Dokumente (samt Kopien) einer Mappe; nil, wenn es sie nicht mehr gibt.
+    @ObservationIgnored var collectionDocuments: ((Int64) async -> (name: String, paths: [String])?)?
 
     struct ActiveResponse: Equatable {
         let chatID: UUID
@@ -243,6 +255,8 @@ final class ChatController {
     private func show(_ id: UUID) {
         let previous = currentChatID
         currentChatID = id
+        scope = chats.first { $0.id == id }?.scope ?? .all
+        scopeNotice = nil
         selection = chats.contains { $0.id == id } ? [id] : []
         preview = nil
         previewedSource = nil
@@ -258,9 +272,96 @@ final class ChatController {
         }
         for (chatID, turns) in conversations {
             for turn in turns {
-                guard let sources = turn.sources.remapped(remap) else { continue }
-                update(turn.id, in: chatID) { $0.sources = sources }
+                if let sources = turn.sources.remapped(remap) { update(turn.id, in: chatID) { $0.sources = sources } }
+                if let scope = turn.scope?.remapped(remap) { update(turn.id, in: chatID) { $0.scope = scope } }
             }
+        }
+        for index in chats.indices {
+            if let mapped = chats[index].scope.remapped(remap) { chats[index].scope = mapped }
+        }
+        if let mapped = scope.remapped(remap) { scope = mapped }
+    }
+
+    // MARK: Bereich
+
+    /// Bereich des sichtbaren Chats ändern; gilt ab der nächsten Frage und wird mit dem Chat gespeichert.
+    func setScope(_ newScope: ChatScope) {
+        scopeNotice = nil
+        guard newScope != scope else { return }
+        scope = newScope
+        settings.rememberChatScope(newScope)
+        let chatID = currentChatID
+        if let index = chats.firstIndex(where: { $0.id == chatID }) {
+            chats[index].scope = newScope
+            if let store { Task { try? await store.setScope(newScope, id: chatID) } }
+        }
+    }
+
+    /// „Im Chat fragen“ aus einer Mappe: neuer Chat, der sich nur auf sie stützt.
+    func startChat(in scope: ChatScope) {
+        newChat()
+        setScope(scope)
+    }
+
+    /// „Nur hier weiterfragen“ an einem Ordner aus einer Antwort.
+    func askOnlyIn(_ folder: ChatSource) {
+        guard folder.isFolder else { return }
+        setScope(.folders([folder.path]))
+    }
+
+    /// Ordner aus der Auswahl, die nicht im Index liegen.
+    func reportRejectedFolders(_ rejected: [String]) {
+        scopeNotice = rejected.isEmpty ? nil : ScopeFolders.rejectedMessage(rejected)
+    }
+
+    /// Bereich, der vor dieser Frage im Verlauf angezeigt wird – wenn er sich gegenüber der vorigen Frage
+    /// geändert hat (bei der ersten Frage nur, wenn sie nicht alle Dokumente durchsucht).
+    func scopeChange(before turn: ChatTurn) -> (scope: ChatScope, isFirst: Bool)? {
+        guard turn.role == .user, let index = turns.firstIndex(where: { $0.id == turn.id }) else { return nil }
+        let current = turn.scope ?? .all
+        guard let previous = turns[..<index].last(where: { $0.role == .user }) else {
+            return current.isAll ? nil : (current, true)
+        }
+        return (previous.scope ?? .all) == current ? nil : (current, false)
+    }
+
+    /// Bereich, mit dem die Frage zu dieser Antwort gestellt wurde.
+    func scope(answeredBy turnID: ChatTurn.ID) -> ChatScope? {
+        guard let index = turns.firstIndex(where: { $0.id == turnID }) else { return nil }
+        return turns[..<index].last(where: { $0.role == .user })?.scope
+    }
+
+    /// Bereich für die Suche auflösen. Gibt es eine Mappe nicht mehr oder liegt kein Ordner mehr im Index,
+    /// gilt wieder „Alle Dokumente“ – mit Hinweis.
+    private func resolve(_ scope: ChatScope, chatID: UUID) async -> ResolvedChatScope {
+        switch scope {
+        case .all:
+            return .all
+        case .folders(let folders):
+            let roots = ScopeFolders.indexedRoots(settings)
+            let indexed = folders.filter { ScopeFolders.isIndexed($0, roots: roots) }
+            guard !indexed.isEmpty else {
+                fallBack(from: scope, chatID: chatID, notice: String(localized: "“\(scope.title)” is no longer in the index – searching all documents again."))
+                return .all
+            }
+            return ResolvedChatScope(scope: scope, folders: indexed)
+        case .collection(let id, let name):
+            guard let documents = await collectionDocuments?(id) else {
+                fallBack(from: scope, chatID: chatID, notice: String(localized: "The collection “\(name)” no longer exists – searching all documents again."))
+                return .all
+            }
+            return ResolvedChatScope(scope: .collection(id: id, name: documents.name), files: documents.paths)
+        }
+    }
+
+    private func fallBack(from old: ChatScope, chatID: UUID, notice: String) {
+        if chatID == currentChatID, scope == old {
+            scope = .all
+            scopeNotice = notice
+        }
+        if let index = chats.firstIndex(where: { $0.id == chatID }), chats[index].scope == old {
+            chats[index].scope = .all
+            if let store { Task { try? await store.setScope(.all, id: chatID) } }
         }
     }
 
@@ -283,9 +384,11 @@ final class ChatController {
         let isNewChat = !isCurrentChatSaved
         let persistent = settings.saveChats
         let title = ChatStore.title(from: question)
+        let scope = self.scope
         input = ""
+        scopeNotice = nil
 
-        let questionTurn = ChatTurn(role: .user, text: question)
+        let questionTurn = ChatTurn(role: .user, text: question, scope: scope)
         let answer = ChatTurn(role: .assistant, text: "", state: .retrieving)
         conversations[chatID, default: []] += [questionTurn, answer]
         activeResponse = ActiveResponse(chatID: chatID, turnID: answer.id)
@@ -296,12 +399,12 @@ final class ChatController {
 
         responseTask = Task { [weak self] in
             guard let self else { return }
-            if isNewChat && persistent { await self.createChat(chatID, title: title) }
+            if isNewChat && persistent { await self.createChat(chatID, title: title, scope: scope) }
             await self.persist(questionTurn.id, in: chatID)
             await self.persist(answer.id, in: chatID, model: model)
             await self.respond(
                 to: question, previousQuestions: previousQuestions, history: history,
-                chatID: chatID, turnID: answer.id, model: model
+                chatID: chatID, turnID: answer.id, model: model, scope: scope
             )
             await self.persist(answer.id, in: chatID, model: model)
             self.responseTask = nil
@@ -387,7 +490,7 @@ final class ChatController {
 
     private func respond(
         to question: String, previousQuestions: [String], history: [ChatMessage],
-        chatID: UUID, turnID: ChatTurn.ID, model: String
+        chatID: UUID, turnID: ChatTurn.ID, model: String, scope: ChatScope
     ) async {
         guard let store = indexing.store else {
             update(turnID, in: chatID) { $0.state = .failed(String(localized: "The index is not available.")) }
@@ -408,22 +511,25 @@ final class ChatController {
             ollama: ollama.service
         )
         service.roots = roots
+        service.scope = await resolve(scope, chatID: chatID)
 
         do {
             // Ordnerfragen: zusätzlich passende Ordner als [O1] …; bei eindeutigen weniger Fundstellen.
             let folderQuestion = FolderQuestion.analyze(question, previousQuestions: previousQuestions)
             if folderQuestion.intent != .none { update(turnID, in: chatID) { $0.isFolderSearch = true } }
+            let index = try await service.scopedIndex(search.currentIndex)
             let files = try await service.retrieveSources(
-                question: folderQuestion.retrievalQuestion(for: question), previousQuestions: previousQuestions, index: search.currentIndex,
+                question: folderQuestion.retrievalQuestion(for: question), previousQuestions: previousQuestions, index: index,
                 limit: folderQuestion.intent == .folders ? 4 : nil
             )
-            let folders = try await service.retrieveFolders(for: folderQuestion, index: search.currentIndex)
+            let folders = try await service.retrieveFolders(for: folderQuestion, index: index)
             // Ortsfragen: die Datei aus dem passenden Ordner zuerst, falls die Suche sie nicht schon gefunden hat.
             let lead = await service.leadSources(paths: folders.leadFiles, excluding: files)
             let sources = ChatPrompt.renumbered(lead + files) + folders.folders
             guard !sources.isEmpty else {
+                let answer = ChatPrompt.noSourcesAnswer(in: service.scope.scope)
                 update(turnID, in: chatID) {
-                    $0.text = ChatPrompt.noSourcesAnswer
+                    $0.text = answer
                     $0.state = .noSources
                 }
                 return
@@ -491,15 +597,17 @@ final class ChatController {
         if let index = chats.firstIndex(where: { $0.id == chatID }) {
             chats[index].updatedAt = now
         } else {
-            chats.append(ChatSummary(id: chatID, title: newTitle ?? String(localized: "New Chat"), createdAt: now, updatedAt: now))
+            chats.append(ChatSummary(
+                id: chatID, title: newTitle ?? String(localized: "New Chat"), createdAt: now, updatedAt: now, scope: scope
+            ))
         }
         chats.sort(by: ChatSummary.listOrder)
     }
 
-    private func createChat(_ id: UUID, title: String) async {
+    private func createChat(_ id: UUID, title: String, scope: ChatScope) async {
         guard let store else { return }
         do {
-            try await store.createChat(id: id, title: title)
+            try await store.createChat(id: id, title: title, scope: scope)
         } catch {
             storeError = error.localizedDescription
         }

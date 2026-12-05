@@ -266,6 +266,16 @@
         }
       }
     },
+    "%lld folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Ordner"
+          }
+        }
+      }
+    },
     "%lld moved" : {
       "localizations" : {
         "de" : {
@@ -908,6 +918,16 @@
         }
       }
     },
+    "All Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Dokumente"
+          }
+        }
+      }
+    },
     "All documents read" : {
       "localizations" : {
         "de" : {
@@ -988,6 +1008,22 @@
         }
       }
     },
+    "Answers rely only on “%@” – with source references.\nModel: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antworten stützen sich nur auf „%@“ – mit Quellenangaben.\nModell: %@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Answers rely only on “%1$@” – with source references.\nModel: %2$@"
+          }
+        }
+      }
+    },
     "Anyone who gets the file can read everything. Only for content that isn’t confidential." : {
       "localizations" : {
         "de" : {
@@ -1004,6 +1040,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trifft zu – durchsuchen"
+          }
+        }
+      }
+    },
+    "Ask Only Here" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur hier weiterfragen"
+          }
+        }
+      }
+    },
+    "Ask in Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Chat fragen"
+          }
+        }
+      }
+    },
+    "Ask questions about the documents in this collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fragen zu den Dokumenten dieser Mappe stellen"
           }
         }
       }
@@ -1310,6 +1376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle Ordner, die MacCortex durchsuchen soll."
+          }
+        }
+      }
+    },
+    "Choose folders from your index for the chat to search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner aus deinem Index, in denen der Chat suchen soll."
           }
         }
       }
@@ -2536,6 +2612,26 @@
         }
       }
     },
+    "From here: all documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab hier: alle Dokumente"
+          }
+        }
+      }
+    },
+    "From here: only “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab hier: nur „%@“"
+          }
+        }
+      }
+    },
     "Gathers important personal papers by category – so your family finds what they need in an emergency. MacCortex suggests, you decide." : {
       "localizations" : {
         "de" : {
@@ -2682,6 +2778,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dazu finde ich nichts in deinen Dokumenten."
+          }
+        }
+      }
+    },
+    "I can’t find anything about this in “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu finde ich in „%@“ nichts."
           }
         }
       }
@@ -3790,6 +3896,16 @@
         }
       }
     },
+    "Only “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur „%@“"
+          }
+        }
+      }
+    },
     "Open" : {
       "localizations" : {
         "de" : {
@@ -4312,6 +4428,16 @@
         }
       }
     },
+    "Recently Used" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zuletzt benutzt"
+          }
+        }
+      }
+    },
     "Recommended" : {
       "localizations" : {
         "de" : {
@@ -4708,6 +4834,16 @@
         }
       }
     },
+    "Search all documents again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder alle Dokumente durchsuchen"
+          }
+        }
+      }
+    },
     "Search for new matching documents" : {
       "localizations" : {
         "de" : {
@@ -4724,6 +4860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suche nicht möglich"
+          }
+        }
+      }
+    },
+    "Search scope: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suchbereich: %@"
           }
         }
       }
@@ -5652,6 +5798,36 @@
         }
       }
     },
+    "The chat only searches in: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Chat sucht nur in: %@"
+          }
+        }
+      }
+    },
+    "The chat only searches the documents in the collection “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Chat durchsucht nur die Dokumente der Mappe „%@“."
+          }
+        }
+      }
+    },
+    "The chat searches all documents in the index. Click to limit it to a collection or folders." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Chat durchsucht alle Dokumente im Index. Klicke, um ihn auf eine Mappe oder Ordner zu beschränken."
+          }
+        }
+      }
+    },
     "The chat will be deleted permanently. Your files remain unchanged." : {
       "localizations" : {
         "de" : {
@@ -5688,6 +5864,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Mappe enthält noch keine Dokumente."
+          }
+        }
+      }
+    },
+    "The collection “%@” no longer exists – searching all documents again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mappe „%@“ gibt es nicht mehr – der Chat durchsucht wieder alle Dokumente."
           }
         }
       }
@@ -6695,6 +6881,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“"
+          }
+        }
+      }
+    },
+    "“%@” is no longer in the index – searching all documents again." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ liegt nicht mehr im Index – der Chat durchsucht wieder alle Dokumente."
           }
         }
       }

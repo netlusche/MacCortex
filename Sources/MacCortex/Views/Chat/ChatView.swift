@@ -126,6 +126,16 @@ struct ChatView: View {
                 .frame(maxWidth: ContentWidth.reading, alignment: .leading)
                 .frame(maxWidth: .infinity)
         }
+        if let notice = chat.scopeNotice {
+            Label(notice, systemImage: "info.circle")
+                .font(.hint)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .frame(maxWidth: ContentWidth.reading, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
         if let error = chat.storeError {
             Label("History could not be saved: \(error)", systemImage: "exclamationmark.triangle")
                 .font(.hint)
@@ -147,7 +157,9 @@ struct ChatView: View {
                 .foregroundStyle(.secondary)
             Text("Ask your documents")
                 .font(.title3.weight(.semibold))
-            Text("Answers rely only on your indexed files – with source references.\nModel: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)")
+            Text(chat.scope.isAll
+                 ? "Answers rely only on your indexed files – with source references.\nModel: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)"
+                 : "Answers rely only on “\(chat.scope.title)” – with source references.\nModel: \(chat.chatModelName.isEmpty ? "–" : chat.chatModelName)")
                 .font(.hint)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -178,6 +190,9 @@ struct ChatView: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
                     ForEach(chat.turns) { turn in
+                        if let change = chat.scopeChange(before: turn) {
+                            ChatScopeChangeRow(scope: change.scope, isFirst: change.isFirst)
+                        }
                         ChatTurnView(turn: turn)
                             .id(turn.id)
                     }
@@ -206,18 +221,22 @@ struct ChatView: View {
         @Bindable var chat = chat
 
         return HStack(alignment: .bottom, spacing: 10) {
-            TextField("Ask your documents …", text: $chat.input, axis: .vertical)
-                .textFieldStyle(.plain)
-                .font(.body)
-                .lineLimit(1...6)
-                .focused($inputFocused)
-                .onSubmit { chat.send() }
-                .onKeyPress(.return, phases: .down) { press in
-                    // ⇧⏎ = Zeilenumbruch an der Cursorposition (wie in gängigen KI-Chats); ⏎ allein sendet.
-                    guard press.modifiers.contains(.shift) else { return .ignored }
-                    NSApp.sendAction(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), to: nil, from: nil)
-                    return .handled
-                }
+            // Bereich (Chip) und Eingabe teilen sich ein Feld: Man sieht beim Tippen, worauf sich die Frage stützt.
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                ChatScopeChip()
+                TextField("Ask your documents …", text: $chat.input, axis: .vertical)
+                    .textFieldStyle(.plain)
+                    .font(.body)
+                    .lineLimit(1...6)
+                    .focused($inputFocused)
+                    .onSubmit { chat.send() }
+                    .onKeyPress(.return, phases: .down) { press in
+                        // ⇧⏎ = Zeilenumbruch an der Cursorposition (wie in gängigen KI-Chats); ⏎ allein sendet.
+                        guard press.modifiers.contains(.shift) else { return .ignored }
+                        NSApp.sendAction(#selector(NSResponder.insertNewlineIgnoringFieldEditor(_:)), to: nil, from: nil)
+                        return .handled
+                    }
+            }
                 .padding(.vertical, 8)
                 .padding(.horizontal, 12)
                 .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))

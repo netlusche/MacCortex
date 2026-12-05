@@ -182,12 +182,20 @@ actor IndexStore {
     /// Chunk-IDs zur Volltextanfrage, beste zuerst (BM25; Treffer im Dateinamen zählen doppelt).
     /// Mit `folders` nur aus Dateien in diesen Ordnern (samt Unterordnern).
     /// Eine ungültige Anfrage ergibt keine Treffer statt eines Fehlers.
-    func keywordSearch(_ matchExpression: String, limit: Int, folders: [String] = []) throws -> [Int64] {
+    /// Mit `files` nur aus diesen Dateien (z. B. die Dokumente einer Mappe).
+    func keywordSearch(_ matchExpression: String, limit: Int, folders: [String] = [], files: [String] = []) throws -> [Int64] {
         let prefixes = folders.map { CollectionFolders.normalized($0) + "/" }
+        var conditions = prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }
+        var filterValues = prefixes.flatMap { [SQLiteValue.text($0), .text($0)] }
+        if !files.isEmpty {
+            // Alle Pfade als ein JSON-Parameter – keine Grenze für die Anzahl der Parameter.
+            conditions.append("f.path IN (SELECT value FROM json_each(?))")
+            filterValues.append(.text(Self.jsonArray(files)))
+        }
         // Mit Ordnern: erst die Volltextsuche einmal ausführen (MATERIALIZED), dann deren Treffer auf die Ordner
         // filtern. Hängt der Filter direkt an der Volltextsuche, führt SQLite sie je Abschnitt im Ordner erneut aus –
         // bei großen Ordnern Sekunden statt Millisekunden pro Anfrage.
-        let statement = try database.prepare(prefixes.isEmpty ? """
+        let statement = try database.prepare(conditions.isEmpty ? """
             SELECT rowid FROM chunks_fts WHERE chunks_fts MATCH ?
             ORDER BY bm25(chunks_fts, 1.0, 2.0) LIMIT ?
             """ : """
@@ -196,12 +204,10 @@ actor IndexStore {
             )
             SELECT m.id FROM matches m
             JOIN chunks c ON c.id = m.id JOIN files f ON f.id = c.file_id
-            WHERE \(prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR "))
+            WHERE \(conditions.joined(separator: " OR "))
             ORDER BY m.rank LIMIT ?
             """)
-        try statement.bind(
-            [.text(matchExpression)] + prefixes.flatMap { [SQLiteValue.text($0), .text($0)] } + [.int(Int64(limit))]
-        )
+        try statement.bind([.text(matchExpression)] + filterValues + [.int(Int64(limit))])
         var ids: [Int64] = []
         do {
             while try statement.step() { ids.append(statement.int64(0)) }
@@ -223,6 +229,23 @@ actor IndexStore {
         var ids = Set<Int64>()
         while try statement.step() { ids.insert(statement.int64(0)) }
         return ids
+    }
+
+    /// IDs aller Abschnitte dieser Dateien – für den Chat, wenn er auf eine Mappe beschränkt ist.
+    func chunkIDs(forFiles paths: [String]) throws -> Set<Int64> {
+        guard !paths.isEmpty else { return [] }
+        let statement = try database.prepare("""
+            SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE f.path IN (SELECT value FROM json_each(?))
+            """)
+        try statement.bind([.text(Self.jsonArray(paths))])
+        var ids = Set<Int64>()
+        while try statement.step() { ids.insert(statement.int64(0)) }
+        return ids
+    }
+
+    private static func jsonArray(_ strings: [String]) -> String {
+        (try? JSONEncoder().encode(strings)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
     }
 
     // MARK: Meta

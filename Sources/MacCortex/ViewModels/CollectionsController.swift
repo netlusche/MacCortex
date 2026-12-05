@@ -112,6 +112,15 @@ final class CollectionsController {
         }
     }
 
+    /// Für den Chat: Name und aufgenommene Dokumente einer Mappe samt identischer Kopien;
+    /// nil, wenn es die Mappe nicht mehr gibt.
+    func chatDocuments(_ id: Int64) async -> (name: String, paths: [String])? {
+        guard let store, let collection = try? await store.collection(id: id) else { return nil }
+        let items = (try? await store.items(in: id)) ?? []
+        let paths = items.filter { $0.status == .accepted }.flatMap { [$0.path] + $0.copies }
+        return (collection.name, Array(Set(paths)).sorted())
+    }
+
     /// Lädt die Dokumente der Mappe, die gerade geöffnet ist.
     func open(_ id: Int64) async {
         guard let store else { return }

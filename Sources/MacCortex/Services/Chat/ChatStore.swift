@@ -8,6 +8,8 @@ struct ChatSummary: Identifiable, Equatable, Sendable {
     var updatedAt: Date
     /// Angepinnt seit; `nil` = nicht angepinnt.
     var pinnedAt: Date? = nil
+    /// Aktueller Bereich des Chats (gilt für die nächste Frage).
+    var scope: ChatScope = .all
 
     var isPinned: Bool { pinnedAt != nil }
 
@@ -52,7 +54,8 @@ enum ChatDateGroup: Int, CaseIterable, Comparable, Sendable {
 /// lesbar, auch wenn sich der Index ändert oder Dateien verschwinden.
 actor ChatStore {
     /// 1 = Chats + Nachrichten (Quellen als JSON) · 2 = angepinnte Chats (`chats.pinned_at`)
-    static let schemaVersion = 2
+    /// · 3 = Bereich je Chat und je Frage (`chats.scope`, `chat_turns.scope`, JSON; NULL = alle Dokumente)
+    static let schemaVersion = 3
 
     private let database: SQLiteDatabase
     let url: URL
@@ -100,8 +103,16 @@ actor ChatStore {
             CREATE INDEX IF NOT EXISTS chat_turns_chat ON chat_turns(chat_id, position);
             """)
         // Schema 2: angepinnt seit (NULL = nicht angepinnt).
-        if try !Self.columnNames(of: "chats", in: database).contains("pinned_at") {
+        let chatColumns = try Self.columnNames(of: "chats", in: database)
+        if !chatColumns.contains("pinned_at") {
             try database.execute("ALTER TABLE chats ADD COLUMN pinned_at REAL")
+        }
+        // Schema 3: Bereich (Ordner oder Mappe) des Chats und je Frage.
+        if !chatColumns.contains("scope") {
+            try database.execute("ALTER TABLE chats ADD COLUMN scope TEXT")
+        }
+        if try !Self.columnNames(of: "chat_turns", in: database).contains("scope") {
+            try database.execute("ALTER TABLE chat_turns ADD COLUMN scope TEXT")
         }
         try database.prepare("""
             INSERT INTO meta(key, value) VALUES ('schema_version', ?)
@@ -125,7 +136,7 @@ actor ChatStore {
     /// Alle Chats: angepinnte zuerst (zuletzt angepinnt oben), dann zuletzt benutzte.
     func chats() throws -> [ChatSummary] {
         let statement = try database.prepare("""
-            SELECT id, title, created_at, updated_at, pinned_at FROM chats
+            SELECT id, title, created_at, updated_at, pinned_at, scope FROM chats
             ORDER BY pinned_at IS NULL, pinned_at DESC, updated_at DESC
             """)
         try statement.bind([])
@@ -137,18 +148,28 @@ actor ChatStore {
                 title: statement.text(1) ?? "",
                 createdAt: Date(timeIntervalSinceReferenceDate: statement.double(2)),
                 updatedAt: Date(timeIntervalSinceReferenceDate: statement.double(3)),
-                pinnedAt: statement.text(4) == nil ? nil : Date(timeIntervalSinceReferenceDate: statement.double(4))
+                pinnedAt: statement.text(4) == nil ? nil : Date(timeIntervalSinceReferenceDate: statement.double(4)),
+                scope: ChatScope.decode(statement.text(5))
             ))
         }
         return result
     }
 
-    func createChat(id: UUID, title: String, now: Date = .now) throws {
+    func createChat(id: UUID, title: String, scope: ChatScope = .all, now: Date = .now) throws {
         try database.prepare("""
-            INSERT INTO chats(id, title, created_at, updated_at) VALUES (?, ?, ?, ?)
+            INSERT INTO chats(id, title, created_at, updated_at, scope) VALUES (?, ?, ?, ?, ?)
             ON CONFLICT(id) DO NOTHING
             """)
-            .run([.text(id.uuidString), .text(title), .double(now.timeIntervalSinceReferenceDate), .double(now.timeIntervalSinceReferenceDate)])
+            .run([
+                .text(id.uuidString), .text(title), .double(now.timeIntervalSinceReferenceDate),
+                .double(now.timeIntervalSinceReferenceDate), .optionalText(scope.json)
+            ])
+    }
+
+    /// Bereich eines Chats ändern (ändert nicht die Reihenfolge der Liste).
+    func setScope(_ scope: ChatScope, id: UUID) throws {
+        try database.prepare("UPDATE chats SET scope = ? WHERE id = ?")
+            .run([.optionalText(scope.json), .text(id.uuidString)])
     }
 
     /// Umbenennen ändert nicht die Reihenfolge der Liste.
@@ -204,7 +225,7 @@ actor ChatStore {
 
     func turns(in chatID: UUID) throws -> [ChatTurn] {
         let statement = try database.prepare("""
-            SELECT id, role, text, state, error, sources FROM chat_turns
+            SELECT id, role, text, state, error, sources, scope FROM chat_turns
             WHERE chat_id = ? ORDER BY position
             """)
         try statement.bind([.text(chatID.uuidString)])
@@ -219,7 +240,9 @@ actor ChatStore {
                 role: role,
                 text: statement.text(2) ?? "",
                 sources: sources,
-                state: Self.state(statement.text(3), error: statement.text(4))
+                state: Self.state(statement.text(3), error: statement.text(4)),
+                // NULL = alle Dokumente; bleibt nil wie bei einer Frage, die ohne Bereich gestellt wurde.
+                scope: statement.text(6).map { ChatScope.decode($0) }
             ))
         }
         return result
@@ -241,12 +264,32 @@ actor ChatStore {
             else { continue }
             updates.append((id, json))
         }
+        try applyScopeMoves(remap)
         guard !updates.isEmpty else { return 0 }
         try database.transaction {
             let write = try database.prepare("UPDATE chat_turns SET sources = ? WHERE id = ?")
             for update in updates { try write.run([.text(update.sources), .text(update.id)]) }
         }
         return updates.count
+    }
+
+    /// Ordner-Bereiche von Chats und Fragen nach einem Umzug nachziehen.
+    private func applyScopeMoves(_ remap: PathRemap) throws {
+        for table in ["chats", "chat_turns"] {
+            var updates: [(id: String, scope: String?)] = []
+            let statement = try database.prepare("SELECT id, scope FROM \(table) WHERE scope IS NOT NULL")
+            try statement.bind([])
+            while try statement.step() {
+                guard let id = statement.text(0),
+                      let mapped = ChatScope.decode(statement.text(1)).remapped(remap) else { continue }
+                updates.append((id, mapped.json))
+            }
+            guard !updates.isEmpty else { continue }
+            try database.transaction {
+                let write = try database.prepare("UPDATE \(table) SET scope = ? WHERE id = ?")
+                for update in updates { try write.run([.optionalText(update.scope), .text(update.id)]) }
+            }
+        }
     }
 
     /// Legt eine Nachricht an oder aktualisiert sie. Eine Antwort, die noch läuft, wird als
@@ -256,8 +299,8 @@ actor ChatStore {
         let (state, error) = Self.persisted(turn.state)
         try database.transaction {
             try database.prepare("""
-                INSERT INTO chat_turns(id, chat_id, position, role, text, state, error, sources, model, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO chat_turns(id, chat_id, position, role, text, state, error, sources, model, created_at, scope)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     text = excluded.text, state = excluded.state, error = excluded.error,
                     sources = excluded.sources, model = COALESCE(excluded.model, chat_turns.model)
@@ -266,7 +309,7 @@ actor ChatStore {
                     .text(turn.id.uuidString), .text(chatID.uuidString), .int(Int64(position)),
                     .text(turn.role == .user ? "user" : "assistant"), .text(turn.text),
                     .text(state), .optionalText(error), .text(sources), .optionalText(model),
-                    .double(now.timeIntervalSinceReferenceDate)
+                    .double(now.timeIntervalSinceReferenceDate), .optionalText(turn.scope?.json)
                 ])
             try database.prepare("UPDATE chats SET updated_at = ? WHERE id = ?")
                 .run([.double(now.timeIntervalSinceReferenceDate), .text(chatID.uuidString)])

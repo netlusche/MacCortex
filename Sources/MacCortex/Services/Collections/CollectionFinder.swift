@@ -16,6 +16,8 @@ struct CollectionFinder: Sendable {
     var fusionConstant = 60.0
     /// Suchbereich der Mappe: nur Dokumente in diesen Ordnern (samt Unterordnern); leer = ganzer Index.
     var folders: [String] = []
+    /// Chat auf eine Mappe beschränkt: nur diese Dateien (der Index ist dann schon eingeschränkt).
+    var files: [String] = []
 
     func find(topic: String, in fullIndex: VectorIndex) async throws -> [CollectionCandidate] {
         let queries = Self.queries(for: topic, maxParts: maxPartQueries)
@@ -28,6 +30,7 @@ struct CollectionFinder: Sendable {
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidatesPerQuery
         )
         retriever.folders = folders
+        retriever.files = files
         var rankings: [[RetrievedChunk]] = []
         for query in queries {
             try Task.checkCancellation()

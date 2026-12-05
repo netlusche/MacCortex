@@ -48,6 +48,7 @@ final class AppSettings {
         static let showInDock = "showInDock"
         static let saveChats = "saveChats"
         static let autoSync = "autoSync"
+        static let recentChatScopes = "recentChatScopes"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -98,6 +99,18 @@ final class AppSettings {
         didSet { defaults.set(autoSync, forKey: Key.autoSync) }
     }
 
+    /// Zuletzt gewählte Bereiche im Chat (Ordner, Mappen) – neueste zuerst, höchstens `recentChatScopeLimit`.
+    var recentChatScopes: [ChatScope] {
+        didSet { defaults.set(try? JSONEncoder().encode(recentChatScopes), forKey: Key.recentChatScopes) }
+    }
+    static let recentChatScopeLimit = 5
+
+    /// Merkt sich einen gewählten Bereich ganz vorn in der Liste der zuletzt benutzten.
+    func rememberChatScope(_ scope: ChatScope) {
+        guard !scope.isAll else { return }
+        recentChatScopes = Array(([scope] + recentChatScopes.filter { $0 != scope }).prefix(Self.recentChatScopeLimit))
+    }
+
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         ollamaBaseURLString = defaults.string(forKey: Key.ollamaBaseURL) ?? OllamaService.defaultBaseURL.absoluteString
@@ -114,6 +127,8 @@ final class AppSettings {
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         saveChats = defaults.object(forKey: Key.saveChats) as? Bool ?? true
         autoSync = defaults.object(forKey: Key.autoSync) as? Bool ?? true
+        recentChatScopes = defaults.data(forKey: Key.recentChatScopes)
+            .flatMap { try? JSONDecoder().decode([ChatScope].self, from: $0) } ?? []
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.

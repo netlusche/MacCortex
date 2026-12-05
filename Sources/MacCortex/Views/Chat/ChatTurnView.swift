@@ -31,7 +31,9 @@ struct ChatTurnView: View {
                 status
                 if !turn.text.isEmpty {
                     // Ohne Quellen: fester Hinweis in der aktuellen Sprache (auch für ältere Chats).
-                    Text(turn.state == .noSources ? AttributedString(ChatPrompt.noSourcesAnswer) : renderedAnswer)
+                    Text(turn.state == .noSources
+                         ? AttributedString(ChatPrompt.noSourcesAnswer(in: chat.scope(answeredBy: turn.id)))
+                         : renderedAnswer)
                         .textSelection(.enabled)
                         .foregroundStyle(turn.state == .noSources ? .secondary : .primary)
                         .fixedSize(horizontal: false, vertical: true)
@@ -205,6 +207,9 @@ private struct FolderRow: View {
         .disabled(!exists)
         .help(source.folder.map { $0.examples.isEmpty ? "" : $0.examples.joined(separator: "\n") } ?? "")
         .contextMenu {
+            Button("Ask Only Here") { chat.askOnlyIn(source) }
+                .disabled(!exists)
+            Divider()
             Button("Open in Finder") { chat.openFolder(source) }
             Button("Reveal in Finder") { chat.revealSource(source) }
         }

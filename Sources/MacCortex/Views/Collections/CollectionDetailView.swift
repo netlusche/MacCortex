@@ -5,6 +5,8 @@ struct CollectionDetailView: View {
     let id: Int64
 
     @Environment(CollectionsController.self) private var collections
+    @Environment(ChatController.self) private var chat
+    @Environment(AppCoordinator.self) private var coordinator
     @State private var tab: CollectionItemStatus = .suggested
     @State private var selection: Set<CollectionItem.ID> = []
     @State private var didChooseInitialTab = false
@@ -178,6 +180,16 @@ struct CollectionDetailView: View {
         }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
+                Button {
+                    guard let collection else { return }
+                    chat.startChat(in: .collection(id: collection.id, name: collection.name))
+                    coordinator.selection = .chat
+                } label: {
+                    Label("Ask in Chat", systemImage: "bubble.left.and.text.bubble.right")
+                }
+                .help("Ask questions about the documents in this collection")
+                .disabled(collection == nil || !collections.items.contains { $0.status == .accepted })
+
                 Menu {
                     if isEmergency {
                         Button("Edit …") { editingEmergency = collection }
