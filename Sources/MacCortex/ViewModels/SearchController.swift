@@ -179,6 +179,19 @@ final class SearchController {
         if !folders.isEmpty { settings.rememberChatScope(.folders(folders)) }
     }
 
+    /// Ordner zur Auswahl hinzufügen; Hinweis, wenn welche nicht im Index liegen oder schon enthalten sind.
+    func addFolders(_ accepted: [String], rejected: [String]) {
+        let result = CollectionFolders.adding(accepted, to: filter.folders)
+        if result.folders != filter.folders { setFolders(result.folders) }
+        // Nach dem Setzen – eine Filteränderung räumt den Hinweis sonst gleich wieder weg.
+        folderNotice = ScopeFolders.selectionNotice(rejected: rejected, covered: result.covered)
+    }
+
+    /// Einen Ordner aus der Auswahl nehmen – wird nicht unter „Zuletzt benutzt“ gemerkt.
+    func removeFolder(_ folder: String) {
+        filter.folders = CollectionFolders.removing(folder, from: filter.folders)
+    }
+
     func searchOnly(inFolderOf result: DocumentResult) {
         setFolders([(result.path as NSString).deletingLastPathComponent])
     }

@@ -74,6 +74,16 @@ struct SearchFilterBar: View {
             CheckedMenuButton(title: String(localized: "All Folders"), isChecked: filter.folders.isEmpty) {
                 search.filter.folders = []
             }
+            if !filter.folders.isEmpty {
+                Divider()
+                SelectedFoldersSection(
+                    folders: filter.folders,
+                    onRemove: { search.removeFolder($0) },
+                    onOnly: { search.setFolders([$0]) }
+                )
+                Button("Add Folders …", action: addFolders)
+                Divider()
+            }
             let roots = ScopeFolders.indexedRoots(settings)
             if roots.count > 1 {
                 Section("Indexed Folders") {
@@ -107,6 +117,14 @@ struct SearchFilterBar: View {
             guard case .folders(let folders) = scope else { return nil }
             return folders
         }
+    }
+
+    private func addFolders() {
+        guard let choice = ScopeFolders.choose(
+            message: String(localized: "Choose folders to add to the selection."),
+            roots: ScopeFolders.indexedRoots(settings)
+        ) else { return }
+        search.addFolders(choice.accepted, rejected: choice.rejected)
     }
 
     private func chooseFolders() {

@@ -386,6 +386,16 @@
         }
       }
     },
+    "%lld of the folders are already included." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld der Ordner sind schon enthalten."
+          }
+        }
+      }
+    },
     "%lld pages · A4" : {
       "localizations" : {
         "de" : {
@@ -819,6 +829,16 @@
       }
     },
     "Add Folder …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add Folders …" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -1546,6 +1566,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle Ordner aus deinem Index, in denen gesucht werden soll."
+          }
+        }
+      }
+    },
+    "Choose folders to add to the selection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner, die zur Auswahl hinzukommen sollen."
           }
         }
       }
@@ -4286,6 +4316,16 @@
         }
       }
     },
+    "Only This Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur diesen Ordner"
+          }
+        }
+      }
+    },
     "Only in the Cloud" : {
       "localizations" : {
         "de" : {
@@ -5048,6 +5088,16 @@
         }
       }
     },
+    "Remove from Selection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Auswahl entfernen"
+          }
+        }
+      }
+    },
     "Remove from search scope" : {
       "localizations" : {
         "de" : {
@@ -5576,6 +5626,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle einen Treffer, um ihn hier anzusehen."
+          }
+        }
+      }
+    },
+    "Selected Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gewählte Ordner"
           }
         }
       }
@@ -7517,6 +7577,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“"
+          }
+        }
+      }
+    },
+    "“%@” is already included in “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ liegt schon in „%@“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” is already included in “%2$@”."
+          }
+        }
+      }
+    },
+    "“%@” is already included." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist schon enthalten."
           }
         }
       }

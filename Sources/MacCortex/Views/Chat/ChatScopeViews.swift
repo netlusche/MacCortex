@@ -44,6 +44,17 @@ struct ChatScopeChip: View {
             }
         }
 
+        if case .folders(let folders) = scope {
+            Divider()
+            SelectedFoldersSection(
+                folders: folders,
+                onRemove: { chat.removeScopeFolder($0) },
+                onOnly: { chat.setScope(.folders([$0])) }
+            )
+            Button("Add Folders …", action: addFolders)
+            Divider()
+        }
+
         Menu("Collections") {
             ForEach(collections.summaries) { summary in
                 let candidate = ChatScope.collection(id: summary.collection.id, name: summary.collection.name)
@@ -75,6 +86,14 @@ struct ChatScopeChip: View {
                 }
             }
         }
+    }
+
+    private func addFolders() {
+        guard let choice = ScopeFolders.choose(
+            message: String(localized: "Choose folders to add to the selection."),
+            roots: ScopeFolders.indexedRoots(settings)
+        ) else { return }
+        chat.addScopeFolders(choice.accepted, rejected: choice.rejected)
     }
 
     private func chooseFolders() {

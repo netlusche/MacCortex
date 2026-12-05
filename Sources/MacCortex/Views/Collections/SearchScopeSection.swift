@@ -138,6 +138,23 @@ enum ScopeFolders {
         return (chosen.filter { isIndexed($0, roots: roots) }, chosen.filter { !isIndexed($0, roots: roots) })
     }
 
+    /// Hinweis nach dem Hinzufügen: Ordner außerhalb des Index und solche, die schon enthalten waren. nil = alles gut.
+    static func selectionNotice(rejected: [String], covered: [(folder: String, by: String)]) -> String? {
+        var parts: [String] = []
+        if !rejected.isEmpty { parts.append(rejectedMessage(rejected)) }
+        if let first = covered.first {
+            let name = CollectionFolders.displayName(first.folder)
+            if covered.count > 1 {
+                parts.append(String(localized: "\(covered.count) of the folders are already included."))
+            } else if first.folder == first.by {
+                parts.append(String(localized: "“\(name)” is already included."))
+            } else {
+                parts.append(String(localized: "“\(name)” is already included in “\(CollectionFolders.displayName(first.by))”."))
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
+    }
+
     static func rejectedMessage(_ rejected: [String]) -> String {
         let names = rejected.prefix(3).map { String(localized: "“\(CollectionFolders.displayName($0))”") }.joined(separator: ", ")
         return rejected.count == 1

@@ -293,11 +293,12 @@ final class ChatController {
     // MARK: Bereich
 
     /// Bereich des sichtbaren Chats ändern; gilt ab der nächsten Frage und wird mit dem Chat gespeichert.
-    func setScope(_ newScope: ChatScope) {
+    /// `remember`: unter „Zuletzt benutzt“ merken (nicht beim Entfernen einzelner Ordner).
+    func setScope(_ newScope: ChatScope, remember: Bool = true) {
         scopeNotice = nil
         guard newScope != scope else { return }
         scope = newScope
-        settings.rememberChatScope(newScope)
+        if remember { settings.rememberChatScope(newScope) }
         let chatID = currentChatID
         if let index = chats.firstIndex(where: { $0.id == chatID }) {
             chats[index].scope = newScope
@@ -320,6 +321,23 @@ final class ChatController {
     /// Ordner aus der Auswahl, die nicht im Index liegen.
     func reportRejectedFolders(_ rejected: [String]) {
         scopeNotice = rejected.isEmpty ? nil : ScopeFolders.rejectedMessage(rejected)
+    }
+
+    /// Ordner zum Ordnerbereich hinzufügen (bei „alle Dokumente“ wird es einer); Hinweis für Ordner außerhalb
+    /// des Index und solche, die schon enthalten sind.
+    func addScopeFolders(_ accepted: [String], rejected: [String]) {
+        let current: [String]
+        if case .folders(let folders) = scope { current = folders } else { current = [] }
+        let result = CollectionFolders.adding(accepted, to: current)
+        if !result.folders.isEmpty { setScope(.folders(result.folders)) }
+        scopeNotice = ScopeFolders.selectionNotice(rejected: rejected, covered: result.covered)
+    }
+
+    /// Einen Ordner aus dem Bereich nehmen; der letzte führt zurück zu allen Dokumenten.
+    func removeScopeFolder(_ folder: String) {
+        guard case .folders(let folders) = scope else { return }
+        let rest = CollectionFolders.removing(folder, from: folders)
+        setScope(rest.isEmpty ? .all : .folders(rest), remember: false)
     }
 
     /// Bereich, der vor dieser Frage im Verlauf angezeigt wird – wenn er sich gegenüber der vorigen Frage

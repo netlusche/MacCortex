@@ -184,6 +184,37 @@ enum CollectionFolders {
         return result
     }
 
+    /// Ordner zu einer Auswahl hinzufügen (ohne Doppelte, Unterordner gehen im übergeordneten auf).
+    /// `covered`: neue Ordner, die schon enthalten waren – mit dem Ordner der Auswahl, der sie enthält.
+    static func adding(_ new: [String], to folders: [String]) -> (folders: [String], covered: [(folder: String, by: String)]) {
+        let existing = folders.map(normalized)
+        var covered: [(folder: String, by: String)] = []
+        for folder in new.map(normalized) {
+            if let container = existing.first(where: { folder == $0 || folder.hasPrefix($0 + "/") }) {
+                covered.append((folder, container))
+            }
+        }
+        return (withoutNested(existing + new), covered)
+    }
+
+    /// Ordner aus einer Auswahl entfernen; leer = keine Einschränkung mehr.
+    static func removing(_ folder: String, from folders: [String]) -> [String] {
+        let folder = normalized(folder)
+        return folders.filter { normalized($0) != folder }
+    }
+
+    /// Anzeigenamen für eine Liste; gleiche Namen bekommen den übergeordneten Ordner in Klammern.
+    static func distinctNames(_ folders: [String]) -> [String: String] {
+        let names = folders.map(displayName)
+        var result: [String: String] = [:]
+        for (folder, name) in zip(folders, names) {
+            let isDuplicate = names.filter { $0 == name }.count > 1
+            let parent = displayName((normalized(folder) as NSString).deletingLastPathComponent)
+            result[folder] = isDuplicate ? "\(name) (\(parent))" : name
+        }
+        return result
+    }
+
     /// Bis zu `levels` übergeordnete Ordner einer Datei, der nächste zuerst – nie oberhalb des Benutzerordners.
     static func ancestors(of path: String, levels: Int = 3, home: String = NSHomeDirectory()) -> [String] {
         var result: [String] = []

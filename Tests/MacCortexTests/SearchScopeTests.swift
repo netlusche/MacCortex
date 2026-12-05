@@ -188,3 +188,34 @@ private struct AxisEmbedder: TextEmbedder {
         texts.map { $0.lowercased().contains("steuer") ? [0, 1] : [1, 0] }
     }
 }
+
+@Suite("Ordnerauswahl bearbeiten")
+struct FolderSelectionEditingTests {
+    @Test func addsFoldersAndReportsCoveredOnes() {
+        let result = CollectionFolders.adding(["/r/b", "/r/a/x", "/r/c/"], to: ["/r/a", "/r/b"])
+        #expect(result.folders == ["/r/a", "/r/b", "/r/c"])
+        #expect(result.covered.map(\.folder) == ["/r/b", "/r/a/x"])
+        #expect(result.covered.map(\.by) == ["/r/b", "/r/a"])
+        // Ein übergeordneter Ordner ersetzt seine Unterordner.
+        #expect(CollectionFolders.adding(["/r"], to: ["/r/a", "/r/b"]).folders == ["/r"])
+        #expect(CollectionFolders.adding(["/r"], to: ["/r/a", "/r/b"]).covered.isEmpty)
+    }
+
+    @Test func removesFolders() {
+        #expect(CollectionFolders.removing("/r/a/", from: ["/r/a", "/r/b"]) == ["/r/b"])
+        #expect(CollectionFolders.removing("/r/a", from: ["/r/a"]).isEmpty)
+    }
+
+    @Test func distinguishesEqualNames() {
+        let names = CollectionFolders.distinctNames(["/r/2023/Versicherungen", "/r/2024/Versicherungen", "/r/Steuer"])
+        #expect(names["/r/2023/Versicherungen"] == "Versicherungen (2023)")
+        #expect(names["/r/2024/Versicherungen"] == "Versicherungen (2024)")
+        #expect(names["/r/Steuer"] == "Steuer")
+    }
+
+    @Test func noticeNamesRejectedAndCoveredFolders() {
+        #expect(ScopeFolders.selectionNotice(rejected: [], covered: []) == nil)
+        let notice = ScopeFolders.selectionNotice(rejected: [], covered: [("/r/a/x", "/r/a")]) ?? ""
+        #expect(notice.contains("x") && notice.contains("a"))
+    }
+}

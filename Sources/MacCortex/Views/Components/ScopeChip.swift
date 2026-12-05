@@ -69,3 +69,27 @@ struct CheckedMenuButton: View {
         }
     }
 }
+
+/// Gewählte Ordner im Menü eines Bereichs- oder Filter-Chips – erst ab zwei Ordnern, je Ordner ein Untermenü
+/// zum Entfernen oder Beschränken. Gleiche Namen bekommen den übergeordneten Ordner in Klammern.
+struct SelectedFoldersSection: View {
+    let folders: [String]
+    let onRemove: (String) -> Void
+    let onOnly: (String) -> Void
+
+    var body: some View {
+        if folders.count > 1 {
+            let names = CollectionFolders.distinctNames(folders)
+            Section("Selected Folders") {
+                ForEach(folders, id: \.self) { folder in
+                    Menu {
+                        Button("Remove from Selection") { onRemove(folder) }
+                        Button("Only This Folder") { onOnly(folder) }
+                    } label: {
+                        Label(names[folder] ?? CollectionFolders.displayName(folder), systemImage: "folder")
+                    }
+                }
+            }
+        }
+    }
+}
