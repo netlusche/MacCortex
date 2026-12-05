@@ -157,7 +157,7 @@ Einmalig eine lokale Signatur-Identität anlegen – damit bleiben Ordnerzugriff
 scripts/create-signing-identity.sh
 ```
 
-Bauen, nach `~/Applications` installieren und starten:
+Bauen, installieren und starten – ersetzt eine vorhandene App in `/Applications` (z. B. aus dem DMG), sonst nach `~/Applications`:
 
 ```bash
 scripts/build-app.sh --install --open

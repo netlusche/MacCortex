@@ -4,7 +4,8 @@
 #   scripts/build-app.sh            # Release-Build nach build/MacCortex.app
 #   scripts/build-app.sh debug      # Debug-Build
 #   scripts/build-app.sh --open     # bauen und danach starten
-#   scripts/build-app.sh --install  # bauen und nach ~/Applications installieren (für „Beim Anmelden starten“)
+#   scripts/build-app.sh --install  # bauen und installieren (für „Beim Anmelden starten“): ersetzt die
+#                                   # vorhandene App in /Applications (z. B. aus dem DMG), sonst ~/Applications
 #
 # Signatur: mit der Identität „MacCortex Local Signing“ (siehe scripts/create-signing-identity.sh),
 # andernfalls ad hoc. Eine andere Identität (z. B. später die Developer ID) über MACCORTEX_SIGN_IDENTITY.
@@ -89,7 +90,12 @@ if [[ $INSTALL -eq 1 || $OPEN_AFTER_BUILD -eq 1 ]]; then
 fi
 
 if [[ $INSTALL -eq 1 ]]; then
-  TARGET_DIR="$HOME/Applications"
+  # Es soll nur eine MacCortex-App geben: Liegt schon eine in /Applications (etwa aus dem DMG), wird sie ersetzt.
+  if [[ -d "/Applications/${APP_NAME}.app" ]]; then
+    TARGET_DIR="/Applications"
+  else
+    TARGET_DIR="$HOME/Applications"
+  fi
   TARGET="$TARGET_DIR/${APP_NAME}.app"
   mkdir -p "$TARGET_DIR"
   # Nur die eigene, zuvor installierte App wird ersetzt. Verschieben statt kopieren,
@@ -97,6 +103,9 @@ if [[ $INSTALL -eq 1 ]]; then
   rm -rf "$TARGET"
   mv "$APP_DIR" "$TARGET"
   echo "✓ Installiert: $TARGET"
+  if [[ "$TARGET_DIR" == "/Applications" && -d "$HOME/Applications/${APP_NAME}.app" ]]; then
+    echo "⚠︎ Zweite Kopie in ~/Applications – bitte entfernen, sonst weiß macOS nicht, welche es startet." >&2
+  fi
   APP_DIR="$TARGET"
 fi
 

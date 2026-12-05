@@ -157,7 +157,7 @@ Create a local signing identity once — this keeps folder permissions and the l
 scripts/create-signing-identity.sh
 ```
 
-Build, install to `~/Applications` and launch:
+Build, install and launch — replaces an existing app in `/Applications` (e.g. from the DMG), otherwise installs to `~/Applications`:
 
 ```bash
 scripts/build-app.sh --install --open
