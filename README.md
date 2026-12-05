@@ -24,7 +24,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.8.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
+> MacCortex is in early development (**v0.9.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
 https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 

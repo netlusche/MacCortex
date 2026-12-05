@@ -24,7 +24,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.8.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
+> MacCortex ist in früher Entwicklung (**v0.9.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
 https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 
