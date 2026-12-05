@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 | 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
 | ⚡ **Incremental & automatic sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. New and changed files are picked up while the app runs and synced about 30 seconds after the last change. Moved, renamed and copied files are recognised by their content and taken over without re-reading; collections and chat sources follow the new location. Cloud placeholders are skipped, never downloaded. |
-| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range. |
+| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range; **similar documents** by right-click. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
@@ -204,6 +204,12 @@ scripts/build-app.sh --install --open
 - **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one; **Add Folders …** extends the selection instead of replacing it.
 - **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document.
 - If nothing matches, **Remove Filters** brings back all results. Preview and large preview show the filtered results.
+
+### Similar documents
+
+- Right-click a search result, a chat source or a document in a collection → **Similar Documents**. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip.
+- Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once. Filters apply here too.
+- ✕ on the chip or <kbd>esc</kbd> returns to the previous search with its results and selection; typing starts a new search.
 
 ### Preview
 
@@ -498,7 +504,7 @@ _Chat understands folders and collections_
 
 _Search_
 - [x] 🔍 Filters for file type, folder and time range
-- [ ] 🧲 “Similar documents” — right-click a result
+- [x] 🧲 “Similar documents” — right-click a result
 
 **Later**
 - [ ] 🗂️ Folder questions without a topic (“Which folders are there?”) — overview of the top folder levels with file counts

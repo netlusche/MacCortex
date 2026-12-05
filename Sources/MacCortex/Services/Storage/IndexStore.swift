@@ -303,6 +303,35 @@ actor IndexStore {
         return counts
     }
 
+    /// Datei je Abschnitt – schlank, ohne Text (für „Ähnliche Dokumente“).
+    func chunkPaths(ids: [Int64]) throws -> [Int64: String] {
+        guard !ids.isEmpty else { return [:] }
+        let statement = try database.prepare("""
+            SELECT c.id, f.path FROM chunks c JOIN files f ON f.id = c.file_id
+            WHERE c.id IN (SELECT value FROM json_each(?))
+            """)
+        try statement.bind([.text("[" + ids.map(String.init).joined(separator: ",") + "]")])
+        var result: [Int64: String] = [:]
+        while try statement.step() {
+            if let path = statement.text(1) { result[statement.int64(0)] = path }
+        }
+        return result
+    }
+
+    /// Prüfwert des Inhalts je Pfad – gleiche Werte = identische Kopien.
+    func contentHashes(paths: [String]) throws -> [String: String] {
+        guard !paths.isEmpty else { return [:] }
+        let statement = try database.prepare(
+            "SELECT path, content_hash FROM files WHERE path IN (SELECT value FROM json_each(?)) AND content_hash IS NOT NULL"
+        )
+        try statement.bind([.text(Self.jsonArray(paths))])
+        var result: [String: String] = [:]
+        while try statement.step() {
+            if let path = statement.text(0), let hash = statement.text(1) { result[path] = hash }
+        }
+        return result
+    }
+
     /// Änderungsdatum (`mtime`) je Pfad – für die Datumsangabe in der Trefferliste.
     func modificationDates(paths: [String]) throws -> [String: Double] {
         guard !paths.isEmpty else { return [:] }

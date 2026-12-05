@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
 | ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Verschobene, umbenannte und kopierte Dateien werden am Inhalt erkannt und ohne erneutes Einlesen übernommen; Mappen und Chat-Quellen folgen dem neuen Ort. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
-| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum. |
+| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum; **ähnliche Dokumente** per Rechtsklick. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
@@ -204,6 +204,12 @@ scripts/build-app.sh --install --open
 - **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen; **Ordner hinzufügen …** ergänzt die Auswahl, statt sie zu ersetzen.
 - **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument.
 - Passt nichts, holt **Filter entfernen** alle Treffer zurück. Vorschau und große Vorschau zeigen die gefilterten Treffer.
+
+### Ähnliche Dokumente
+
+- Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente**. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel.
+- Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal. Die Filter gelten auch hier.
+- ✕ an der Kapsel oder <kbd>esc</kbd> führt zurück zur vorigen Suche mit Treffern und Auswahl; Tippen startet eine neue Suche.
 
 ### Vorschau
 
@@ -498,7 +504,7 @@ _Chat versteht Ordner und Mappen_
 
 _Suche_
 - [x] 🔍 Filter nach Dateityp, Ordner und Zeitraum
-- [ ] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
+- [x] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
 
 **Später**
 - [ ] 🗂️ Ordnerfragen ohne Thema („Welche Ordner gibt es?“) – Übersicht der oberen Ordnerebenen mit Dateizahl

@@ -18,8 +18,16 @@ final class SearchController {
     static let debounce: Duration = .milliseconds(400)
 
     var query = "" {
-        didSet { if query != oldValue { scheduleSearch() } }
+        didSet {
+            guard query != oldValue, !isSettingQuery else { return }
+            // Tippen beendet „Ähnliche Dokumente“ und startet eine normale Suche.
+            if similarSource != nil { leaveSimilar() }
+            scheduleSearch()
+        }
     }
+
+    /// „Ähnliche Dokumente“: Pfad des Ausgangsdokuments, solange die Liste ähnliche Dokumente zeigt.
+    private(set) var similarSource: String?
 
     private(set) var phase: Phase = .idle
     private(set) var results: [DocumentResult] = []
@@ -52,6 +60,9 @@ final class SearchController {
     @ObservationIgnored private var filteredIndex: (filter: ResolvedSearchFilter, index: VectorIndex)?
     /// Zählt neu geladene Indizes – ein eingeschränkter Index vom alten Stand wird nicht gemerkt.
     @ObservationIgnored private var indexGeneration = 0
+    /// Die Suche vor „Ähnliche Dokumente“ – ✕ bzw. esc stellt sie wieder her.
+    @ObservationIgnored private var savedSearch: (query: String, results: [DocumentResult], terms: [String], phase: Phase, duration: TimeInterval?)?
+    @ObservationIgnored private var isSettingQuery = false
 
     init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController) {
         self.settings = settings
@@ -94,7 +105,83 @@ final class SearchController {
 
     func searchNow() {
         debounceTask?.cancel()
-        startSearch(query)
+        if similarSource != nil {
+            startSimilarSearch()
+        } else {
+            startSearch(query)
+        }
+    }
+
+    // MARK: Ähnliche Dokumente
+
+    /// Zeigt Dokumente, die diesem ähneln; die bisherige Suche wird gemerkt.
+    func showSimilar(to path: String) {
+        if similarSource == nil {
+            savedSearch = (query, results, terms, phase, lastDuration)
+        }
+        similarSource = path
+        debounceTask?.cancel()
+        setQuerySilently("")
+        startSimilarSearch()
+    }
+
+    /// Zurück zur Suche davor (✕ bzw. esc).
+    func endSimilar() {
+        guard similarSource != nil else { return }
+        let saved = savedSearch
+        leaveSimilar()
+        if let saved, saved.phase != .searching {
+            setQuerySilently(saved.query)
+            results = saved.results
+            terms = saved.terms
+            lastDuration = saved.duration
+            phase = saved.phase
+        } else {
+            setQuerySilently(saved?.query ?? "")
+            results = []
+            terms = []
+            phase = .idle
+            if saved != nil { scheduleSearch() }
+        }
+    }
+
+    private func leaveSimilar() {
+        searchTask?.cancel()
+        similarSource = nil
+        savedSearch = nil
+    }
+
+    private func setQuerySilently(_ text: String) {
+        isSettingQuery = true
+        query = text
+        isSettingQuery = false
+    }
+
+    private func startSimilarSearch() {
+        guard let source = similarSource, let store = indexing.store, !modelMismatch else { return }
+        searchTask?.cancel()
+        phase = .searching
+        searchTask = Task { [weak self] in
+            guard let self else { return }
+            let started = Date()
+            let filter = self.filter.resolved()
+            do {
+                let restricted = try await self.index(for: filter, store: store)
+                guard !Task.isCancelled else { return }
+                let found = try await SimilarDocumentFinder(store: store).find(similarTo: source, full: self.index, in: restricted)
+                guard !Task.isCancelled, self.similarSource == source else { return }
+                self.results = found
+                self.terms = []
+                self.lastDuration = Date().timeIntervalSince(started)
+                self.phase = found.isEmpty ? .noResults : .results
+            } catch is CancellationError {
+                return
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.results = []
+                self.phase = .failed(error.localizedDescription)
+            }
+        }
     }
 
     private func scheduleSearch() {

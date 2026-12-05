@@ -230,6 +230,8 @@ private struct FolderRow: View {
 /// Eine Datei mit ihren Fundstellen als Plaketten.
 private struct SourceFileGroup: View {
     @Environment(ChatController.self) private var chat
+    @Environment(SearchController.self) private var search
+    @Environment(AppCoordinator.self) private var coordinator
     let turnID: ChatTurn.ID
     let sources: [ChatSource]
     let cited: Set<Int>
@@ -277,6 +279,10 @@ private struct SourceFileGroup: View {
             Button("Show in Preview") { chat.showPreview(first, in: turnID) }
             Button("Open") { chat.openSource(first) }
             Button("Reveal in Finder") { chat.revealSource(first) }
+            Button("Similar Documents") {
+                search.showSimilar(to: first.path)
+                coordinator.show(.search)
+            }
             Divider()
             AddToCollectionMenu(
                 document: CollectionDocument(path: first.path, location: first.location, passage: first.text),

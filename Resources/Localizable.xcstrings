@@ -452,6 +452,16 @@
         }
       }
     },
+    "%lld similar documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld ähnliche Dokumente"
+          }
+        }
+      }
+    },
     "%lld subcategories" : {
       "localizations" : {
         "de" : {
@@ -684,6 +694,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Seite · A4"
+          }
+        }
+      }
+    },
+    "1 similar document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 ähnliches Dokument"
           }
         }
       }
@@ -1314,12 +1334,42 @@
         }
       }
     },
+    "Back to Search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Suche"
+          }
+        }
+      }
+    },
     "Back to Suggestions" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zurück zu den Vorschlägen"
+          }
+        }
+      }
+    },
+    "Back to the previous search" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur vorigen Suche"
+          }
+        }
+      }
+    },
+    "Back to the previous search (esc)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur vorigen Suche (esc)"
           }
         }
       }
@@ -4024,12 +4074,32 @@
         }
       }
     },
+    "No other document in the index is close enough in content." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein anderes Dokument im Index ist inhaltlich nah genug."
+          }
+        }
+      }
+    },
     "No papers yet:" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Unterlagen:"
+          }
+        }
+      }
+    },
+    "No similar documents found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine ähnlichen Dokumente gefunden"
           }
         }
       }
@@ -4150,6 +4220,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zu diesen Filtern passt nichts. Versuche andere Wörter oder entferne die Filter."
+          }
+        }
+      }
+    },
+    "Nothing similar matches these filters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu diesen Filtern passt nichts Ähnliches."
           }
         }
       }
@@ -5902,6 +5982,26 @@
         }
       }
     },
+    "Similar Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnliche Dokumente"
+          }
+        }
+      }
+    },
+    "Similar to “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnlich wie „%@“"
+          }
+        }
+      }
+    },
     "Slide %@" : {
       "localizations" : {
         "de" : {
@@ -6988,6 +7088,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schalte unten mindestens einen Ordner ein, um zu synchronisieren."
+          }
+        }
+      }
+    },
+    "Type to search instead …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen für eine neue Suche …"
           }
         }
       }

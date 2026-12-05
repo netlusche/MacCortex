@@ -61,6 +61,23 @@ struct VectorIndex: Sendable {
         return allowedRows?[row] ?? true
     }
 
+    /// Normierter Vektor eines Abschnitts – unabhängig vom Suchbereich (für „Ähnliche Dokumente“).
+    func vector(of chunkID: Int64) -> [Float]? {
+        guard let row = rowByChunkID[chunkID], dimensions > 0 else { return nil }
+        return Array(matrix[(row * dimensions)..<((row + 1) * dimensions)])
+    }
+
+    /// Normierter Mittelwert mehrerer Vektoren; nil bei leerer Liste.
+    static func mean(_ vectors: [[Float]]) -> [Float]? {
+        guard let first = vectors.first else { return nil }
+        var sum = [Float](repeating: 0, count: first.count)
+        for vector in vectors where vector.count == sum.count {
+            vDSP_vadd(sum, 1, vector, 1, &sum, 1, vDSP_Length(sum.count))
+        }
+        sum.withUnsafeMutableBufferPointer { normalize($0.baseAddress!, count: $0.count) }
+        return sum
+    }
+
     /// Cosine-Ähnlichkeit einzelner Chunks zur Anfrage (z. B. für reine Stichworttreffer).
     func similarity(of ids: [Int64], to query: [Float]) -> [Int64: Float] {
         guard !isEmpty, query.count == dimensions else { return [:] }

@@ -8,6 +8,7 @@ struct CollectionDetailView: View {
     @Environment(ChatController.self) private var chat
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(LargePreviewController.self) private var largePreview
+    @Environment(SearchController.self) private var search
     @State private var tab: CollectionItemStatus = .suggested
     @State private var selection: Set<CollectionItem.ID> = []
     @State private var didChooseInitialTab = false
@@ -771,6 +772,11 @@ struct CollectionDetailView: View {
             Button("Open") { collections.openFile(item) }
             Button("Reveal in Finder") { collections.revealInFinder(item) }
             Button("Copy Path") { collections.copyPath(item) }
+            Divider()
+            Button("Similar Documents") {
+                search.showSimilar(to: item.path)
+                coordinator.show(.search)
+            }
         }
     }
 

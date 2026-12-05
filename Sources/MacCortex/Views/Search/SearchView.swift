@@ -46,6 +46,12 @@ struct SearchView: View {
             }
         }
         .onChange(of: selection) { previewPassageID = nil }
+        .onChange(of: search.similarSource) { old, new in
+            // Zurück aus „Ähnliche Dokumente“: das Ausgangsdokument wieder auswählen.
+            guard new == nil, let old else { return }
+            selection = search.results.contains { $0.id == old } ? old : nil
+            if selection != nil { focus = .results }
+        }
         .onChange(of: search.query) {
             collections.dismissAddition(from: .search)
             search.folderNotice = nil
@@ -146,7 +152,12 @@ struct SearchView: View {
                 .font(.title3)
                 .foregroundStyle(.secondary)
 
-            TextField("Ask your Second Brain …", text: query)
+            if let source = search.similarSource {
+                SimilarSourceChip(path: source) { search.endSimilar() }
+            }
+
+            let placeholder: LocalizedStringKey = search.similarSource == nil ? "Ask your Second Brain …" : "Type to search instead …"
+            TextField(placeholder, text: query)
                 .textFieldStyle(.plain)
                 .font(.title3)
                 .focused($focus, equals: .field)
@@ -158,6 +169,10 @@ struct SearchView: View {
                     return .handled
                 }
                 .onKeyPress(.escape) {
+                    if search.similarSource != nil {
+                        search.endSimilar()
+                        return .handled
+                    }
                     guard !search.query.isEmpty else { return .ignored }
                     search.clear()
                     return .handled
@@ -210,6 +225,19 @@ struct SearchView: View {
                     systemImage: "sparkle.magnifyingglass",
                     description: Text("Describe what you’re looking for – a whole question works well.\n↓ selects a result · Space shows the preview · ⏎ opens · ⌘⏎ reveals in Finder")
                 )
+            case .noResults where search.similarSource != nil:
+                ContentUnavailableView {
+                    Label("No similar documents found", systemImage: "doc.on.doc")
+                } description: {
+                    Text(search.filter.isEmpty
+                         ? "No other document in the index is close enough in content."
+                         : "Nothing similar matches these filters.")
+                } actions: {
+                    if !search.filter.isEmpty {
+                        Button("Remove Filters") { search.removeFilters() }
+                    }
+                    Button("Back to Search") { search.endSimilar() }
+                }
             case .noResults where !search.filter.isEmpty:
                 ContentUnavailableView {
                     Label("No matching passages found", systemImage: "line.3.horizontal.decrease.circle")
@@ -269,6 +297,8 @@ struct SearchView: View {
                     Button("Open") { search.open(result) }
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
+                    Button("Similar Documents") { search.showSimilar(to: result.path) }
+                    Divider()
                     Button("Copy Path") { search.copyPath(result) }
                     Button("Search Only in This Folder") { search.searchOnly(inFolderOf: result) }
                         .disabled(search.filter.folders == [(result.path as NSString).deletingLastPathComponent])
@@ -301,6 +331,11 @@ struct SearchView: View {
                 focus = .field
                 return .handled
             }
+            .onKeyPress(.escape) {
+                guard search.similarSource != nil else { return .ignored }
+                search.endSimilar()
+                return .handled
+            }
         }
         .collectionAdditionNotice(for: .search)
         .newCategoryPrompt(for: .search)
@@ -308,7 +343,11 @@ struct SearchView: View {
 
     private var summary: String {
         let count = search.results.count
-        var text = count == 1 ? String(localized: "1 document") : String(localized: "\(count) documents")
+        var text = if search.similarSource != nil {
+            count == 1 ? String(localized: "1 similar document") : String(localized: "\(count) similar documents")
+        } else {
+            count == 1 ? String(localized: "1 document") : String(localized: "\(count) documents")
+        }
         if let duration = search.lastDuration {
             text += " · \(String(format: "%.2f", duration)) s"
         }
@@ -332,5 +371,37 @@ struct SearchView: View {
     private func result(for id: DocumentResult.ID?) -> DocumentResult? {
         guard let id else { return nil }
         return search.results.first { $0.id == id }
+    }
+}
+
+/// Ausgangsdokument von „Ähnliche Dokumente“ im Suchfeld; ✕ führt zurück zur Suche davor.
+private struct SimilarSourceChip: View {
+    let path: String
+    let onClose: () -> Void
+
+    private var name: String { (path as NSString).lastPathComponent }
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Label {
+                Text("Similar to “\(name)”")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(maxWidth: 340)
+            } icon: {
+                Image(systemName: "doc.on.doc")
+            }
+            .help((path as NSString).abbreviatingWithTildeInPath)
+
+            Button(action: onClose) {
+                Image(systemName: "xmark.circle.fill")
+            }
+            .buttonStyle(.plain)
+            .help("Back to the previous search (esc)")
+            .accessibilityLabel("Back to the previous search")
+        }
+        .scopeChipStyle(isActive: true)
+        // So breit wie nötig, lange Namen werden in der Mitte gekürzt.
+        .fixedSize()
     }
 }
