@@ -231,6 +231,7 @@ Eine Mappe sammelt die Dokumente zu einem Thema, z. B. „Agiles Projektmanageme
 - ➕ **Anlegen:** *Mappen* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), Thema und optional einen Namen eingeben. MacCortex durchsucht deinen Index nach Bedeutung und nach Stichwörtern und listet Vorschläge auf.
 - 📁 **Suchbereich:** beim Anlegen oder Bearbeiten *Alle Ordner im Index* oder *Nur bestimmte Ordner* (samt Unterordnern) – z. B. nur „Finanzen“. Wählbar sind Ordner, die im Index liegen. In der Mappe steht dann „Durchsucht nur: …“.
 - ✅ **Prüfen:** Reiter *Vorschläge* · *In der Mappe* · *Ausgeschlossen*. <kbd>↩</kbd> nimmt auf, <kbd>⌫</kbd> schließt aus, <kbd>Leertaste</kbd> zeigt die Vorschau; Mehrfachauswahl ist möglich. Identische Kopien erscheinen nur einmal; ganze Ordner lassen sich über das Kontextmenü aus den Vorschlägen ausblenden.
+- ➕ **Aus Suche und Chat hinzufügen:** Rechtsklick auf einen Treffer der Suche oder eine Quelle im Chat → *Zu einer Mappe hinzufügen* → Mappe wählen; bei einer Notfallmappe auch Kategorie und Unterkategorie, oder *Neue Kategorie …* / *Neue Unterkategorie …* (der Name dient bei der nächsten Aktualisierung auch als Suchbegriff). Ein Häkchen zeigt, wo das Dokument schon liegt. Dasselbe Menü steckt im Mappen-Symbol oben in der Vorschau. Ein Hinweis bestätigt es, mit *Öffnen* und *Rückgängig*; er bleibt bis zur nächsten Suche oder Frage stehen. War das Dokument ein Vorschlag oder ausgeschlossen, wird es aufgenommen; identische Kopien werden erkannt. In der Mappe trägt es die Marke *Selbst hinzugefügt*, solange die Suche der Mappe es nicht selbst findet; beim Aktualisieren bleibt es erhalten.
 - 🔄 **Aktualisieren** findet neue passende Dokumente und markiert sie als neu – deine Entscheidungen bleiben erhalten, auch wenn du das Thema änderst.
 - ⋯ **Aktionen:** Der ⋯-Knopf neben jeder Mappe (oder ein Rechtsklick) bietet Aktualisieren, Bearbeiten und Löschen. Beim Löschen einer Mappe bleiben deine Dateien unberührt.
 - 📝 **Übersicht** (Umschalter *Dokumente | Übersicht*): Kurzbeschreibungen je Dokument und eine Zusammenfassung des Themas mit klickbaren Quellenverweisen `[1]`, auf Knopfdruck geschrieben von deinem lokalen Chat-Modell. Prüfe und bearbeite sie, bevor du eine Mappe weitergibst; deine eigenen Texte werden nie überschrieben. Die Zusammenfassung lässt sich weglassen.
@@ -474,10 +475,13 @@ _Index immer aktuell_
 - [x] 🔄 Automatischer Abgleich – Änderungen in den eingelesenen Ordnern werden im laufenden Betrieb erkannt; nur geänderte Dateien werden neu eingelesen
 - [x] 📦 Verschieben und Umbenennen ohne Neuberechnung – vorhandene Ergebnisse werden anhand des Inhalts wiederverwendet
 
+_Vorschau_
+- [ ] 🔎 Große Vorschau – Knopf „Vergrößern“ bzw. Doppelklick auf den Kopf der Vorschau öffnet eine große Ansicht über der App, mit markierter Fundstelle und den Knöpfen Öffnen, Im Finder zeigen und Zu einer Mappe hinzufügen; <kbd>Esc</kbd> schließt sie
+
 _Chat versteht Ordner und Mappen_
 - [x] 📂 Ordnerfragen im Chat – z. B. „Welche Ordner brauche ich für eine Notfallmappe?“; der Chat bekommt eine Übersicht passender Ordner mit Trefferzahl und Beispieldateien und nennt nur Ordner, die es wirklich gibt; Quellen zeigen ihren Ordnerpfad
 - [x] 💼 Chat auf eine Mappe oder bestimmte Ordner beschränken
-- [ ] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
+- [x] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
 - [ ] 💬 Bessere Folgefragen im Chat – Quellen der vorigen Antwort wiederverwenden, optional Umformulierung durch das Modell
 - [ ] 📤 Chat als Markdown oder PDF exportieren
 
@@ -488,6 +492,7 @@ _Suche_
 **Später**
 - [ ] 🗂️ Ordnerfragen ohne Thema („Welche Ordner gibt es?“) – Übersicht der oberen Ordnerebenen mit Dateizahl
 - [ ] 🗃️ Archiv- und Ablageordner bei Ordnerfragen nachrangig behandeln – nur, falls sie im Alltag stören
+- [ ] 📌 Chat-Verlauf: angepinnte Chats deutlicher vom übrigen Verlauf absetzen
 - [ ] 🧮 Geringerer Speicherbedarf des Suchindex (platzsparenderes Zahlenformat) – erst, wenn er spürbar wird
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen

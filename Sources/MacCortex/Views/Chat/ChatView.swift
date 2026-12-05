@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ChatView: View {
     @Environment(ChatController.self) private var chat
+    @Environment(CollectionsController.self) private var collections
     @FocusState private var inputFocused: Bool
     @AppStorage("chatHistoryVisible") private var isHistoryVisible = true
 
@@ -26,7 +27,16 @@ struct ChatView: View {
             conversation
         }
         .inspector(isPresented: $chat.isPreviewVisible) {
-            DocumentPreview(target: chat.preview, placeholder: "Click a source to view it here.")
+            DocumentPreview(
+                target: chat.preview,
+                placeholder: "Click a source to view it here.",
+                headerAccessory: chat.preview.map { target in
+                    AnyView(AddToCollectionMenu(
+                        document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
+                        origin: .chat, style: .icon
+                    ))
+                }
+            )
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
         }
         .toolbar {
@@ -57,37 +67,47 @@ struct ChatView: View {
         .task {
             if !chat.isLoaded { await chat.loadChats() }
         }
+        .newCategoryPrompt(for: .chat)
+        .onChange(of: chat.turns.count) { collections.dismissAddition(from: .chat) }
+        .onChange(of: chat.currentChatID) { collections.dismissAddition(from: .chat) }
         .onAppear { inputFocused = true }
     }
 
     /// Der sichtbare Chat mit Eingabe. Alte Chats bleiben lesbar, auch ohne passenden Index.
     private var conversation: some View {
         VStack(spacing: 0) {
-            if !chat.turns.isEmpty {
-                transcript
-            } else if chat.modelMismatch {
-                ContentUnavailableView {
-                    Label("Index doesn’t match the embedding model", systemImage: "arrow.triangle.2.circlepath")
-                } description: {
-                    Text("Rebuild the index in the overview with the selected model.")
-                } actions: {
-                    Button("Go to Overview", action: onShowDashboard)
-                }
-            } else if !chat.hasIndex {
-                ContentUnavailableView {
-                    Label("Nothing indexed yet", systemImage: "books.vertical")
-                } description: {
-                    Text("Add a folder in the overview. Then you can ask questions about your documents here.")
-                } actions: {
-                    Button("Go to Overview", action: onShowDashboard)
-                }
-            } else {
-                emptyState
-            }
+            mainContent
+                .collectionAdditionNotice(for: .chat)
 
             Divider()
             notices
             inputBar
+        }
+    }
+
+    /// Verlauf, leerer Zustand oder Hinweis auf einen fehlenden Index.
+    @ViewBuilder
+    private var mainContent: some View {
+        if !chat.turns.isEmpty {
+            transcript
+        } else if chat.modelMismatch {
+            ContentUnavailableView {
+                Label("Index doesn’t match the embedding model", systemImage: "arrow.triangle.2.circlepath")
+            } description: {
+                Text("Rebuild the index in the overview with the selected model.")
+            } actions: {
+                Button("Go to Overview", action: onShowDashboard)
+            }
+        } else if !chat.hasIndex {
+            ContentUnavailableView {
+                Label("Nothing indexed yet", systemImage: "books.vertical")
+            } description: {
+                Text("Add a folder in the overview. Then you can ask questions about your documents here.")
+            } actions: {
+                Button("Go to Overview", action: onShowDashboard)
+            }
+        } else {
+            emptyState
         }
     }
 

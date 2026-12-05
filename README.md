@@ -231,6 +231,7 @@ A collection gathers the documents on one topic, e.g. “Agile project managemen
 - ➕ **Create:** *Collections* → **+** (<kbd>⌘</kbd> <kbd>N</kbd>), enter the topic and optionally a name. MacCortex searches your index by meaning and by keyword and lists suggestions.
 - 📁 **Search scope:** when creating or editing, choose *All folders in the index* or *Only specific folders* (including subfolders) — e.g. only “Finance”. Only folders inside your index can be chosen. The collection then shows “Searches only: …”.
 - ✅ **Review:** tabs *Suggestions* · *In Collection* · *Excluded*. <kbd>↩</kbd> adds, <kbd>⌫</kbd> excludes, <kbd>Space</kbd> shows the preview; multiple selection works. Identical copies are listed once; whole folders can be hidden from the suggestions via the context menu.
+- ➕ **Add from Search and Chat:** right-click a search result or a source in the chat → *Add to a Collection* → choose a collection; for an emergency folder also the category and subcategory, or *New Category …* / *New Subcategory …* (the name also serves as a search term on the next refresh). A checkmark shows where the document already is. The same menu sits behind the collection icon at the top of the preview. A notice confirms it, with *Open* and *Undo*; it stays until your next search or question. A suggested or excluded document is added; identical copies are recognised. In the collection it is marked *Added by You* as long as the collection’s own search doesn’t find it; refreshing keeps it.
 - 🔄 **Refresh** finds new matching documents and marks them as new — your decisions are kept, even after you change the topic.
 - ⋯ **Actions:** the ⋯ button next to each collection (or a right-click) offers refresh, edit and delete. Deleting a collection never touches your files.
 - 📝 **Overview** (switch *Documents | Overview*): short descriptions per document and a topic summary with clickable source references `[1]`, written by your local chat model on request. Edit them before you pass a collection on; your own texts are never overwritten. The summary can be left out.
@@ -474,10 +475,13 @@ _Always up-to-date index_
 - [x] 🔄 Automatic sync — changes in the indexed folders are picked up while the app runs; only changed files are re-indexed
 - [x] 📦 Move and rename without re-computing — existing results are reused based on the file content
 
+_Preview_
+- [ ] 🔎 Large preview — an “Enlarge” button or a double-click on the preview header opens a large view on top of the app, with the passage highlighted and buttons for Open, Reveal in Finder and Add to a Collection; <kbd>Esc</kbd> closes it
+
 _Chat understands folders and collections_
 - [x] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
 - [x] 💼 Limit the chat to a collection or specific folders
-- [ ] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
+- [x] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
 - [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
 - [ ] 📤 Export a chat as Markdown or PDF
 
@@ -488,6 +492,7 @@ _Search_
 **Later**
 - [ ] 🗂️ Folder questions without a topic (“Which folders are there?”) — overview of the top folder levels with file counts
 - [ ] 🗃️ Rank archive and storage folders lower in folder questions — only if they get in the way in practice
+- [ ] 📌 Chat history: set pinned chats apart more clearly from the rest of the history
 - [ ] 🧮 Lower memory use of the search index (more compact number format) — only once it becomes noticeable
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes

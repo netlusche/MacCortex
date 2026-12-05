@@ -33,6 +33,8 @@ struct CollectionItemRow: View {
                     }
                     if let name = item.folderMatch {
                         NameMatchBadge(name: name, isFileName: name == item.fileName)
+                    } else if item.score <= 0 {
+                        AddedByUserBadge()
                     } else {
                         RelevanceBadge(score: item.score)
                     }
@@ -156,5 +158,18 @@ struct NameMatchBadge: View {
             .overlay(Capsule().strokeBorder(.tertiary))
             .help(help)
             .accessibilityLabel(help)
+    }
+}
+
+/// Aus Suche oder Chat in die Mappe aufgenommen – die Suche der Mappe hat das Dokument (noch) nicht gefunden.
+struct AddedByUserBadge: View {
+    var body: some View {
+        Label("Added by You", systemImage: "hand.point.up.left")
+            .font(.badge.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .foregroundStyle(.secondary)
+            .overlay(Capsule().strokeBorder(.tertiary))
+            .help("You added this document from search or chat – the collection’s own search didn’t find it.")
     }
 }

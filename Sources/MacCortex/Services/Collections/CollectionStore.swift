@@ -303,20 +303,25 @@ actor CollectionStore {
     func setCategory(_ key: String?, paths: [String], in collectionID: Int64, now: Date = .now) throws {
         guard !paths.isEmpty else { return }
         try database.transaction {
-            let statement = try database.prepare("""
-                UPDATE collection_items SET category = ?, category_edited = 1 WHERE collection_id = ? AND path = ?
-                """)
-            for path in paths {
-                try statement.run([.optionalText(key), .int(collectionID), .text(path)])
-            }
-            // Unberührte automatische Einträge, die nur aus diesen Dokumenten stammen, wandern mit.
-            let moved = Set(paths)
-            for entry in try entries(in: collectionID)
-            where entry.isUntouched && !entry.documents.isEmpty && entry.documents.allSatisfy(moved.contains) {
-                try database.prepare("UPDATE emergency_entries SET category = ? WHERE id = ?")
-                    .run([.optionalText(key), .int(entry.id)])
-            }
+            try assignCategory(key, paths: paths, in: collectionID)
             try touch(collectionID, now: now)
+        }
+    }
+
+    /// Ohne eigene Transaktion: Kategorie setzen (vom Nutzer gewählt); unberührte automatische Einträge,
+    /// die nur aus diesen Dokumenten stammen, wandern mit.
+    private func assignCategory(_ key: String?, paths: [String], in collectionID: Int64) throws {
+        let statement = try database.prepare("""
+            UPDATE collection_items SET category = ?, category_edited = 1 WHERE collection_id = ? AND path = ?
+            """)
+        for path in paths {
+            try statement.run([.optionalText(key), .int(collectionID), .text(path)])
+        }
+        let moved = Set(paths)
+        for entry in try entries(in: collectionID)
+        where entry.isUntouched && !entry.documents.isEmpty && entry.documents.allSatisfy(moved.contains) {
+            try database.prepare("UPDATE emergency_entries SET category = ? WHERE id = ?")
+                .run([.optionalText(key), .int(entry.id)])
         }
     }
 
@@ -450,6 +455,94 @@ actor CollectionStore {
             try pruneEntries(in: collectionID, now: now)
             try touch(collectionID, now: now)
         }
+    }
+
+    /// „Zu einer Mappe hinzufügen“ aus Suche oder Chat: nimmt das Dokument auf – auch wenn es Vorschlag war
+    /// oder ausgeschlossen (bewusste Handlung). Gehört eine identische Kopie schon zur Mappe, wird deren Eintrag
+    /// genommen und der Pfad als Kopie ergänzt. `category` (Notfallmappe) gilt als vom Nutzer gewählt.
+    /// Ein neuer Eintrag hat keinen Ähnlichkeitswert (0) – bis eine Aktualisierung ihn selbst findet.
+    func addDocument(
+        _ document: CollectionDocument, category: String?, to collectionID: Int64, now: Date = .now
+    ) throws -> CollectionAddition {
+        try database.transaction {
+            let paths = document.allPaths
+            let wanted = Set(paths)
+            let matches = try items(in: collectionID).filter { item in
+                wanted.contains(item.path) || item.copies.contains(where: wanted.contains)
+            }
+            guard let item = Self.strongestDecision(matches) else {
+                try database.prepare("""
+                    INSERT INTO collection_items(collection_id, path, status, score, location, passage, keyword_match,
+                                                 is_new, added_at, copies, category, category_edited)
+                    VALUES (?, ?, 'accepted', 0, ?, ?, 0, 0, ?, ?, ?, ?)
+                    """)
+                    .run([
+                        .int(collectionID), .text(document.path), .optionalText(document.location), .text(document.passage),
+                        .double(now.timeIntervalSince1970), .text(Self.encodePaths(Array(paths.dropFirst()))),
+                        .optionalText(category), .int(category == nil ? 0 : 1)
+                    ])
+                try touch(collectionID, now: now)
+                return CollectionAddition(collectionID: collectionID, itemPath: document.path, outcome: .added, previous: nil)
+            }
+
+            var copies = item.copies
+            for path in paths where path != item.path && !copies.contains(path) { copies.append(path) }
+            let changesCategory = category != nil && category != item.category
+            let outcome: CollectionAddition.Outcome = switch item.status {
+            case .suggested: .accepted
+            case .rejected: .wasRejected
+            case .accepted: changesCategory ? .recategorized : .alreadyIn
+            }
+            try database.prepare("""
+                UPDATE collection_items SET status = 'accepted', is_new = 0, copies = ? WHERE collection_id = ? AND path = ?
+                """)
+                .run([.text(Self.encodePaths(copies)), .int(collectionID), .text(item.path)])
+            if let category, changesCategory || !item.categoryEdited {
+                try assignCategory(category, paths: [item.path], in: collectionID)
+            }
+            if outcome != .alreadyIn { try touch(collectionID, now: now) }
+            return CollectionAddition(collectionID: collectionID, itemPath: item.path, outcome: outcome, previous: item)
+        }
+    }
+
+    /// „Rückgängig“ für `addDocument`: entfernt einen neuen Eintrag bzw. stellt Status, Kopien und Kategorie wieder her.
+    func undo(_ addition: CollectionAddition, now: Date = .now) throws {
+        let id = addition.collectionID
+        try database.transaction {
+            if let previous = addition.previous {
+                try database.prepare("""
+                    UPDATE collection_items SET status = ?, is_new = ?, copies = ? WHERE collection_id = ? AND path = ?
+                    """)
+                    .run([
+                        .text(previous.status.rawValue), .int(previous.isNew ? 1 : 0),
+                        .text(Self.encodePaths(previous.copies)), .int(id), .text(previous.path)
+                    ])
+                try assignCategory(previous.category, paths: [previous.path], in: id)
+                try database.prepare("UPDATE collection_items SET category_edited = ? WHERE collection_id = ? AND path = ?")
+                    .run([.int(previous.categoryEdited ? 1 : 0), .int(id), .text(previous.path)])
+            } else {
+                try database.prepare("DELETE FROM collection_items WHERE collection_id = ? AND path = ?")
+                    .run([.int(id), .text(addition.itemPath)])
+            }
+            try pruneEntries(in: id, now: now)
+            try touch(id, now: now)
+        }
+    }
+
+    /// Alle aufgenommenen Dokumente samt Kopien: Pfad → Mappen (mit Kategorie), in denen es liegt.
+    func memberships() throws -> [String: [CollectionMembership]] {
+        let statement = try database.prepare("""
+            SELECT collection_id, path, copies, category FROM collection_items WHERE status = 'accepted'
+            """)
+        try statement.bind([])
+        var result: [String: [CollectionMembership]] = [:]
+        while try statement.step() {
+            let membership = CollectionMembership(collectionID: statement.int64(0), category: statement.text(3))
+            for path in [statement.text(1) ?? ""] + Self.decodePaths(statement.text(2)) {
+                result[path, default: []].append(membership)
+            }
+        }
+        return result
     }
 
     /// Übernimmt ein Suchergebnis:

@@ -292,6 +292,21 @@ actor IndexStore {
         return result
     }
 
+    /// Andere Dateien im Index mit demselben Inhalt (gleicher Datei-Hash) wie `path`, sortiert.
+    func identicalCopies(of path: String) throws -> [String] {
+        let statement = try database.prepare("""
+            SELECT path FROM files
+            WHERE hash = (SELECT hash FROM files WHERE path = ? AND hash IS NOT NULL) AND path <> ?
+            ORDER BY path
+            """)
+        try statement.bind([.text(path), .text(path)])
+        var result: [String] = []
+        while try statement.step() {
+            if let copy = statement.text(0) { result.append(copy) }
+        }
+        return result
+    }
+
     /// SHA-256 der Datei je Pfad – erkennt identische Kopien an verschiedenen Orten.
     func fileHashes(paths: [String]) throws -> [String: String] {
         guard !paths.isEmpty else { return [:] }

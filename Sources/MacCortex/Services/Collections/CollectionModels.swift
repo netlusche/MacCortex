@@ -108,6 +108,47 @@ struct CollectionCandidate: Sendable, Equatable {
     var allPaths: [String] { [path] + copies }
 }
 
+/// Ein Dokument, das der Nutzer aus Suche oder Chat in eine Mappe aufnimmt.
+struct CollectionDocument: Sendable, Equatable {
+    let path: String
+    /// Identische Kopien (gleicher Datei-Hash) an anderen Orten.
+    var copies: [String] = []
+    /// Fundstelle, die der Nutzer gerade gesehen hat – wird zum Text des Eintrags.
+    var location: String? = nil
+    var passage = ""
+
+    var allPaths: [String] { [path] + copies.filter { $0 != path } }
+}
+
+/// Ergebnis von „Zu einer Mappe hinzufügen“ – mit dem vorherigen Stand für „Rückgängig“.
+struct CollectionAddition: Sendable, Equatable {
+    enum Outcome: Sendable, Equatable {
+        /// Neu in der Mappe.
+        case added
+        /// War ein Vorschlag.
+        case accepted
+        /// War ausgeschlossen.
+        case wasRejected
+        /// Schon in der Mappe – nur die Kategorie hat sich geändert.
+        case recategorized
+        /// Schon in der Mappe (in dieser Kategorie) – nichts geändert.
+        case alreadyIn
+    }
+
+    let collectionID: Int64
+    /// Pfad des Eintrags – bei einer identischen Kopie der des vorhandenen Eintrags.
+    let itemPath: String
+    let outcome: Outcome
+    /// Eintrag vor der Änderung; nil = es gab keinen.
+    let previous: CollectionItem?
+}
+
+/// Ein aufgenommenes Dokument (oder eine seiner Kopien) in einer Mappe – für Häkchen im Menü.
+struct CollectionMembership: Sendable, Equatable {
+    let collectionID: Int64
+    let category: String?
+}
+
 /// Was eine Aktualisierung verändert hat.
 struct CollectionRefreshResult: Sendable, Equatable {
     var added: Int

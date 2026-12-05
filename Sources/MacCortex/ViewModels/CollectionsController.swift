@@ -43,6 +43,36 @@ final class CollectionsController {
     /// Letzter Fehler beim Erstellen von Texten je Mappe.
     private(set) var textErrors: [Int64: String] = [:]
 
+    /// Für das Menü „Zu einer Mappe hinzufügen“: Kategorien aller Notfallmappen.
+    private(set) var menuCategories: [Int64: [EmergencyCategory]] = [:]
+    /// Aufgenommene Dokumente samt Kopien → Mappen, in denen sie liegen (Häkchen im Menü).
+    private(set) var memberships: [String: [CollectionMembership]] = [:]
+    /// Letztes Hinzufügen aus Suche oder Chat – für den Hinweis mit „Öffnen“ und „Rückgängig“.
+    private(set) var lastAddition: AdditionNotice?
+    /// Name für eine neue (Unter-)Kategorie wird abgefragt.
+    var categoryPrompt: CategoryPrompt?
+
+    /// Woher ein Dokument hinzugefügt wurde – der Hinweis erscheint nur dort.
+    enum AdditionOrigin: Equatable { case search, chat }
+
+    struct AdditionNotice: Identifiable, Equatable {
+        let id = UUID()
+        let addition: CollectionAddition
+        let origin: AdditionOrigin
+        let collectionName: String
+        /// „Versicherungen › Haftpflicht“ – nur bei Notfallmappen.
+        let categoryTitle: String?
+    }
+
+    struct CategoryPrompt: Identifiable, Equatable {
+        let id = UUID()
+        let collectionID: Int64
+        /// Hauptkategorie, unter der eine Unterkategorie entsteht; nil = neue Hauptkategorie.
+        let parent: EmergencyCategory?
+        let document: CollectionDocument
+        let origin: AdditionOrigin
+    }
+
     struct TextJob: Equatable {
         enum Kind: Equatable { case descriptions, summary, entries }
         var kind: Kind
@@ -106,6 +136,12 @@ final class CollectionsController {
         guard let store else { return }
         do {
             summaries = try await store.collections()
+            memberships = try await store.memberships()
+            var categories: [Int64: [EmergencyCategory]] = [:]
+            for summary in summaries where summary.collection.kind == .emergency {
+                categories[summary.id] = try await store.categories(in: summary.id)
+            }
+            menuCategories = categories
             isLoaded = true
         } catch {
             loadError = error.localizedDescription
@@ -263,6 +299,7 @@ final class CollectionsController {
                 items[index].categoryEdited = true
             }
             entries = try await store.entries(in: id)
+            memberships = try await store.memberships()
         } catch {
             activity[id] = .failed(error.localizedDescription)
         }
@@ -375,6 +412,84 @@ final class CollectionsController {
         from source: CollectionItemStatus, to target: CollectionItemStatus, category: String? = nil, in id: Int64
     ) async {
         await setStatus(target, paths: items(source, category: category).map(\.path), in: id)
+    }
+
+    // MARK: Aus Suche und Chat hinzufügen
+
+    /// Nimmt ein Dokument in eine Mappe auf (bei Notfallmappen in `category`). Identische Kopien im Index
+    /// werden mitgegeben, damit kein zweiter Eintrag für denselben Inhalt entsteht.
+    func add(_ document: CollectionDocument, category: String?, to id: Int64, from origin: AdditionOrigin) async {
+        guard let store else { return }
+        do {
+            var document = document
+            document.copies = (try? await indexing.store?.identicalCopies(of: document.path)) ?? []
+            let addition = try await store.addDocument(document, category: category, to: id)
+            let collection = try await store.collection(id: id)
+            let categories = try await store.categories(in: id)
+            lastAddition = AdditionNotice(
+                addition: addition, origin: origin,
+                collectionName: collection?.name ?? "",
+                categoryTitle: categories.pathTitle(of: category)
+            )
+            await reload(id)
+        } catch {
+            lastAddition = nil
+            loadError = error.localizedDescription
+        }
+    }
+
+    /// „Rückgängig“ im Hinweis.
+    func undoLastAddition() async {
+        guard let store, let notice = lastAddition else { return }
+        lastAddition = nil
+        guard notice.addition.outcome != .alreadyIn else { return }
+        do {
+            try await store.undo(notice.addition)
+            await reload(notice.addition.collectionID)
+        } catch {
+            loadError = error.localizedDescription
+        }
+    }
+
+    func dismissAddition(_ id: AdditionNotice.ID) {
+        if lastAddition?.id == id { lastAddition = nil }
+    }
+
+    /// Nächste Aktion dort, wo hinzugefügt wurde (neue Suche, neue Frage, anderer Bereich): Hinweis schließen.
+    func dismissAddition(from origin: AdditionOrigin) {
+        if lastAddition?.origin == origin { lastAddition = nil }
+    }
+
+    /// Legt die abgefragte (Unter-)Kategorie an und nimmt das Dokument darin auf. Der Name ist zugleich
+    /// der Suchbegriff; gesucht wird erst bei der nächsten Aktualisierung. Gibt es den Namen dort schon,
+    /// wird die vorhandene Kategorie genommen – auch eine, die bisher „nicht zutraf“ (sie trifft dann wieder zu).
+    func createCategory(named title: String, for prompt: CategoryPrompt) async {
+        guard let store else { return }
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        do {
+            var categories = try await store.categories(in: prompt.collectionID)
+            let key: String
+            if let index = categories.firstIndex(where: {
+                $0.parentKey == prompt.parent?.key
+                    && EmergencyCategories.normalized($0.title) == EmergencyCategories.normalized(title)
+            }) {
+                key = categories[index].key
+                // War sie als „trifft nicht zu“ markiert (deshalb nicht im Menü), trifft sie jetzt wieder zu.
+                if !categories[index].isApplicable {
+                    categories[index].isApplicable = true
+                    try await store.setCategories(categories, in: prompt.collectionID)
+                }
+            } else {
+                let category = EmergencyCategories.custom(title: title, terms: title, parentKey: prompt.parent?.key)
+                categories.append(category)
+                try await store.setCategories(categories, in: prompt.collectionID)
+                key = category.key
+            }
+            await add(prompt.document, category: key, to: prompt.collectionID, from: prompt.origin)
+        } catch {
+            loadError = error.localizedDescription
+        }
     }
 
     // MARK: Übersicht: Beschreibungen und Zusammenfassung

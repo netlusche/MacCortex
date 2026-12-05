@@ -266,6 +266,11 @@ private struct SourceFileGroup: View {
             Button("Show in Preview") { chat.showPreview(first, in: turnID) }
             Button("Open") { chat.openSource(first) }
             Button("Reveal in Finder") { chat.revealSource(first) }
+            Divider()
+            AddToCollectionMenu(
+                document: CollectionDocument(path: first.path, location: first.location, passage: first.text),
+                origin: .chat
+            )
         }
     }
 }

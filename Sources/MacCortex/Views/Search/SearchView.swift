@@ -4,6 +4,7 @@ struct SearchView: View {
     @Environment(SearchController.self) private var search
     @Environment(IndexingController.self) private var indexing
     @Environment(AppCoordinator.self) private var coordinator
+    @Environment(CollectionsController.self) private var collections
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
     /// Eine der „weiteren Stellen“ des ausgewählten Treffers; nil = beste Stelle.
@@ -36,6 +37,7 @@ struct SearchView: View {
                 .frame(maxWidth: .infinity)
         }
         .onAppear { focusSearchField() }
+        .task { if !collections.isLoaded { await collections.loadList() } }
         .onChange(of: coordinator.searchFocusRequest) { focusSearchField() }
         .onChange(of: search.results) { _, results in
             if let selection, !results.contains(where: { $0.id == selection }) {
@@ -43,8 +45,14 @@ struct SearchView: View {
             }
         }
         .onChange(of: selection) { previewPassageID = nil }
+        .onChange(of: search.query) { collections.dismissAddition(from: .search) }
         .inspector(isPresented: inspectorBinding) {
-            DocumentPreview(target: previewTarget)
+            DocumentPreview(target: previewTarget, headerAccessory: previewTarget.map { target in
+                AnyView(AddToCollectionMenu(
+                    document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
+                    origin: .search, style: .icon
+                ))
+            })
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
         }
         .toolbar {
@@ -222,6 +230,11 @@ struct SearchView: View {
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
                     Button("Copy Path") { search.copyPath(result) }
+                    Divider()
+                    AddToCollectionMenu(
+                        document: CollectionDocument(path: result.path, location: result.best.location, passage: result.best.text),
+                        origin: .search
+                    )
                 }
             } primaryAction: { ids in
                 // Doppelklick bzw. ⏎
@@ -242,6 +255,8 @@ struct SearchView: View {
                 return .handled
             }
         }
+        .collectionAdditionNotice(for: .search)
+        .newCategoryPrompt(for: .search)
     }
 
     private var summary: String {
