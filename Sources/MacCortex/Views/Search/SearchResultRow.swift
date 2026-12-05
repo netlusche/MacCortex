@@ -11,6 +11,12 @@ struct SearchResultRow: View {
     var previewedPassageID: SearchPassage.ID?
     var onPreviewPassage: (SearchPassage) -> Void = { _ in }
 
+    /// Ordner und Änderungsdatum: „~/Dokumente/Steuer · 12.03.2024“ – das Datum bleibt beim Kürzen stehen.
+    private var folderLine: Text {
+        guard let modified = result.modified else { return Text(result.folderPath) }
+        return Text(result.folderPath) + Text(verbatim: " · ") + Text(modified, format: SearchPeriod.dayFormat)
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(nsImage: NSWorkspace.shared.icon(forFile: result.path))
@@ -30,7 +36,7 @@ struct SearchResultRow: View {
                     RelevanceBadge(score: result.score)
                 }
 
-                Text(result.folderPath)
+                folderLine
                     .font(.detail)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

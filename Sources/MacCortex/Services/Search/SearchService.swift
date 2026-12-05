@@ -15,6 +15,8 @@ struct DocumentResult: Sendable, Identifiable, Equatable {
     let path: String
     let best: SearchPassage
     let more: [SearchPassage]
+    /// Änderungsdatum der Datei (für die Trefferliste); nil, wenn unbekannt.
+    var modified: Date? = nil
 
     var id: String { path }
     var score: Float { best.score }
@@ -50,22 +52,30 @@ struct SearchService: Sendable {
     var maxDocuments = 20
     var candidateChunks = 60
     var extraPassagesPerDocument = 2
+    /// Suchfilter; `index` muss dann schon darauf eingeschränkt sein (siehe `SearchController`).
+    var filter = ResolvedSearchFilter.none
 
     func search(_ query: String, in index: VectorIndex) async throws -> [DocumentResult] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, !index.isEmpty else { return [] }
 
-        let retriever = HybridRetriever(
+        var retriever = HybridRetriever(
             store: store, embedder: embedder,
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
         )
+        retriever.filter = filter
         let ranked = try await retriever.retrieve(semanticQuery: trimmed, index: index)
         let details = try await store.chunkDetails(ids: ranked.map(\.id))
-        return Self.group(
+        var results = Self.group(
             ranked: ranked, details: details,
             maxDocuments: maxDocuments, extraPassages: extraPassagesPerDocument,
             keywords: KeywordQuery(trimmed)
         )
+        let dates = try await store.modificationDates(paths: results.map(\.path))
+        for index in results.indices {
+            results[index].modified = dates[results[index].path].map { Date(timeIntervalSince1970: $0) }
+        }
+        return results
     }
 
     /// Gruppiert nach Datei; Reihenfolge = beste Stelle je Datei (laut Rang-Fusion).

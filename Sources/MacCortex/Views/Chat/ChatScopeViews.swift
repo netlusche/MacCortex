@@ -10,37 +10,14 @@ struct ChatScopeChip: View {
     private var scope: ChatScope { chat.scope }
 
     var body: some View {
-        HStack(spacing: 4) {
-            Menu {
-                menuContent
-            } label: {
-                Label(scope.title, systemImage: scope.systemImage)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-            }
-            .menuStyle(.borderlessButton)
-            .fixedSize()
-            .help(helpText)
-            .accessibilityLabel(Text("Search scope: \(scope.title)"))
-
-            if !scope.isAll {
-                Button {
-                    chat.setScope(.all)
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                }
-                .buttonStyle(.plain)
-                .help("Search all documents again")
-                .accessibilityLabel("Search all documents again")
-            }
+        ScopeChip(
+            title: scope.title, systemImage: scope.systemImage, isActive: !scope.isAll,
+            help: helpText, clearHelp: String(localized: "Search all documents again"),
+            accessibilityLabel: String(localized: "Search scope: \(scope.title)"),
+            onClear: { chat.setScope(.all) }
+        ) {
+            menuContent
         }
-        .font(.hint)
-        .foregroundStyle(scope.isAll ? AnyShapeStyle(.secondary) : AnyShapeStyle(Color.accentColor))
-        .padding(.horizontal, 8)
-        .padding(.vertical, 3)
-        .background(
-            Capsule().fill(scope.isAll ? AnyShapeStyle(.quaternary.opacity(0.6)) : AnyShapeStyle(Color.accentColor.opacity(0.14)))
-        )
         .task { if !collections.isLoaded { await collections.loadList() } }
     }
 

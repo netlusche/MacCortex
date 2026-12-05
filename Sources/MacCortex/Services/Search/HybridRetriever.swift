@@ -29,6 +29,9 @@ struct HybridRetriever: Sendable {
     var folders: [String] = []
     /// Suchbereich aus einzelnen Dateien (Chat auf eine Mappe beschränkt); leer = keine Einschränkung.
     var files: [String] = []
+    /// Suchfilter der Suche (Ordner, Dateityp, Zeitraum) für die Stichwortsuche; der Index ist dann ebenfalls
+    /// eingeschränkt (`IndexStore.chunkIDs(matching:)`).
+    var filter = ResolvedSearchFilter.none
 
     /// - Parameters:
     ///   - semanticQuery: Text, der eingebettet wird (im Chat ggf. um die vorige Frage ergänzt).
@@ -52,7 +55,7 @@ struct HybridRetriever: Sendable {
         let keywords = KeywordQuery(keywordQuery ?? semanticQuery)
         let keywordIDs: [Int64]
         if let expression = keywords.matchExpression {
-            let found = try await store.keywordSearch(expression, limit: candidatesPerList, folders: folders, files: files)
+            let found = try await store.keywordSearch(expression, limit: candidatesPerList, folders: folders, files: files, filter: filter)
             // Im eingeschränkten Index nur Stichworttreffer aus dem Bereich – sonst kämen starke Treffer von außen dazu.
             keywordIDs = index.isRestricted ? found.filter(index.allows) : found
         } else {

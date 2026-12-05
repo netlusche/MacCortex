@@ -183,15 +183,24 @@ actor IndexStore {
     /// Mit `folders` nur aus Dateien in diesen Ordnern (samt Unterordnern).
     /// Eine ungültige Anfrage ergibt keine Treffer statt eines Fehlers.
     /// Mit `files` nur aus diesen Dateien (z. B. die Dokumente einer Mappe).
-    func keywordSearch(_ matchExpression: String, limit: Int, folders: [String] = [], files: [String] = []) throws -> [Int64] {
+    /// `filter` (Suchfilter: Ordner, Dateityp, Zeitraum) gilt zusätzlich – das Limit greift erst danach.
+    func keywordSearch(
+        _ matchExpression: String, limit: Int, folders: [String] = [], files: [String] = [],
+        filter: ResolvedSearchFilter = .none
+    ) throws -> [Int64] {
         let prefixes = folders.map { CollectionFolders.normalized($0) + "/" }
-        var conditions = prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }
+        var scopeConditions = prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }
         var filterValues = prefixes.flatMap { [SQLiteValue.text($0), .text($0)] }
         if !files.isEmpty {
             // Alle Pfade als ein JSON-Parameter – keine Grenze für die Anzahl der Parameter.
-            conditions.append("f.path IN (SELECT value FROM json_each(?))")
+            scopeConditions.append("f.path IN (SELECT value FROM json_each(?))")
             filterValues.append(.text(Self.jsonArray(files)))
         }
+        // Bereich (Ordner ODER Dateien) UND Suchfilter.
+        var conditions = scopeConditions.isEmpty ? [] : ["(" + scopeConditions.joined(separator: " OR ") + ")"]
+        let clause = Self.filterClause(filter)
+        conditions += clause.conditions
+        filterValues += clause.values
         // Mit Ordnern: erst die Volltextsuche einmal ausführen (MATERIALIZED), dann deren Treffer auf die Ordner
         // filtern. Hängt der Filter direkt an der Volltextsuche, führt SQLite sie je Abschnitt im Ordner erneut aus –
         // bei großen Ordnern Sekunden statt Millisekunden pro Anfrage.
@@ -204,7 +213,7 @@ actor IndexStore {
             )
             SELECT m.id FROM matches m
             JOIN chunks c ON c.id = m.id JOIN files f ON f.id = c.file_id
-            WHERE \(conditions.joined(separator: " OR "))
+            WHERE \(conditions.joined(separator: " AND "))
             ORDER BY m.rank LIMIT ?
             """)
         try statement.bind([.text(matchExpression)] + filterValues + [.int(Int64(limit))])
@@ -242,6 +251,68 @@ actor IndexStore {
         var ids = Set<Int64>()
         while try statement.step() { ids.insert(statement.int64(0)) }
         return ids
+    }
+
+    /// IDs aller Abschnitte aus Dateien, die zum Suchfilter passen. Leerer Filter = leere Menge (nicht „alle“).
+    func chunkIDs(matching filter: ResolvedSearchFilter) throws -> Set<Int64> {
+        let clause = Self.filterClause(filter)
+        guard !clause.conditions.isEmpty else { return [] }
+        let statement = try database.prepare("""
+            SELECT c.id FROM files f JOIN chunks c ON c.file_id = f.id
+            WHERE \(clause.conditions.joined(separator: " AND "))
+            """)
+        try statement.bind(clause.values)
+        var ids = Set<Int64>()
+        while try statement.step() { ids.insert(statement.int64(0)) }
+        return ids
+    }
+
+    /// SQL-Bedingungen (je eine geklammert, mit UND zu verknüpfen) für Ordner, Endungen und Zeitraum über `files f`.
+    private static func filterClause(_ filter: ResolvedSearchFilter) -> (conditions: [String], values: [SQLiteValue]) {
+        var conditions: [String] = []
+        var values: [SQLiteValue] = []
+        let prefixes = filter.folders.map { CollectionFolders.normalized($0) + "/" }
+        if !prefixes.isEmpty {
+            conditions.append("(" + prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR ") + ")")
+            values += prefixes.flatMap { [SQLiteValue.text($0), .text($0)] }
+        }
+        if !filter.extensions.isEmpty {
+            // LIKE ist in SQLite für ASCII ohnehin unabhängig von Groß-/Kleinschreibung („.PDF“).
+            conditions.append("(" + filter.extensions.map { _ in "f.path LIKE ?" }.joined(separator: " OR ") + ")")
+            values += filter.extensions.map { .text("%." + $0) }
+        }
+        if let from = filter.from {
+            conditions.append("(f.mtime >= ?)")
+            values.append(.double(from))
+        }
+        if let to = filter.to {
+            conditions.append("(f.mtime < ?)")
+            values.append(.double(to))
+        }
+        return (conditions, values)
+    }
+
+    /// Anzahl eingelesener Dateien je Typgruppe – das Typ-Menü zeigt nur vorhandene Gruppen.
+    func fileCountsByKindGroup() throws -> [SearchKindGroup: Int] {
+        let statement = try database.prepare("SELECT path FROM files WHERE status = ?")
+        try statement.bind([.text(FileStatus.indexed.rawValue)])
+        var counts: [SearchKindGroup: Int] = [:]
+        while try statement.step() {
+            if let path = statement.text(0), let group = SearchKindGroup(path: path) { counts[group, default: 0] += 1 }
+        }
+        return counts
+    }
+
+    /// Änderungsdatum (`mtime`) je Pfad – für die Datumsangabe in der Trefferliste.
+    func modificationDates(paths: [String]) throws -> [String: Double] {
+        guard !paths.isEmpty else { return [:] }
+        let statement = try database.prepare("SELECT path, mtime FROM files WHERE path IN (SELECT value FROM json_each(?))")
+        try statement.bind([.text(Self.jsonArray(paths))])
+        var result: [String: Double] = [:]
+        while try statement.step() {
+            if let path = statement.text(0) { result[path] = statement.double(1) }
+        }
+        return result
     }
 
     private static func jsonArray(_ strings: [String]) -> String {

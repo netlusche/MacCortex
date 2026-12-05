@@ -46,7 +46,10 @@ struct SearchView: View {
             }
         }
         .onChange(of: selection) { previewPassageID = nil }
-        .onChange(of: search.query) { collections.dismissAddition(from: .search) }
+        .onChange(of: search.query) {
+            collections.dismissAddition(from: .search)
+            search.folderNotice = nil
+        }
         .onChange(of: largePreview.isPresented) { _, shown in
             // Nach der großen Vorschau zurück in die Liste – die Auswahl ist mitgewandert.
             if !shown, selection != nil { focus = .results }
@@ -112,6 +115,32 @@ struct SearchView: View {
     // MARK: Suchfeld
 
     private func searchField(query: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            searchInput(query: query)
+            // Filter unter dem Text des Suchfelds – das unsichtbare Symbol hält die Einrückung.
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                    .font(.title3)
+                    .hidden()
+                    .frame(height: 0)
+                VStack(alignment: .leading, spacing: 6) {
+                    SearchFilterBar()
+                    if let notice = search.folderNotice {
+                        // Zeichen statt Symbol wie in den Mappen.
+                        (Text(verbatim: "⚠︎ ").foregroundStyle(.orange) + Text(notice))
+                            .font(.hint)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+    }
+
+    private func searchInput(query: Binding<String>) -> some View {
         HStack(spacing: 10) {
             Image(systemName: "magnifyingglass")
                 .font(.title3)
@@ -151,8 +180,6 @@ struct SearchView: View {
                 .help("Clear search (esc)")
             }
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 14)
     }
 
     // MARK: Inhalt
@@ -183,6 +210,14 @@ struct SearchView: View {
                     systemImage: "sparkle.magnifyingglass",
                     description: Text("Describe what you’re looking for – a whole question works well.\n↓ selects a result · Space shows the preview · ⏎ opens · ⌘⏎ reveals in Finder")
                 )
+            case .noResults where !search.filter.isEmpty:
+                ContentUnavailableView {
+                    Label("No matching passages found", systemImage: "line.3.horizontal.decrease.circle")
+                } description: {
+                    Text("Nothing matches these filters. Try other words or remove the filters.")
+                } actions: {
+                    Button("Remove Filters") { search.removeFilters() }
+                }
             case .noResults:
                 ContentUnavailableView(
                     "No matching passages found",
@@ -235,6 +270,8 @@ struct SearchView: View {
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
                     Button("Copy Path") { search.copyPath(result) }
+                    Button("Search Only in This Folder") { search.searchOnly(inFolderOf: result) }
+                        .disabled(search.filter.folders == [(result.path as NSString).deletingLastPathComponent])
                     Divider()
                     AddToCollectionMenu(
                         document: CollectionDocument(path: result.path, location: result.best.location, passage: result.best.text),

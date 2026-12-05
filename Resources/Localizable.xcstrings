@@ -998,6 +998,26 @@
         }
       }
     },
+    "All Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Ordner"
+          }
+        }
+      }
+    },
+    "All Types" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Typen"
+          }
+        }
+      }
+    },
     "All documents read" : {
       "localizations" : {
         "de" : {
@@ -1104,6 +1124,16 @@
         }
       }
     },
+    "Any Time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jederzeit"
+          }
+        }
+      }
+    },
     "Anyone who gets the file can read everything. Only for content that isn’t confidential." : {
       "localizations" : {
         "de" : {
@@ -1120,6 +1150,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Trifft zu – durchsuchen"
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Übernehmen"
           }
         }
       }
@@ -1500,6 +1540,16 @@
         }
       }
     },
+    "Choose folders from your index to search." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle Ordner aus deinem Index, in denen gesucht werden soll."
+          }
+        }
+      }
+    },
     "Chunks" : {
       "shouldTranslate" : false
     },
@@ -1805,6 +1855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Übersicht erstellen …"
+          }
+        }
+      }
+    },
+    "Custom Range …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eigener Zeitraum …"
           }
         }
       }
@@ -2792,6 +2852,16 @@
         }
       }
     },
+    "From" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Von"
+          }
+        }
+      }
+    },
     "From here: all documents" : {
       "localizations" : {
         "de" : {
@@ -3092,6 +3162,16 @@
         }
       }
     },
+    "Indexed Folders" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingelesene Ordner"
+          }
+        }
+      }
+    },
     "Indexing" : {
       "localizations" : {
         "de" : {
@@ -3198,12 +3278,52 @@
         }
       }
     },
+    "Last 12 Months" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 12 Monate"
+          }
+        }
+      }
+    },
+    "Last 30 Days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 30 Tage"
+          }
+        }
+      }
+    },
+    "Last 7 Days" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letzte 7 Tage"
+          }
+        }
+      }
+    },
     "Last Sync" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Letzter Sync"
+          }
+        }
+      }
+    },
+    "Last Year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Letztes Jahr"
           }
         }
       }
@@ -3304,6 +3424,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wie „%@“"
+          }
+        }
+      }
+    },
+    "Limit the search to folders from your index." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suche auf Ordner aus deinem Index beschränken."
           }
         }
       }
@@ -3417,6 +3547,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Modell für den Chat"
+          }
+        }
+      }
+    },
+    "Modified between" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geändert zwischen"
           }
         }
       }
@@ -3914,6 +4054,16 @@
         }
       }
     },
+    "Notes & Text" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notizen & Text"
+          }
+        }
+      }
+    },
     "Nothing excluded" : {
       "localizations" : {
         "de" : {
@@ -3960,6 +4110,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch nichts indexiert – füge in der Übersicht einen Ordner hinzu, damit MacCortex Dokumente finden kann."
+          }
+        }
+      }
+    },
+    "Nothing matches these filters. Try other words or remove the filters." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu diesen Filtern passt nichts. Versuche andere Wörter oder entferne die Filter."
           }
         }
       }
@@ -4132,6 +4292,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur in der Cloud"
+          }
+        }
+      }
+    },
+    "Only search certain file types." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur bestimmte Dateitypen durchsuchen."
+          }
+        }
+      }
+    },
+    "Only search files modified in a certain period." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Dateien durchsuchen, die in einem bestimmten Zeitraum geändert wurden."
+          }
+        }
+      }
+    },
+    "Only searches files modified: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsucht nur Dateien, geändert: %@"
+          }
+        }
+      }
+    },
+    "Only searches in: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sucht nur in: %@"
+          }
+        }
+      }
+    },
+    "Only searches: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsucht nur: %@"
           }
         }
       }
@@ -4552,6 +4762,16 @@
         }
       }
     },
+    "Presentations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Präsentationen"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "de" : {
@@ -4818,6 +5038,16 @@
         }
       }
     },
+    "Remove Filters" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filter entfernen"
+          }
+        }
+      }
+    },
     "Remove from search scope" : {
       "localizations" : {
         "de" : {
@@ -5074,6 +5304,16 @@
         }
       }
     },
+    "Search Only in This Folder" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in diesem Ordner suchen"
+          }
+        }
+      }
+    },
     "Search Scope" : {
       "localizations" : {
         "de" : {
@@ -5110,6 +5350,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wieder alle Dokumente durchsuchen"
+          }
+        }
+      }
+    },
+    "Search all file types again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder alle Dateitypen durchsuchen"
+          }
+        }
+      }
+    },
+    "Search all folders again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder alle Ordner durchsuchen"
+          }
+        }
+      }
+    },
+    "Search any time again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wieder ohne Zeitraum suchen"
           }
         }
       }
@@ -5612,6 +5882,16 @@
         }
       }
     },
+    "Spreadsheets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabellen"
+          }
+        }
+      }
+    },
     "Start Ollama" : {
       "localizations" : {
         "de" : {
@@ -6024,6 +6304,16 @@
         }
       }
     },
+    "Text Documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Textdokumente"
+          }
+        }
+      }
+    },
     "The Ollama app is opening in the background." : {
       "localizations" : {
         "de" : {
@@ -6432,6 +6722,16 @@
         }
       }
     },
+    "This Year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Jahr"
+          }
+        }
+      }
+    },
     "This can take a while; search and chat use the previous state until then." : {
       "localizations" : {
         "de" : {
@@ -6528,6 +6828,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Titel"
+          }
+        }
+      }
+    },
+    "To" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis"
           }
         }
       }

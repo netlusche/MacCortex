@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 | 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
 | ⚡ **Incremental & automatic sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. New and changed files are picked up while the app runs and synced about 30 seconds after the last change. Moved, renamed and copied files are recognised by their content and taken over without re-reading; collections and chat sources follow the new location. Cloud placeholders are skipped, never downloaded. |
-| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge and **Show in Finder**. |
+| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
@@ -197,6 +197,14 @@ scripts/build-app.sh --install --open
 | <kbd>⌫</kbd> | Chat history: delete the selected chats (asks first) |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Settings |
 
+### Search filters
+
+- Below the search field are three quiet chips: **All Types**, **All Folders** and **Any Time**. A chosen filter turns the chip blue; ✕ removes it again. Filters apply to every further search while MacCortex is running.
+- **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote) or spreadsheets (Excel, Numbers, OpenDocument) — only types that are in your index.
+- **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**.
+- **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document.
+- If nothing matches, **Remove Filters** brings back all results. Preview and large preview show the filtered results.
+
 ### Preview
 
 - Selecting a search result or clicking a chat source opens the **preview** on the right — without leaving the app.
@@ -215,7 +223,7 @@ scripts/build-app.sh --install --open
 - 💬 **Follow-up questions** (“And 1900?”, “Summarize that”, “When did I hand it in?”) keep the context of the previous question: the search includes the previous question, and the sources cited in the previous answer come first — the sources box then says “with reference to the previous question”. If a question brings up a new topic (“Where is the Sparrenburg?” after a question about Scrum), MacCortex searches for that alone. This is decided without an extra model call: if the new thing doesn’t appear in any document together with the previous topic, it’s a new topic.
 - 📤 **Export a chat:** the share button at the top of the chat or a right-click on a chat in the history → *Export as Markdown …* or *Export as PDF …*. The file contains the questions and answers and, for each answer, the cited sources with location and folder — folders as shown in the app, starting at the indexed folder, without full paths. In the PDF, references like [1] jump to the source below.
 - 📂 **Folder questions:** every source shows the folder it is stored in. Ask where something is or which folders belong to a topic (“Where do I find everything about my taxes?”, “Which folders do I need for an emergency folder?”) and MacCortex adds an overview of matching folders: counted from many search hits and matched by folder name, condensed to the topmost folder that carries the topic, copies in other folders left out. The answer only names these folders, cited as `[O1]`; a click opens the folder in Finder. “Where is the Sparrenburg?” stays an ordinary question about your documents.
-- 💼 **Limit the chat to a collection or folders:** the scope chip on the left of the input field shows what the chat searches — *All Documents* by default. Choose a collection, *Choose Folders …* or a recently used scope; ✕ searches everything again. The scope is saved with the chat and applies from the next question on; a quiet line in the conversation marks the change (“From here: only …”). Shortcuts: **Ask in Chat** in a collection opens a new chat limited to its documents, and **Ask Only Here** on a folder in an answer limits the chat to that folder. If nothing matches, the answer says so for the scope (“I can’t find anything about this in …”). A new chat always starts with all documents.
+- 💼 **Limit the chat to a collection or folders:** the scope chip on the left of the input field shows what the chat searches — *All Documents* by default. Choose a collection, *Choose Folders …* (a parent folder of indexed folders works too) or a recently used scope; ✕ searches everything again. The scope is saved with the chat and applies from the next question on; a quiet line in the conversation marks the change (“From here: only …”). Shortcuts: **Ask in Chat** in a collection opens a new chat limited to its documents, and **Ask Only Here** on a folder in an answer limits the chat to that folder. If nothing matches, the answer says so for the scope (“I can’t find anything about this in …”). A new chat always starts with all documents.
 
 **Chat history** — a column on the left, shown or hidden with **History** in the toolbar:
 
@@ -489,7 +497,7 @@ _Chat understands folders and collections_
 - [x] 📤 Export a chat as Markdown or PDF
 
 _Search_
-- [ ] 🔍 Filters for file type, folder and time range
+- [x] 🔍 Filters for file type, folder and time range
 - [ ] 🧲 “Similar documents” — right-click a result
 
 **Later**

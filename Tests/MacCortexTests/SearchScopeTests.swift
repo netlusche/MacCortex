@@ -29,6 +29,11 @@ struct SearchScopeTests {
         #expect(SearchScopeSection.isIndexed("/Users/t/Documents/Finanzen/", roots: roots))
         #expect(!SearchScopeSection.isIndexed("/Users/t/Downloads", roots: roots))
         #expect(!SearchScopeSection.isIndexed("/Users/t/DocumentsAlt", roots: roots))
+        // Übergeordnete Ordner, die eingelesene Ordner enthalten, sind wählbar.
+        #expect(SearchScopeSection.isIndexed("/Users/t", roots: roots))
+        #expect(SearchScopeSection.isIndexed("/Users/t/Library/Mobile Documents/", roots: roots))
+        #expect(!SearchScopeSection.isIndexed("/Users/t/Library/Mobile", roots: roots))
+        #expect(!SearchScopeSection.isIndexed("/Users/other", roots: roots))
     }
 
     // MARK: Index und Suche

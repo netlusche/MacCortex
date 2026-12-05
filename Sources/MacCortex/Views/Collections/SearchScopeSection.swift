@@ -108,10 +108,15 @@ struct SearchScopeSection: View {
 
 /// Ordnerauswahl für Suchbereiche: nur Ordner im Index, doppelte und verschachtelte werden zusammengefasst.
 enum ScopeFolders {
-    /// Liegt der Ordner in einem eingeschalteten Ordner des Index (oder ist er einer)?
+    /// Liegt der Ordner in einem eingeschalteten Ordner des Index (oder ist er einer) – oder enthält er einen?
+    /// Ein übergeordneter Ordner wie `~/Documents` mit dem eingelesenen `~/Documents/Finanzen` zählt mit:
+    /// Gesucht wird über den Pfadanfang, also nur in den eingelesenen Dateien darin.
     nonisolated static func isIndexed(_ folder: String, roots: [String]) -> Bool {
         let folder = CollectionFolders.normalized(folder)
-        return roots.contains { folder == $0 || folder.hasPrefix($0 + "/") }
+        return roots.contains { root in
+            let root = CollectionFolders.normalized(root)
+            return folder == root || folder.hasPrefix(root + "/") || root.hasPrefix(folder + "/")
+        }
     }
 
     /// Eingeschaltete Ordner des Index.

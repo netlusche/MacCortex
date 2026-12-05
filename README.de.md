@@ -65,7 +65,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
 | ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Verschobene, umbenannte und kopierte Dateien werden am Inhalt erkannt und ohne erneutes Einlesen übernommen; Mappen und Chat-Quellen folgen dem neuen Ort. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
-| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“* und **Im Finder anzeigen**. |
+| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
@@ -197,6 +197,14 @@ scripts/build-app.sh --install --open
 | <kbd>⌫</kbd> | Chat-Verlauf: ausgewählte Chats löschen (mit Rückfrage) |
 | <kbd>⌘</kbd> <kbd>,</kbd> | Einstellungen |
 
+### Suchfilter
+
+- Unter dem Suchfeld stehen drei ruhige Kapseln: **Alle Typen**, **Alle Ordner** und **Jederzeit**. Ein gewählter Filter färbt die Kapsel blau; ✕ hebt ihn wieder auf. Filter gelten für jede weitere Suche, solange MacCortex läuft.
+- **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote) oder Tabellen (Excel, Numbers, OpenDocument) – nur Typen, die im Index vorkommen.
+- **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**.
+- **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument.
+- Passt nichts, holt **Filter entfernen** alle Treffer zurück. Vorschau und große Vorschau zeigen die gefilterten Treffer.
+
 ### Vorschau
 
 - Ein Treffer in der Suche oder eine Quelle im Chat öffnet rechts die **Vorschau** – ohne die App zu verlassen.
@@ -215,7 +223,7 @@ scripts/build-app.sh --install --open
 - 💬 **Folgefragen** („Und 1900?“, „Fass das zusammen“, „Wann habe ich sie abgegeben?“) behalten den Bezug zur vorigen Frage: Gesucht wird mit der Vorfrage, und die in der vorigen Antwort zitierten Quellen stehen vorn – im Quellenkasten steht dann „mit Bezug auf die vorige Frage“. Bringt eine Frage ein neues Thema mit („Wo liegt die Sparrenburg?“ nach einer Frage zu Scrum), sucht MacCortex nur danach. Entschieden wird ohne zusätzlichen Modellaufruf: Steht das Neue in keinem Dokument zusammen mit dem vorigen Thema, ist es ein neues Thema.
 - 📤 **Chat exportieren:** Teilen-Symbol oben in der Chat-Leiste oder Rechtsklick auf einen Chat im Verlauf → *Als Markdown exportieren …* bzw. *Als PDF exportieren …*. Die Datei enthält Fragen und Antworten und je Antwort die zitierten Quellen mit Fundstelle und Ordner – Ordner wie in der App ab dem eingelesenen Ordner, ohne vollständige Pfade. Im PDF springen die Verweise [1] zur Quelle darunter.
 - 📂 **Ordnerfragen:** Jede Quelle zeigt den Ordner, in dem sie liegt. Fragst du, wo etwas liegt oder welche Ordner zu einem Thema gehören („Wo finde ich alles zu meiner Steuer?“, „Welche Ordner brauche ich für eine Notfallmappe?“), bekommt der Chat eine Übersicht passender Ordner: gezählt aus vielen Suchtreffern und abgeglichen mit den Ordnernamen, zusammengefasst auf den obersten Ordner, der das Thema trägt, Kopien in anderen Ordnern weggelassen. Die Antwort nennt nur diese Ordner, mit Verweisen wie `[O1]`; ein Klick öffnet den Ordner im Finder. „Wo liegt die Sparrenburg?“ bleibt eine normale Frage an deine Dokumente.
-- 💼 **Chat auf eine Mappe oder Ordner beschränken:** Der Bereich links im Eingabefeld zeigt, was der Chat durchsucht – anfangs *Alle Dokumente*. Wähle eine Mappe, *Ordner wählen …* oder einen zuletzt benutzten Bereich; ✕ durchsucht wieder alles. Der Bereich wird mit dem Chat gespeichert und gilt ab der nächsten Frage; eine dezente Zeile im Verlauf zeigt den Wechsel („Ab hier: nur …“). Abkürzungen: **Im Chat fragen** in einer Mappe öffnet einen neuen Chat nur mit ihren Dokumenten, **Nur hier weiterfragen** an einem Ordner in einer Antwort beschränkt den Chat auf diesen Ordner. Passt nichts, sagt die Antwort das für den Bereich („Dazu finde ich in … nichts.“). Ein neuer Chat beginnt immer mit allen Dokumenten.
+- 💼 **Chat auf eine Mappe oder Ordner beschränken:** Der Bereich links im Eingabefeld zeigt, was der Chat durchsucht – anfangs *Alle Dokumente*. Wähle eine Mappe, *Ordner wählen …* (auch ein übergeordneter Ordner eingelesener Ordner) oder einen zuletzt benutzten Bereich; ✕ durchsucht wieder alles. Der Bereich wird mit dem Chat gespeichert und gilt ab der nächsten Frage; eine dezente Zeile im Verlauf zeigt den Wechsel („Ab hier: nur …“). Abkürzungen: **Im Chat fragen** in einer Mappe öffnet einen neuen Chat nur mit ihren Dokumenten, **Nur hier weiterfragen** an einem Ordner in einer Antwort beschränkt den Chat auf diesen Ordner. Passt nichts, sagt die Antwort das für den Bereich („Dazu finde ich in … nichts.“). Ein neuer Chat beginnt immer mit allen Dokumenten.
 
 **Chat-Verlauf** – Spalte links, ein- und ausblendbar über *Verlauf* in der Symbolleiste:
 
@@ -489,7 +497,7 @@ _Chat versteht Ordner und Mappen_
 - [x] 📤 Chat als Markdown oder PDF exportieren
 
 _Suche_
-- [ ] 🔍 Filter nach Dateityp, Ordner und Zeitraum
+- [x] 🔍 Filter nach Dateityp, Ordner und Zeitraum
 - [ ] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
 
 **Später**

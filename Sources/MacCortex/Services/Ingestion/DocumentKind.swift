@@ -32,6 +32,25 @@ enum DocumentKind: String, Sendable, CaseIterable {
 
     var isIWork: Bool { [.pages, .keynote, .numbers].contains(self) }
 
+    /// Alle Endungen dieses Typs, kleingeschrieben (Gegenstück zu `init(fileExtension:)`).
+    var fileExtensions: [String] {
+        switch self {
+        case .plainText: ["txt", "text"]
+        case .markdown: ["md", "markdown"]
+        case .pdf: ["pdf"]
+        case .docx: ["docx"]
+        case .doc: ["doc"]
+        case .rtf: ["rtf"]
+        case .odt: ["odt"]
+        case .pptx: ["pptx"]
+        case .xlsx: ["xlsx"]
+        case .ods: ["ods"]
+        case .pages: ["pages"]
+        case .keynote: ["key"]
+        case .numbers: ["numbers"]
+        }
+    }
+
     var displayName: String {
         switch self {
         case .plainText: "Text"

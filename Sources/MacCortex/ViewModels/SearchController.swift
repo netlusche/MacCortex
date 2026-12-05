@@ -28,6 +28,19 @@ final class SearchController {
     private(set) var indexedChunks = 0
     private(set) var isLoadingIndex = false
 
+    /// Filter nach Dateityp, Ordner und Zeitraum – gilt für jede weitere Suche, solange die App läuft.
+    var filter = SearchFilter() {
+        didSet {
+            guard filter != oldValue else { return }
+            folderNotice = nil
+            if !results.isEmpty || phase == .noResults || phase == .searching { searchNow() }
+        }
+    }
+    /// Eingelesene Dateien je Typgruppe – das Typ-Menü zeigt nur vorhandene Gruppen.
+    private(set) var kindCounts: [SearchKindGroup: Int] = [:]
+    /// Hinweis, wenn gewählte Ordner nicht im Index liegen.
+    var folderNotice: String?
+
     @ObservationIgnored private let settings: AppSettings
     @ObservationIgnored private let ollama: OllamaController
     @ObservationIgnored private let indexing: IndexingController
@@ -35,6 +48,10 @@ final class SearchController {
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
     @ObservationIgnored private var searchTask: Task<Void, Never>?
     @ObservationIgnored private var reloadTask: Task<Void, Never>?
+    /// Zuletzt eingeschränkter Index – beim Weitertippen mit gleichem Filter wiederverwendet.
+    @ObservationIgnored private var filteredIndex: (filter: ResolvedSearchFilter, index: VectorIndex)?
+    /// Zählt neu geladene Indizes – ein eingeschränkter Index vom alten Stand wird nicht gemerkt.
+    @ObservationIgnored private var indexGeneration = 0
 
     init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController) {
         self.settings = settings
@@ -63,7 +80,10 @@ final class SearchController {
             if let loaded {
                 self.index = loaded
                 self.indexedChunks = loaded.count
+                self.filteredIndex = nil
+                self.indexGeneration += 1
             }
+            if let counts = try? await store.fileCountsByKindGroup() { self.kindCounts = counts }
             self.isLoadingIndex = false
             // Offene Suche mit dem neuen Stand wiederholen.
             if !self.results.isEmpty || self.phase == .noResults { self.searchNow() }
@@ -108,12 +128,15 @@ final class SearchController {
                 self.phase = .failed(SearchError.ollamaUnavailable.localizedDescription)
                 return
             }
-            let service = SearchService(
+            var service = SearchService(
                 store: store,
                 embedder: OllamaEmbedder(service: self.ollama.service, modelName: self.settings.embeddingModel)
             )
-            let index = self.index
+            let filter = self.filter.resolved()
+            service.filter = filter
             do {
+                let index = try await self.index(for: filter, store: store)
+                guard !Task.isCancelled else { return }
                 let found = try await service.search(text, in: index)
                 guard !Task.isCancelled else { return }
                 self.results = found
@@ -132,6 +155,36 @@ final class SearchController {
 
     func clear() {
         query = ""
+    }
+
+    /// Der Vektorindex, eingeschränkt auf die Abschnitte, die zum Filter passen (zwischengespeichert).
+    private func index(for filter: ResolvedSearchFilter, store: IndexStore) async throws -> VectorIndex {
+        guard !filter.isEmpty else { return index }
+        if let filteredIndex, filteredIndex.filter == filter { return filteredIndex.index }
+        let full = index
+        let generation = indexGeneration
+        let allowed = try await store.chunkIDs(matching: filter)
+        let restricted = await Task.detached(priority: .userInitiated) { full.restricted(to: allowed) }.value
+        // Nur merken, wenn der Index inzwischen nicht neu geladen wurde.
+        if generation == indexGeneration { filteredIndex = (filter, restricted) }
+        return restricted
+    }
+
+    // MARK: Filter
+
+    func setFolders(_ folders: [String]) {
+        let folders = CollectionFolders.withoutNested(folders)
+        filter.folders = folders
+        // Gemeinsame Liste „Zuletzt benutzt“ mit dem Chat.
+        if !folders.isEmpty { settings.rememberChatScope(.folders(folders)) }
+    }
+
+    func searchOnly(inFolderOf result: DocumentResult) {
+        setFolders([(result.path as NSString).deletingLastPathComponent])
+    }
+
+    func removeFilters() {
+        filter = SearchFilter()
     }
 
     // MARK: Aktionen
