@@ -212,7 +212,7 @@ scripts/build-app.sh --install --open
 - Every statement carries a citation like `[1]` — click it to see the passage in the preview sidebar; “Open” and “Show in Finder” are in the source’s context menu.
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
-- Short follow-up questions (“And 1900?”, “Summarize that.”) keep the context of the previous question.
+- 💬 **Follow-up questions** (“And 1900?”, “Summarize that”, “When did I hand it in?”) keep the context of the previous question: the search includes the previous question, and the sources cited in the previous answer come first — the sources box then says “with reference to the previous question”. If a question brings up a new topic (“Where is the Sparrenburg?” after a question about Scrum), MacCortex searches for that alone. This is decided without an extra model call: if the new thing doesn’t appear in any document together with the previous topic, it’s a new topic.
 - 📂 **Folder questions:** every source shows the folder it is stored in. Ask where something is or which folders belong to a topic (“Where do I find everything about my taxes?”, “Which folders do I need for an emergency folder?”) and MacCortex adds an overview of matching folders: counted from many search hits and matched by folder name, condensed to the topmost folder that carries the topic, copies in other folders left out. The answer only names these folders, cited as `[O1]`; a click opens the folder in Finder. “Where is the Sparrenburg?” stays an ordinary question about your documents.
 - 💼 **Limit the chat to a collection or folders:** the scope chip on the left of the input field shows what the chat searches — *All Documents* by default. Choose a collection, *Choose Folders …* or a recently used scope; ✕ searches everything again. The scope is saved with the chat and applies from the next question on; a quiet line in the conversation marks the change (“From here: only …”). Shortcuts: **Ask in Chat** in a collection opens a new chat limited to its documents, and **Ask Only Here** on a folder in an answer limits the chat to that folder. If nothing matches, the answer says so for the scope (“I can’t find anything about this in …”). A new chat always starts with all documents.
 
@@ -484,7 +484,7 @@ _Chat understands folders and collections_
 - [x] 📂 Folder questions in chat — e.g. “Which folders do I need for an emergency folder?”; the chat gets an overview of matching folders with hit counts and sample files and only names folders that actually exist; sources show their folder path
 - [x] 💼 Limit the chat to a collection or specific folders
 - [x] ➕ “Add to collection” — right-click documents in Search and Chat; for emergency folders choose category and subcategory (or create new ones)
-- [ ] 💬 Better follow-up questions in chat — reuse the previous answer’s sources, optionally let the model rephrase the question
+- [x] 💬 Better follow-up questions in chat — recognise a new topic, reuse the previous answer’s sources
 - [ ] 📤 Export a chat as Markdown or PDF
 
 _Search_

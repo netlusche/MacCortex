@@ -71,30 +71,86 @@ struct ChatService: Sendable {
     var characterBudget = 8_000
     var historyLimit = 6
 
+    /// Fundstellen zu einer Frage – und ob sie als Folgefrage behandelt wurde.
+    struct SourceRetrieval: Sendable, Equatable {
+        var sources: [ChatSource] = []
+        /// Mit Bezug auf die vorige Frage gesucht (und deren Quellen übernommen).
+        var isFollowUp = false
+    }
+
     /// Sucht die passenden Stellen zur Frage. Leeres Ergebnis = keine belastbare Grundlage.
     /// `limit`: weniger Stellen (bei eindeutigen Ordnerfragen), sonst `maxSources`.
+    ///
+    /// Folgefragen (`FollowUp`) suchen mit den Vorfragen und übernehmen zuerst die Quellen der vorigen Antwort
+    /// (`previousSources`, zitierte zuerst). Bringt eine Frage neue Inhaltswörter mit, wird zusätzlich eigenständig
+    /// gesucht – ist es ein neues Thema, zählt nur diese Suche.
     func retrieveSources(
-        question: String, previousQuestions: [String], index: VectorIndex, limit: Int? = nil
-    ) async throws -> [ChatSource] {
-        guard !index.isEmpty else { return [] }
-        let query = ChatPrompt.retrievalQuery(question: question, previousQuestions: previousQuestions)
+        question: String, previousQuestions: [String], previousSources: PreviousSources = PreviousSources(), index: VectorIndex,
+        limit: Int? = nil
+    ) async throws -> SourceRetrieval {
+        guard !index.isEmpty else { return SourceRetrieval() }
+        let count = limit.map { min($0, maxSources) } ?? maxSources
+        let budget = characterBudget * count / maxSources
+        let analysis = FollowUp.analyze(question, previousQuestions: previousQuestions)
+        let context = ChatPrompt.contextQuestions(for: question, previousQuestions: previousQuestions)
 
-        // Bedeutung und Stichwörter: Frage, bei Folgefragen samt Vorfrage – sonst ziehen reine
-        // Arbeitsanweisungen („Fasse … zusammen“) wörtlich passende, aber fremde Dokumente nach vorn.
+        switch analysis.kind {
+        case .first:
+            let found = try await search(question, index: index)
+            return SourceRetrieval(sources: try await select(found, count: count, budget: budget))
+        case .followUp:
+            break
+        case .maybeNewTopic:
+            // Beide Suchen; die Entscheidung stützt sich auf die besten Treffer.
+            let standalone = try await search(question, index: index)
+            let contextual = try await search((context + [question]).joined(separator: " "), index: index)
+            let probe = 8
+            let details = try await store.chunkDetails(ids: Array(standalone.prefix(probe).map(\.id) + contextual.prefix(probe).map(\.id)))
+            func hits(_ chunks: [RetrievedChunk]) -> [FollowUp.Hit] {
+                chunks.prefix(probe).compactMap { chunk in details[chunk.id].map { FollowUp.Hit(path: $0.path, text: $0.text) } }
+            }
+            if FollowUp.isNewTopic(
+                newWords: analysis.newWords, topicWords: FollowUp.topicWords(of: context),
+                standalone: hits(standalone), contextual: hits(contextual)
+            ) {
+                return SourceRetrieval(sources: try await select(standalone, count: count, budget: budget))
+            }
+            let found = try await select(contextual, count: count, budget: budget)
+            return SourceRetrieval(sources: ChatPrompt.merged(previous: reusable(previousSources), found: found,
+                                                              maxSources: count, characterBudget: budget), isFollowUp: true)
+        }
+        let found = try await select(
+            try await search((context + [question]).joined(separator: " "), index: index), count: count, budget: budget
+        )
+        return SourceRetrieval(sources: ChatPrompt.merged(previous: reusable(previousSources), found: found,
+                                                          maxSources: count, characterBudget: budget), isFollowUp: true)
+    }
+
+    /// Bedeutung und Stichwörter zur selben Anfrage.
+    private func search(_ query: String, index: VectorIndex) async throws -> [RetrievedChunk] {
         var retriever = HybridRetriever(
             store: store, embedder: embedder,
             minimumScore: minimumScore, relativeWindow: relativeWindow, candidatesPerList: candidateChunks
         )
         retriever.folders = scope.folders
         retriever.files = scope.files
-        let ranked = try await retriever.retrieve(semanticQuery: query, keywordQuery: query, index: index)
+        return try await retriever.retrieve(semanticQuery: query, keywordQuery: query, index: index)
+    }
+
+    private func select(_ ranked: [RetrievedChunk], count: Int, budget: Int) async throws -> [ChatSource] {
         let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
-        let count = limit.map { min($0, maxSources) } ?? maxSources
-        return ChatPrompt.selectSources(
-            matches: matches, details: details, maxSources: count,
-            characterBudget: characterBudget * count / maxSources
-        )
+        return ChatPrompt.selectSources(matches: matches, details: details, maxSources: count, characterBudget: budget)
+    }
+
+    /// Quellen der vorigen Antwort, die noch taugen: Dateien, die es noch gibt – und die im Bereich liegen.
+    private func reusable(_ previous: PreviousSources) -> PreviousSources {
+        func usable(_ source: ChatSource) -> Bool {
+            guard !source.isFolder, FileManager.default.fileExists(atPath: source.path) else { return false }
+            guard !scope.isAll else { return true }
+            return scope.files.contains(source.path) || CollectionFolders.isInside(source.path, scope.folders)
+        }
+        return PreviousSources(cited: previous.cited.filter(usable), other: previous.other.filter(usable))
     }
 
     /// Der Index, eingeschränkt auf den Bereich des Chats (unverändert bei „Alle Dokumente“).
@@ -165,6 +221,14 @@ struct ChatService: Sendable {
     }
 }
 
+/// Quellen der vorigen Antwort für eine Folgefrage.
+struct PreviousSources: Sendable, Equatable {
+    /// In der Antwort zitiert – kommen zuerst.
+    var cited: [ChatSource] = []
+    /// Nicht zitiert – nur, wenn Platz bleibt.
+    var other: [ChatSource] = []
+}
+
 /// Prompt-Aufbau und Verarbeitung der Quellenverweise – reine Funktionen, gut testbar.
 enum ChatPrompt {
     /// Antwort, wenn keine Quelle passt (ohne Modellaufruf) – in der Sprache der Oberfläche.
@@ -203,31 +267,27 @@ enum ChatPrompt {
             """
     }
 
-    /// Folgefragen („Und 1900?“, „Fasse das zusammen.“) werden um die vorige Frage ergänzt,
-    /// damit die Suche den Bezug behält.
-    /// Folgt eine Folgefrage auf eine andere, geht es weiter zurück bis zur Frage, die das Thema
-    /// setzt – höchstens zwei Vorfragen, gleiche Fragen nur einmal.
-    static func retrievalQuery(question: String, previousQuestions: [String]) -> String {
-        guard isFollowUp(question) else { return question }
+    /// Vorfragen, die eine Folgefrage zum Suchen braucht: die letzte – und folgt sie selbst auf eine andere, weiter
+    /// zurück bis zur Frage, die das Thema setzt. Höchstens zwei, gleiche Fragen nur einmal.
+    static func contextQuestions(for question: String, previousQuestions: [String]) -> [String] {
         var context: [String] = []
         for previous in previousQuestions.reversed() where previous != question && !context.contains(previous) {
             context.insert(previous, at: 0)
             if context.count == 2 || !dependsOnPrevious(previous) { break }
         }
-        return (context + [question]).joined(separator: " ")
+        return context
     }
 
-    /// Strenger als `isFollowUp`: sehr kurz oder mit Verweis. Eine kurze, eigenständige Frage
-    /// („Was steht zu Scrum in meinen Dokumenten?“) setzt dagegen ein Thema.
+    /// Suchanfrage einer Folgefrage („Und 1900?“, „Fasse das zusammen.“): mit den Vorfragen, damit die Suche
+    /// den Bezug behält.
+    static func followUpQuery(question: String, previousQuestions: [String]) -> String {
+        (contextQuestions(for: question, previousQuestions: previousQuestions) + [question]).joined(separator: " ")
+    }
+
+    /// Sehr kurz oder mit Verweis. Eine kurze, eigenständige Frage („Was steht zu Scrum in meinen Dokumenten?“)
+    /// setzt dagegen ein Thema.
     static func dependsOnPrevious(_ question: String) -> Bool {
         guard question.split(whereSeparator: \.isWhitespace).count >= 5 else { return true }
-        let words = question.lowercased().split { !$0.isLetter }
-        return words.contains { referenceWords.contains(String($0)) }
-    }
-
-    /// Kurz (unter 9 Wörtern) oder mit einem Wort, das auf Vorheriges verweist.
-    static func isFollowUp(_ question: String) -> Bool {
-        guard question.split(whereSeparator: \.isWhitespace).count >= 9 else { return true }
         let words = question.lowercased().split { !$0.isLetter }
         return words.contains { referenceWords.contains(String($0)) }
     }
@@ -239,6 +299,32 @@ enum ChatPrompt {
         "oben", "vorher", "zuvor",
         "that", "this", "it", "them", "those", "above"
     ]
+
+    /// Quellen der vorigen Antwort zum Wiederverwenden (ohne Ordner): zitierte und übrige.
+    static func reusableSources(of answer: ChatTurn) -> PreviousSources {
+        guard answer.role == .assistant, answer.state == .done else { return PreviousSources() }
+        let cited = citedNumbers(in: answer.text)
+        let files = answer.sources.filter { !$0.isFolder }
+        return PreviousSources(cited: files.filter { cited.contains($0.number) }, other: files.filter { !cited.contains($0.number) })
+    }
+
+    /// Zitierte vorige Quellen zuerst, dann neue Funde, dann – falls Platz bleibt – die übrigen vorigen Quellen;
+    /// ohne doppelte Texte, innerhalb von Anzahl und Zeichenbudget, neu nummeriert.
+    static func merged(previous: PreviousSources, found: [ChatSource], maxSources: Int, characterBudget: Int) -> [ChatSource] {
+        var result: [ChatSource] = []
+        var seen = Set<String>()
+        var used = 0
+        func take(_ source: ChatSource) {
+            guard result.count < maxSources, seen.insert(source.text).inserted else { return }
+            guard used + source.text.count <= characterBudget || result.isEmpty else { return }
+            used += source.text.count
+            result.append(source)
+        }
+        previous.cited.forEach(take)
+        found.forEach(take)
+        previous.other.forEach(take)
+        return renumbered(result)
+    }
 
     /// Beste Stellen nach Score, ohne doppelte Texte, innerhalb des Zeichenbudgets; nummeriert ab 1.
     static func selectSources(

@@ -6346,6 +6346,16 @@
         }
       }
     },
+    "This question was searched together with the previous one, and the sources of the previous answer come first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Frage wurde zusammen mit der vorigen gesucht; die Quellen der vorigen Antwort stehen vorn."
+          }
+        }
+      }
+    },
     "This shortcut is already used by a system shortcut on your Mac (System Settings → Keyboard → Keyboard Shortcuts)." : {
       "localizations" : {
         "de" : {
@@ -7061,6 +7071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "workbook.xml fehlt"
+          }
+        }
+      }
+    },
+    "· with reference to the previous question" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· mit Bezug auf die vorige Frage"
           }
         }
       }

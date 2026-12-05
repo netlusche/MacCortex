@@ -55,7 +55,8 @@ enum ChatDateGroup: Int, CaseIterable, Comparable, Sendable {
 actor ChatStore {
     /// 1 = Chats + Nachrichten (Quellen als JSON) · 2 = angepinnte Chats (`chats.pinned_at`)
     /// · 3 = Bereich je Chat und je Frage (`chats.scope`, `chat_turns.scope`, JSON; NULL = alle Dokumente)
-    static let schemaVersion = 3
+    /// · 4 = Antwort mit Bezug auf die vorige Frage (`chat_turns.follow_up`)
+    static let schemaVersion = 4
 
     private let database: SQLiteDatabase
     let url: URL
@@ -111,8 +112,13 @@ actor ChatStore {
         if !chatColumns.contains("scope") {
             try database.execute("ALTER TABLE chats ADD COLUMN scope TEXT")
         }
-        if try !Self.columnNames(of: "chat_turns", in: database).contains("scope") {
+        let turnColumns = try Self.columnNames(of: "chat_turns", in: database)
+        if !turnColumns.contains("scope") {
             try database.execute("ALTER TABLE chat_turns ADD COLUMN scope TEXT")
+        }
+        // Schema 4: Folgefrage.
+        if !turnColumns.contains("follow_up") {
+            try database.execute("ALTER TABLE chat_turns ADD COLUMN follow_up INTEGER NOT NULL DEFAULT 0")
         }
         try database.prepare("""
             INSERT INTO meta(key, value) VALUES ('schema_version', ?)
@@ -225,7 +231,7 @@ actor ChatStore {
 
     func turns(in chatID: UUID) throws -> [ChatTurn] {
         let statement = try database.prepare("""
-            SELECT id, role, text, state, error, sources, scope FROM chat_turns
+            SELECT id, role, text, state, error, sources, scope, follow_up FROM chat_turns
             WHERE chat_id = ? ORDER BY position
             """)
         try statement.bind([.text(chatID.uuidString)])
@@ -242,7 +248,8 @@ actor ChatStore {
                 sources: sources,
                 state: Self.state(statement.text(3), error: statement.text(4)),
                 // NULL = alle Dokumente; bleibt nil wie bei einer Frage, die ohne Bereich gestellt wurde.
-                scope: statement.text(6).map { ChatScope.decode($0) }
+                scope: statement.text(6).map { ChatScope.decode($0) },
+                isFollowUp: statement.int(7) != 0
             ))
         }
         return result
@@ -299,17 +306,20 @@ actor ChatStore {
         let (state, error) = Self.persisted(turn.state)
         try database.transaction {
             try database.prepare("""
-                INSERT INTO chat_turns(id, chat_id, position, role, text, state, error, sources, model, created_at, scope)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO chat_turns(id, chat_id, position, role, text, state, error, sources, model, created_at, scope,
+                                       follow_up)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     text = excluded.text, state = excluded.state, error = excluded.error,
-                    sources = excluded.sources, model = COALESCE(excluded.model, chat_turns.model)
+                    sources = excluded.sources, model = COALESCE(excluded.model, chat_turns.model),
+                    follow_up = excluded.follow_up
                 """)
                 .run([
                     .text(turn.id.uuidString), .text(chatID.uuidString), .int(Int64(position)),
                     .text(turn.role == .user ? "user" : "assistant"), .text(turn.text),
                     .text(state), .optionalText(error), .text(sources), .optionalText(model),
-                    .double(now.timeIntervalSinceReferenceDate), .optionalText(turn.scope?.json)
+                    .double(now.timeIntervalSinceReferenceDate), .optionalText(turn.scope?.json),
+                    .int(turn.isFollowUp ? 1 : 0)
                 ])
             try database.prepare("UPDATE chats SET updated_at = ? WHERE id = ?")
                 .run([.double(now.timeIntervalSinceReferenceDate), .text(chatID.uuidString)])

@@ -25,10 +25,12 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
     var isFolderSearch = false
     /// Fragen: Bereich, mit dem sie gestellt wurde (nil bei Antworten).
     var scope: ChatScope?
+    /// Antworten: Mit Bezug auf die vorige Frage gesucht (und deren Quellen übernommen).
+    var isFollowUp = false
 
     init(
         id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done,
-        scope: ChatScope? = nil
+        scope: ChatScope? = nil, isFollowUp: Bool = false
     ) {
         self.id = id
         self.role = role
@@ -36,6 +38,7 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
         self.sources = sources
         self.state = state
         self.scope = scope
+        self.isFollowUp = isFollowUp
     }
 
     var isInProgress: Bool { state == .retrieving || state == .generating }
@@ -379,6 +382,7 @@ final class ChatController {
         let chatID = currentChatID
         let previous = turns
         let previousQuestions = previous.filter { $0.role == .user }.map(\.text)
+        let previousSources = previous.last.map(ChatPrompt.reusableSources(of:)) ?? PreviousSources()
         let history = completedHistory(previous)
         let model = settings.chatModel
         let isNewChat = !isCurrentChatSaved
@@ -403,7 +407,7 @@ final class ChatController {
             await self.persist(questionTurn.id, in: chatID)
             await self.persist(answer.id, in: chatID, model: model)
             await self.respond(
-                to: question, previousQuestions: previousQuestions, history: history,
+                to: question, previousQuestions: previousQuestions, previousSources: previousSources, history: history,
                 chatID: chatID, turnID: answer.id, model: model, scope: scope
             )
             await self.persist(answer.id, in: chatID, model: model)
@@ -506,7 +510,7 @@ final class ChatController {
     // MARK: Antwort erzeugen
 
     private func respond(
-        to question: String, previousQuestions: [String], history: [ChatMessage],
+        to question: String, previousQuestions: [String], previousSources: PreviousSources, history: [ChatMessage],
         chatID: UUID, turnID: ChatTurn.ID, model: String, scope: ChatScope
     ) async {
         guard let store = indexing.store else {
@@ -535,10 +539,11 @@ final class ChatController {
             let folderQuestion = FolderQuestion.analyze(question, previousQuestions: previousQuestions)
             if folderQuestion.intent != .none { update(turnID, in: chatID) { $0.isFolderSearch = true } }
             let index = try await service.scopedIndex(search.currentIndex)
-            let files = try await service.retrieveSources(
-                question: folderQuestion.retrievalQuestion(for: question), previousQuestions: previousQuestions, index: index,
-                limit: folderQuestion.intent == .folders ? 4 : nil
+            let retrieval = try await service.retrieveSources(
+                question: folderQuestion.retrievalQuestion(for: question), previousQuestions: previousQuestions,
+                previousSources: previousSources, index: index, limit: folderQuestion.intent == .folders ? 4 : nil
             )
+            let files = retrieval.sources
             let folders = try await service.retrieveFolders(for: folderQuestion, index: index)
             // Ortsfragen: die Datei aus dem passenden Ordner zuerst, falls die Suche sie nicht schon gefunden hat.
             let lead = await service.leadSources(paths: folders.leadFiles, excluding: files)
@@ -553,6 +558,7 @@ final class ChatController {
             }
             update(turnID, in: chatID) {
                 $0.sources = sources
+                $0.isFollowUp = retrieval.isFollowUp
                 $0.state = .generating
             }
             await persist(turnID, in: chatID)

@@ -122,7 +122,7 @@ struct ChatScopeTests {
         var service = ChatService(store: store, embedder: FixedEmbedder(vector: [1, 0]), ollama: OllamaService())
         service.scope = ResolvedChatScope(scope: .collection(id: 1, name: "M"), files: ["/r/Mappe/scrum.md"])
         let index = try await service.scopedIndex(full)
-        let sources = try await service.retrieveSources(question: "Sprint", previousQuestions: [], index: index)
+        let sources = try await service.retrieveSources(question: "Sprint", previousQuestions: [], index: index).sources
         #expect(sources.map(\.path) == ["/r/Mappe/scrum.md"])
 
         // Leere Mappe: nichts durchsuchen statt alles.

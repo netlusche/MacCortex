@@ -125,7 +125,7 @@ struct OllamaIntegrationTests {
         let chat = ChatService(store: store, embedder: embedder, ollama: service)
 
         let question = "Wie hoch war die Bevölkerung in Deutschland im Jahr 1800?"
-        let sources = try await chat.retrieveSources(question: question, previousQuestions: [], index: index)
+        let sources = try await chat.retrieveSources(question: question, previousQuestions: [], index: index).sources
         #expect(!sources.isEmpty)
         print("Quellen: \(sources.map(\.label))")
 
@@ -139,7 +139,7 @@ struct OllamaIntegrationTests {
         #expect(answer.contains("23"))
         #expect(!ChatPrompt.citedNumbers(in: answer).isEmpty)
 
-        let offTopic = try await chat.retrieveSources(question: "Rezept für glutenfreie Pfannkuchen", previousQuestions: [], index: index)
+        let offTopic = try await chat.retrieveSources(question: "Rezept für glutenfreie Pfannkuchen", previousQuestions: [], index: index).sources
         #expect(offTopic.isEmpty)
     }
 

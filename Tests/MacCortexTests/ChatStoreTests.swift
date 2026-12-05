@@ -37,6 +37,21 @@ struct ChatStoreTests {
         #expect(ChatPrompt.sourceLink(from: try #require(URL(string: String(link))))?.turnID == answer.id)
     }
 
+    @Test func persistsFollowUpMark() async throws {
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try makeStore(dir)
+        let chatID = UUID()
+        try await store.createChat(id: chatID, title: "T")
+        try await store.saveTurn(ChatTurn(role: .assistant, text: "a", isFollowUp: false), in: chatID, position: 0)
+        var followUp = ChatTurn(role: .assistant, text: "b", isFollowUp: true)
+        try await store.saveTurn(followUp, in: chatID, position: 1)
+        #expect(try await store.turns(in: chatID).map(\.isFollowUp) == [false, true])
+        followUp.isFollowUp = false
+        try await store.saveTurn(followUp, in: chatID, position: 1)
+        #expect(try await store.turns(in: chatID).map(\.isFollowUp) == [false, false])
+    }
+
     @Test func updatesTurnInPlaceAndKeepsOrder() async throws {
         let dir = try TemporaryDirectory()
         defer { dir.remove() }

@@ -58,7 +58,10 @@ struct ChatTurnView: View {
                     }
                     let files = turn.sources.filter { !$0.isFolder }
                     if !files.isEmpty {
-                        SourceList(turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbers(in: turn.text), isFinal: !turn.isInProgress)
+                        SourceList(
+                            turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbers(in: turn.text),
+                            isFinal: !turn.isInProgress, isFollowUp: turn.isFollowUp
+                        )
                     }
                 }
             }
@@ -106,12 +109,20 @@ private struct SourceList: View {
     let sources: [ChatSource]
     let cited: Set<Int>
     let isFinal: Bool
+    var isFollowUp = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text("Sources")
-                .font(.detail.weight(.semibold))
-                .foregroundStyle(.secondary)
+            HStack(spacing: 6) {
+                Text("Sources")
+                    .font(.detail.weight(.semibold))
+                if isFollowUp {
+                    Text("· with reference to the previous question")
+                        .font(.detail)
+                        .help("This question was searched together with the previous one, and the sources of the previous answer come first.")
+                }
+            }
+            .foregroundStyle(.secondary)
             ForEach(groups, id: \.path) { group in
                 SourceFileGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
             }

@@ -8,43 +8,26 @@ struct ChatPromptTests {
         ChunkDetail(id: id, path: path, ordinal: 0, location: "Seite \(id)", text: text)
     }
 
-    @Test func extendsShortFollowUpWithPreviousQuestion() {
-        #expect(ChatPrompt.retrievalQuery(question: "Und 1900?", previousQuestions: ["Wie hoch war die Bevölkerung 1800?"])
+    @Test func followUpQueryAddsPreviousQuestion() {
+        #expect(ChatPrompt.followUpQuery(question: "Und 1900?", previousQuestions: ["Wie hoch war die Bevölkerung 1800?"])
                 == "Wie hoch war die Bevölkerung 1800? Und 1900?")
-        // Neue, ausführliche Frage ohne Verweis bleibt für sich („gibt es“ zählt nicht als Verweis).
-        let long = "Welche Grundsätze des Qualitätsmanagements gibt es laut der ISO-Norm genau?"
-        #expect(ChatPrompt.retrievalQuery(question: long, previousQuestions: ["Vorher"]) == long)
-        #expect(ChatPrompt.retrievalQuery(question: "Und 1900?", previousQuestions: []) == "Und 1900?")
-    }
-
-    @Test func extendsFollowUpsUpToEightWordsOrWithReference() {
-        let previous = ["Was steht in meinen Dokumenten zu Scrum?"]
-        // Genau 6 Wörter – fiel früher durch die Grenze.
-        #expect(ChatPrompt.retrievalQuery(question: "Fasse das in drei Sätzen zusammen.", previousQuestions: previous)
-                == "Was steht in meinen Dokumenten zu Scrum? Fasse das in drei Sätzen zusammen.")
-        // Länger, aber mit Verweis („davon“).
-        let withReference = "Welche Rollen und Artefakte davon sind für kleine Teams am wichtigsten?"
-        #expect(ChatPrompt.isFollowUp(withReference))
-        #expect(ChatPrompt.retrievalQuery(question: withReference, previousQuestions: previous).hasPrefix(previous[0]))
-        // Englisch.
-        #expect(ChatPrompt.isFollowUp("Can you explain the most important part of that in simple words?"))
-        #expect(!ChatPrompt.isFollowUp("Which insurance contracts can be cancelled at the end of the year?"))
+        #expect(ChatPrompt.followUpQuery(question: "Und 1900?", previousQuestions: []) == "Und 1900?")
     }
 
     @Test func chainedFollowUpsKeepTheTopicQuestion() {
         let scrum = "Was steht in meinen Dokumenten zu Scrum?"
         let summary = "Fasse das in drei Sätzen zusammen."
         // Gleiche Folgefrage noch einmal: zurück bis zur Themenfrage, Wiederholung nur einmal.
-        #expect(ChatPrompt.retrievalQuery(question: summary, previousQuestions: [scrum, summary])
+        #expect(ChatPrompt.followUpQuery(question: summary, previousQuestions: [scrum, summary])
                 == "\(scrum) \(summary)")
-        #expect(ChatPrompt.retrievalQuery(question: "Und noch kürzer?", previousQuestions: [scrum, summary])
+        #expect(ChatPrompt.followUpQuery(question: "Und noch kürzer?", previousQuestions: [scrum, summary])
                 == "\(scrum) \(summary) Und noch kürzer?")
         // Höchstens zwei Vorfragen; ältere Themen bleiben draußen.
         let chain = ["Wie hoch war die Bevölkerung 1800?", "Und 1900?", "Und 1950?"]
-        #expect(ChatPrompt.retrievalQuery(question: "Und 2000?", previousQuestions: chain) == "Und 1900? Und 1950? Und 2000?")
+        #expect(ChatPrompt.followUpQuery(question: "Und 2000?", previousQuestions: chain) == "Und 1900? Und 1950? Und 2000?")
         // Eine eigenständige Vorfrage beendet die Suche nach Bezug.
         let topics = ["Was kostet meine Hausratversicherung im Jahr?", scrum]
-        #expect(ChatPrompt.retrievalQuery(question: summary, previousQuestions: topics) == "\(scrum) \(summary)")
+        #expect(ChatPrompt.followUpQuery(question: summary, previousQuestions: topics) == "\(scrum) \(summary)")
     }
 
     @Test func selectsSourcesWithinBudgetWithoutDuplicates() {
