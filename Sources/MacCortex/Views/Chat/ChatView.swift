@@ -46,6 +46,15 @@ struct ChatView: View {
         }
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    ChatExportMenuItems(chatID: chat.currentChatID)
+                } label: {
+                    Label("Export", systemImage: "square.and.arrow.up")
+                }
+                .help("Export Chat")
+                .disabled(chat.turns.isEmpty || chat.isRespondingHere)
+            }
+            ToolbarItem(placement: .primaryAction) {
                 Button {
                     withAnimation { chat.isPreviewVisible.toggle() }
                 } label: {
@@ -153,6 +162,46 @@ struct ChatView: View {
         }
         if let notice = chat.scopeNotice {
             Label(notice, systemImage: "info.circle")
+                .font(.hint)
+                .foregroundStyle(.secondary)
+                .lineLimit(2)
+                .padding(.horizontal, 24)
+                .padding(.top, 10)
+                .frame(maxWidth: ContentWidth.reading, alignment: .leading)
+                .frame(maxWidth: .infinity)
+        }
+        if let file = chat.exportedFile {
+            HStack(spacing: 8) {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+                Text("“\(file.lastPathComponent)” saved")
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Button("Reveal in Finder") {
+                    NSWorkspace.shared.activateFileViewerSelecting([file])
+                }
+                .buttonStyle(.link)
+                Spacer(minLength: 0)
+                Button {
+                    chat.dismissExportNotice()
+                } label: {
+                    Image(systemName: "xmark")
+                        .frame(width: 18, height: 18)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Close")
+                .accessibilityLabel("Close")
+            }
+            .font(.hint)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 24)
+            .padding(.top, 10)
+            .frame(maxWidth: ContentWidth.reading)
+            .frame(maxWidth: .infinity)
+        }
+        if let error = chat.exportError {
+            Label("Export failed: \(error)", systemImage: "exclamationmark.triangle")
                 .font(.hint)
                 .foregroundStyle(.secondary)
                 .lineLimit(2)

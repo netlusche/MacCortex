@@ -204,6 +204,9 @@ struct ChatHistoryList: View {
                 renameText = summary.title
                 renaming = summary
             }
+            Menu("Export") {
+                ChatExportMenuItems(chatID: summary.id)
+            }
         }
         Divider()
         Button(targets.count == 1 ? String(localized: "Delete …") : String(localized: "Delete \(targets.count) Chats …"), role: .destructive) {

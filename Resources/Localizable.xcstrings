@@ -518,6 +518,36 @@
         }
       }
     },
+    "(incomplete)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(unvollständig)"
+          }
+        }
+      }
+    },
+    "(no answer)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(keine Antwort)"
+          }
+        }
+      }
+    },
+    "(stopped)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "(abgebrochen)"
+          }
+        }
+      }
+    },
     "+ %lld copies" : {
       "localizations" : {
         "de" : {
@@ -1323,6 +1353,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chat-Modell"
+          }
+        }
+      }
+    },
+    "Chat in MacCortex" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat in MacCortex"
           }
         }
       }
@@ -2489,6 +2529,26 @@
         }
       }
     },
+    "Export" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportieren"
+          }
+        }
+      }
+    },
+    "Export Chat" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chat exportieren"
+          }
+        }
+      }
+    },
     "Export Collection" : {
       "localizations" : {
         "de" : {
@@ -2505,6 +2565,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Export fertig"
+          }
+        }
+      }
+    },
+    "Export as Markdown …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Markdown exportieren …"
+          }
+        }
+      }
+    },
+    "Export as PDF …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als PDF exportieren …"
+          }
+        }
+      }
+    },
+    "Export failed: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Export fehlgeschlagen: %@"
           }
         }
       }
@@ -5542,6 +5632,22 @@
         }
       }
     },
+    "Started %@ · exported %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begonnen am %1$@ · exportiert am %2$@"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Started %1$@ · exported %2$@"
+          }
+        }
+      }
+    },
     "Starting Ollama …" : {
       "localizations" : {
         "de" : {
@@ -5964,6 +6070,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das ZIP-Archiv konnte nicht geschrieben werden (%@)."
+          }
+        }
+      }
+    },
+    "The answers were written by a local language model from your documents – please check them against the sources. Created with MacCortex." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Antworten hat ein lokales Sprachmodell aus deinen Dokumenten geschrieben – bitte anhand der Quellen prüfen. Erstellt mit MacCortex."
           }
         }
       }
@@ -7111,6 +7227,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ gibt es nicht mehr und wird weggelassen."
+          }
+        }
+      }
+    },
+    "“%@” saved" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ gesichert"
           }
         }
       }

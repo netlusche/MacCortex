@@ -417,7 +417,7 @@ enum ChatPrompt {
     // MARK: Quellenverweise
 
     /// Verweise wie [1], [2, 3], [O1], [o 2] oder [1, O2] – nicht aber Markdown-Links [x](y).
-    private static let citationPattern = try! NSRegularExpression(
+    static let citationPattern = try! NSRegularExpression(
         pattern: #"\[((?:[Oo]\s?)?\d{1,2}(?:\s*,\s*(?:[Oo]\s?)?\d{1,2})*)\](?!\()"#
     )
 
@@ -434,7 +434,7 @@ enum ChatPrompt {
         }
     }
 
-    private static func citations(inGroup inner: String) -> [Citation] {
+    static func citations(inGroup inner: String) -> [Citation] {
         inner.split(separator: ",").compactMap { part in
             let token = part.trimmingCharacters(in: .whitespaces)
             let isFolder = token.first == "O" || token.first == "o"

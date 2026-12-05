@@ -66,6 +66,10 @@ final class ChatController {
     private(set) var scope: ChatScope = .all
     /// Hinweis, wenn ein Bereich nicht mehr gilt (Mappe gelöscht, Ordner nicht mehr im Index).
     private(set) var scopeNotice: String?
+    /// Zuletzt exportierte Datei – für die Zeile „… gesichert · Im Finder anzeigen“.
+    private(set) var exportedFile: URL?
+    /// Fehler beim letzten Export.
+    private(set) var exportError: String?
     /// Liefert Name und Dokumente (samt Kopien) einer Mappe; nil, wenn es sie nicht mehr gibt.
     @ObservationIgnored var collectionDocuments: ((Int64) async -> (name: String, paths: [String])?)?
 
@@ -260,6 +264,7 @@ final class ChatController {
         currentChatID = id
         scope = chats.first { $0.id == id }?.scope ?? .all
         scopeNotice = nil
+        dismissExportNotice()
         selection = chats.contains { $0.id == id } ? [id] : []
         preview = nil
         previewedSource = nil
@@ -391,6 +396,7 @@ final class ChatController {
         let scope = self.scope
         input = ""
         scopeNotice = nil
+        dismissExportNotice()
 
         let questionTurn = ChatTurn(role: .user, text: question, scope: scope)
         let answer = ChatTurn(role: .assistant, text: "", state: .retrieving)
@@ -453,6 +459,47 @@ final class ChatController {
     private func question(answeredBy turnID: ChatTurn.ID) -> String? {
         guard let index = turns.firstIndex(where: { $0.id == turnID }) else { return nil }
         return turns[..<index].last(where: { $0.role == .user })?.text
+    }
+
+    // MARK: Export
+
+    /// Ein Chat als Export-Dokument – der sichtbare oder ein gespeicherter; nil, wenn er leer ist.
+    func exportDocument(for id: UUID) async -> ChatExportDocument? {
+        var turns = conversations[id] ?? []
+        if turns.isEmpty, let store {
+            do {
+                turns = try await store.turns(in: id)
+            } catch {
+                exportError = error.localizedDescription
+                return nil
+            }
+        }
+        guard !turns.isEmpty else { return nil }
+        let summary = chats.first { $0.id == id }
+        let title = summary?.title ?? ChatStore.title(from: turns.first { $0.role == .user }?.text ?? "")
+        return ChatExportDocument.make(title: title, createdAt: summary?.createdAt ?? .now, turns: turns, roots: roots)
+    }
+
+    /// Schreibt den Chat als Markdown bzw. PDF nach `url` (eine vorhandene Datei wird ersetzt).
+    func export(_ document: ChatExportDocument, as format: ChatExportFormat, to url: URL) async {
+        exportError = nil
+        exportedFile = nil
+        do {
+            switch format {
+            case .markdown:
+                try ChatExportRenderer.markdown(document).write(to: url, atomically: true, encoding: .utf8)
+            case .pdf:
+                try await OverviewPDFRenderer.render(html: ChatExportRenderer.html(document), to: url)
+            }
+            exportedFile = url
+        } catch {
+            exportError = error.localizedDescription
+        }
+    }
+
+    func dismissExportNotice() {
+        exportedFile = nil
+        exportError = nil
     }
 
     /// Eingelesene Wurzelordner, wie sie gerade eingestellt sind.

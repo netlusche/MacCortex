@@ -213,6 +213,7 @@ scripts/build-app.sh --install --open
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 - 💬 **Folgefragen** („Und 1900?“, „Fass das zusammen“, „Wann habe ich sie abgegeben?“) behalten den Bezug zur vorigen Frage: Gesucht wird mit der Vorfrage, und die in der vorigen Antwort zitierten Quellen stehen vorn – im Quellenkasten steht dann „mit Bezug auf die vorige Frage“. Bringt eine Frage ein neues Thema mit („Wo liegt die Sparrenburg?“ nach einer Frage zu Scrum), sucht MacCortex nur danach. Entschieden wird ohne zusätzlichen Modellaufruf: Steht das Neue in keinem Dokument zusammen mit dem vorigen Thema, ist es ein neues Thema.
+- 📤 **Chat exportieren:** Teilen-Symbol oben in der Chat-Leiste oder Rechtsklick auf einen Chat im Verlauf → *Als Markdown exportieren …* bzw. *Als PDF exportieren …*. Die Datei enthält Fragen und Antworten und je Antwort die zitierten Quellen mit Fundstelle und Ordner – Ordner wie in der App ab dem eingelesenen Ordner, ohne vollständige Pfade. Im PDF springen die Verweise [1] zur Quelle darunter.
 - 📂 **Ordnerfragen:** Jede Quelle zeigt den Ordner, in dem sie liegt. Fragst du, wo etwas liegt oder welche Ordner zu einem Thema gehören („Wo finde ich alles zu meiner Steuer?“, „Welche Ordner brauche ich für eine Notfallmappe?“), bekommt der Chat eine Übersicht passender Ordner: gezählt aus vielen Suchtreffern und abgeglichen mit den Ordnernamen, zusammengefasst auf den obersten Ordner, der das Thema trägt, Kopien in anderen Ordnern weggelassen. Die Antwort nennt nur diese Ordner, mit Verweisen wie `[O1]`; ein Klick öffnet den Ordner im Finder. „Wo liegt die Sparrenburg?“ bleibt eine normale Frage an deine Dokumente.
 - 💼 **Chat auf eine Mappe oder Ordner beschränken:** Der Bereich links im Eingabefeld zeigt, was der Chat durchsucht – anfangs *Alle Dokumente*. Wähle eine Mappe, *Ordner wählen …* oder einen zuletzt benutzten Bereich; ✕ durchsucht wieder alles. Der Bereich wird mit dem Chat gespeichert und gilt ab der nächsten Frage; eine dezente Zeile im Verlauf zeigt den Wechsel („Ab hier: nur …“). Abkürzungen: **Im Chat fragen** in einer Mappe öffnet einen neuen Chat nur mit ihren Dokumenten, **Nur hier weiterfragen** an einem Ordner in einer Antwort beschränkt den Chat auf diesen Ordner. Passt nichts, sagt die Antwort das für den Bereich („Dazu finde ich in … nichts.“). Ein neuer Chat beginnt immer mit allen Dokumenten.
 
@@ -485,7 +486,7 @@ _Chat versteht Ordner und Mappen_
 - [x] 💼 Chat auf eine Mappe oder bestimmte Ordner beschränken
 - [x] ➕ „Zu einer Mappe hinzufügen“ – per Rechtsklick auf Dokumente in Suche und Chat; bei Notfallmappen mit Wahl von Kategorie und Unterkategorie (auch neu anlegen)
 - [x] 💬 Bessere Folgefragen im Chat – neues Thema erkennen, Quellen der vorigen Antwort wiederverwenden
-- [ ] 📤 Chat als Markdown oder PDF exportieren
+- [x] 📤 Chat als Markdown oder PDF exportieren
 
 _Suche_
 - [ ] 🔍 Filter nach Dateityp, Ordner und Zeitraum
