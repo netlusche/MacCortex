@@ -126,6 +126,26 @@ struct TemporaryDirectory {
     }
 }
 
+/// Eigene Einstellungen für einen Test – mit festem Namen, vorher und nachher geleert.
+///
+/// macOS lässt nach `removePersistentDomain` eine leere Datei in `~/Library/Preferences` zurück. Mit einem
+/// festen Namen je Test bleibt es bei einer solchen Datei, statt bei jedem Lauf eine neue anzulegen.
+/// Tests, die denselben Namen nutzen, dürfen nicht gleichzeitig laufen – also je Test einen eigenen Namen.
+struct TestDefaults {
+    let suite: String
+    let defaults: UserDefaults
+
+    init(_ name: String) {
+        suite = "MacCortexTests.\(name)"
+        defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+    }
+
+    func remove() {
+        defaults.removePersistentDomain(forName: suite)
+    }
+}
+
 extension ExtractedDocument {
     var allText: String {
         sections.map { section in

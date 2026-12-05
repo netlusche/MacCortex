@@ -486,6 +486,8 @@ _Search_
 - [ ] 🧲 “Similar documents” — right-click a result
 
 **Later**
+- [ ] 🗂️ Folder questions without a topic (“Which folders are there?”) — overview of the top folder levels with file counts
+- [ ] 🗃️ Rank archive and storage folders lower in folder questions — only if they get in the way in practice
 - [ ] 🧮 Lower memory use of the search index (more compact number format) — only once it becomes noticeable
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes

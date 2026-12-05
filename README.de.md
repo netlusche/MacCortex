@@ -486,6 +486,8 @@ _Suche_
 - [ ] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
 
 **Später**
+- [ ] 🗂️ Ordnerfragen ohne Thema („Welche Ordner gibt es?“) – Übersicht der oberen Ordnerebenen mit Dateizahl
+- [ ] 🗃️ Archiv- und Ablageordner bei Ordnerfragen nachrangig behandeln – nur, falls sie im Alltag stören
 - [ ] 🧮 Geringerer Speicherbedarf des Suchindex (platzsparenderes Zahlenformat) – erst, wenn er spürbar wird
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen

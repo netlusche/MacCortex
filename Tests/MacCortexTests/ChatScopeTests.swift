@@ -48,9 +48,9 @@ struct ChatScopeTests {
     }
 
     @Test @MainActor func recentScopesAreUniqueNewestFirstAndLimited() {
-        let suite = "MacCortexTests.ChatScope.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite)!
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let testDefaults = TestDefaults("ChatScope.RecentScopes")
+        defer { testDefaults.remove() }
+        let defaults = testDefaults.defaults
         let settings = AppSettings(defaults: defaults)
         for index in 0..<7 { settings.rememberChatScope(.folders(["/r/\(index)"])) }
         settings.rememberChatScope(.folders(["/r/4"]))

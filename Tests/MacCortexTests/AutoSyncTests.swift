@@ -142,9 +142,9 @@ struct AutoSyncTests {
     // MARK: Einstellung
 
     @Test @MainActor func autoSyncIsOnByDefaultAndPersists() throws {
-        let suite = "MacCortexTests.AutoSync.\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let testDefaults = TestDefaults("AutoSync")
+        defer { testDefaults.remove() }
+        let defaults = testDefaults.defaults
 
         let settings = AppSettings(defaults: defaults)
         #expect(settings.autoSync)
