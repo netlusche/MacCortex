@@ -486,7 +486,7 @@ MACCORTEX_REPORT_FOLDER=~/pfad/zum/testordner swift test --filter ExtractionRepo
 - [x] 🎨 App-Icon
 - [x] 🔠 Bessere Lesbarkeit – Schriftgrößen in Dialogen und Hinweisen prüfen, kleine Texte eine Stufe größer
 
-**Als Nächstes**
+**v0.7 – v0.10** ✅
 
 _Index immer aktuell_
 - [x] 🔄 Automatischer Abgleich – Änderungen in den eingelesenen Ordnern werden im laufenden Betrieb erkannt; nur geänderte Dateien werden neu eingelesen

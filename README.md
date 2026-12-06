@@ -486,7 +486,7 @@ MACCORTEX_REPORT_FOLDER=~/path/to/test-folder swift test --filter ExtractionRepo
 - [x] 🎨 App icon
 - [x] 🔠 Better readability — review font sizes in dialogs and hints, small text one step larger
 
-**Next**
+**v0.7 — v0.10** ✅
 
 _Always up-to-date index_
 - [x] 🔄 Automatic sync — changes in the indexed folders are picked up while the app runs; only changed files are re-indexed
