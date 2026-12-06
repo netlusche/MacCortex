@@ -201,13 +201,13 @@ scripts/build-app.sh --install --open
 
 - Below the search field are three quiet chips: **All Types**, **All Folders** and **Any Time**. A chosen filter turns the chip blue; ✕ removes it again. Filters apply to every further search while MacCortex is running.
 - **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote) or spreadsheets (Excel, Numbers, OpenDocument) — only types that are in your index.
-- **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one; **Add Folders …** extends the selection instead of replacing it.
+- **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one. At the bottom, *Choose Folders …* becomes **Add Folders …** once folders are chosen and extends the selection.
 - **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document.
 - If nothing matches, **Remove Filters** brings back all results. Preview and large preview show the filtered results.
 
 ### Similar documents
 
-- Right-click a search result, a chat source or a document in a collection → **Similar Documents**. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip.
+- Right-click a search result, a chat source or a document in a collection → **Similar Documents** — or use the same button at the top of the preview. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip.
 - Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once. Filters apply here too.
 - ✕ on the chip or <kbd>esc</kbd> returns to the previous search with its results and selection; typing starts a new search.
 

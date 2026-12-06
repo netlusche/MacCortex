@@ -44,14 +44,13 @@ struct ChatScopeChip: View {
             }
         }
 
-        if case .folders(let folders) = scope {
+        if case .folders(let folders) = scope, folders.count > 1 {
             Divider()
             SelectedFoldersSection(
                 folders: folders,
                 onRemove: { chat.removeScopeFolder($0) },
                 onOnly: { chat.setScope(.folders([$0])) }
             )
-            Button("Add Folders …", action: addFolders)
             Divider()
         }
 
@@ -71,7 +70,12 @@ struct ChatScopeChip: View {
         }
         .disabled(collections.summaries.isEmpty)
 
-        Button("Choose Folders …", action: chooseFolders)
+        // Ein Eintrag für den Finder-Dialog: bei Ordnern „hinzufügen“ (ergänzt), sonst „wählen“.
+        if case .folders = scope {
+            Button("Add Folders …", action: addFolders)
+        } else {
+            Button("Choose Folders …", action: chooseFolders)
+        }
 
         let recent = settings.recentChatScopes.filter { $0 != scope }
         if !recent.isEmpty {

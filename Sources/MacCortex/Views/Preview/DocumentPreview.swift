@@ -10,11 +10,13 @@ struct DocumentPreview: View {
     var headerAccessory: AnyView?
     /// Große Vorschau öffnen (Knopf „Vergrößern“, ⌘Y, Doppelklick auf den Kopf); nil = nicht angeboten.
     var onEnlarge: (() -> Void)?
+    /// „Ähnliche Dokumente“ zum gezeigten Dokument; nil = nicht angeboten.
+    var onSimilar: ((PreviewTarget) -> Void)?
 
     var body: some View {
         if let target {
             VStack(spacing: 0) {
-                PreviewHeader(target: target, accessory: headerAccessory, onEnlarge: onEnlarge)
+                PreviewHeader(target: target, accessory: headerAccessory, onEnlarge: onEnlarge, onSimilar: onSimilar)
                 Divider()
                 DocumentPreviewContent(target: target)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -66,6 +68,7 @@ private struct PreviewHeader: View {
     let target: PreviewTarget
     var accessory: AnyView?
     var onEnlarge: (() -> Void)?
+    var onSimilar: ((PreviewTarget) -> Void)?
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
@@ -92,6 +95,16 @@ private struct PreviewHeader: View {
 
             HStack(spacing: 2) {
                 if let accessory { accessory }
+
+                if let onSimilar {
+                    Button {
+                        onSimilar(target)
+                    } label: {
+                        Image(systemName: "doc.on.doc")
+                    }
+                    .help("Similar Documents")
+                    .accessibilityLabel("Similar Documents")
+                }
 
                 Button {
                     NSWorkspace.shared.open(target.url)

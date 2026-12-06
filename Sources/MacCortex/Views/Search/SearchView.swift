@@ -66,7 +66,7 @@ struct SearchView: View {
                     document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
                     origin: .search, style: .icon
                 ))
-            }, onEnlarge: showLargePreview)
+            }, onEnlarge: showLargePreview, onSimilar: { search.showSimilar(to: $0.path) })
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)
         }
         .toolbar {

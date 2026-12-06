@@ -5,6 +5,8 @@ struct ChatView: View {
     @Environment(ChatController.self) private var chat
     @Environment(CollectionsController.self) private var collections
     @Environment(LargePreviewController.self) private var largePreview
+    @Environment(SearchController.self) private var search
+    @Environment(AppCoordinator.self) private var coordinator
     @FocusState private var inputFocused: Bool
     @AppStorage("chatHistoryVisible") private var isHistoryVisible = true
 
@@ -40,6 +42,10 @@ struct ChatView: View {
                 onEnlarge: {
                     guard let sequence = chat.previewSequence() else { return }
                     largePreview.present(sequence.targets, at: sequence.index, from: .chat, onMove: sequence.select)
+                },
+                onSimilar: { target in
+                    search.showSimilar(to: target.path)
+                    coordinator.show(.search)
                 }
             )
                 .inspectorColumnWidth(min: 280, ideal: 400, max: 800)

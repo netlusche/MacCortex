@@ -181,7 +181,11 @@ struct CollectionDetailView: View {
                     ? "\(selection.count) documents selected."
                     : "Select a document to view it here.",
                 headerAccessory: mode == .documents ? previewFolderMenu : nil,
-                onEnlarge: showLargePreview
+                onEnlarge: showLargePreview,
+                onSimilar: { target in
+                    search.showSimilar(to: target.path)
+                    coordinator.show(.search)
+                }
             )
                 .inspectorColumnWidth(min: 280, ideal: 380, max: 800)
         }

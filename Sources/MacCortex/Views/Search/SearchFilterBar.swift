@@ -74,14 +74,13 @@ struct SearchFilterBar: View {
             CheckedMenuButton(title: String(localized: "All Folders"), isChecked: filter.folders.isEmpty) {
                 search.filter.folders = []
             }
-            if !filter.folders.isEmpty {
+            if filter.folders.count > 1 {
                 Divider()
                 SelectedFoldersSection(
                     folders: filter.folders,
                     onRemove: { search.removeFolder($0) },
                     onOnly: { search.setFolders([$0]) }
                 )
-                Button("Add Folders …", action: addFolders)
                 Divider()
             }
             let roots = ScopeFolders.indexedRoots(settings)
@@ -107,7 +106,12 @@ struct SearchFilterBar: View {
                 }
             }
             Divider()
-            Button("Choose Folders …", action: chooseFolders)
+            // Ein Eintrag für den Finder-Dialog: ohne Auswahl „wählen“, sonst „hinzufügen“ (ergänzt die Auswahl).
+            if filter.folders.isEmpty {
+                Button("Choose Folders …", action: chooseFolders)
+            } else {
+                Button("Add Folders …", action: addFolders)
+            }
         }
     }
 

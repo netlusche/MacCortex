@@ -201,13 +201,13 @@ scripts/build-app.sh --install --open
 
 - Unter dem Suchfeld stehen drei ruhige Kapseln: **Alle Typen**, **Alle Ordner** und **Jederzeit**. Ein gewählter Filter färbt die Kapsel blau; ✕ hebt ihn wieder auf. Filter gelten für jede weitere Suche, solange MacCortex läuft.
 - **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote) oder Tabellen (Excel, Numbers, OpenDocument) – nur Typen, die im Index vorkommen.
-- **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen; **Ordner hinzufügen …** ergänzt die Auswahl, statt sie zu ersetzen.
+- **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen. Unten wird aus *Ordner wählen …* **Ordner hinzufügen …**, sobald Ordner gewählt sind – das ergänzt die Auswahl.
 - **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument.
 - Passt nichts, holt **Filter entfernen** alle Treffer zurück. Vorschau und große Vorschau zeigen die gefilterten Treffer.
 
 ### Ähnliche Dokumente
 
-- Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente**. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel.
+- Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente** – oder der gleichnamige Knopf oben in der Vorschau. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel.
 - Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal. Die Filter gelten auch hier.
 - ✕ an der Kapsel oder <kbd>esc</kbd> führt zurück zur vorigen Suche mit Treffern und Auswahl; Tippen startet eine neue Suche.
 
