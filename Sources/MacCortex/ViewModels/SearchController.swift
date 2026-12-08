@@ -63,6 +63,8 @@ final class SearchController {
     /// Die Suche vor „Ähnliche Dokumente“ – ✕ bzw. esc stellt sie wieder her.
     @ObservationIgnored private var savedSearch: (query: String, results: [DocumentResult], terms: [String], phase: Phase, duration: TimeInterval?)?
     @ObservationIgnored private var isSettingQuery = false
+    /// Zeile des Ausgangsdokuments über den ähnlichen (aus der Trefferliste übernommen, sonst der Dokumentanfang).
+    @ObservationIgnored private var similarSourceResult: DocumentResult?
 
     init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController) {
         self.settings = settings
@@ -119,6 +121,8 @@ final class SearchController {
         if similarSource == nil {
             savedSearch = (query, results, terms, phase, lastDuration)
         }
+        // Liegt das Dokument schon in der Liste, bleibt seine Fundstelle erhalten.
+        similarSourceResult = results.first { $0.path == path }
         similarSource = path
         debounceTask?.cancel()
         setQuerySilently("")
@@ -148,7 +152,18 @@ final class SearchController {
     private func leaveSimilar() {
         searchTask?.cancel()
         similarSource = nil
+        similarSourceResult = nil
         savedSearch = nil
+    }
+
+    /// Die erste Zeile im Ähnlich-Modus ist das Ausgangsdokument.
+    func isSimilarSource(_ result: DocumentResult) -> Bool {
+        similarSource == result.path
+    }
+
+    /// Anzahl der Treffer ohne die Zeile des Ausgangsdokuments.
+    var foundCount: Int {
+        results.count - (results.first.map(isSimilarSource) == true ? 1 : 0)
     }
 
     private func setQuerySilently(_ text: String) {
@@ -168,9 +183,18 @@ final class SearchController {
             do {
                 let restricted = try await self.index(for: filter, store: store)
                 guard !Task.isCancelled else { return }
-                let found = try await SimilarDocumentFinder(store: store).find(similarTo: source, full: self.index, in: restricted)
+                let finder = SimilarDocumentFinder(store: store)
+                let found = try await finder.find(similarTo: source, full: self.index, in: restricted)
+                let anchor: DocumentResult?
+                if let known = self.similarSourceResult {
+                    anchor = known
+                } else {
+                    anchor = try await finder.sourceResult(for: source)
+                }
                 guard !Task.isCancelled, self.similarSource == source else { return }
-                self.results = found
+                self.similarSourceResult = anchor
+                // Ausgangsdokument oben, darunter die ähnlichen; ohne ähnliche bleibt es beim Hinweis „keine gefunden“.
+                self.results = found.isEmpty ? [] : (anchor.map { [$0] } ?? []) + found
                 self.terms = []
                 self.lastDuration = Date().timeIntervalSince(started)
                 self.phase = found.isEmpty ? .noResults : .results

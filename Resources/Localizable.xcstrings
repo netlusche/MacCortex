@@ -6022,6 +6022,16 @@
         }
       }
     },
+    "Source Document" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausgangsdokument"
+          }
+        }
+      }
+    },
     "Sources" : {
       "localizations" : {
         "de" : {
@@ -6660,6 +6670,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Dokument ist passwortgeschützt."
+          }
+        }
+      }
+    },
+    "The documents below are similar to this one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Dokumente darunter ähneln diesem."
           }
         }
       }

@@ -207,7 +207,7 @@ scripts/build-app.sh --install --open
 
 ### Similar documents
 
-- Right-click a search result, a chat source or a document in a collection → **Similar Documents** — or use the same button at the top of the preview. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip.
+- Right-click a search result, a chat source or a document in a collection → **Similar Documents** — or use the same button at the top of the preview. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip. The document you started from stays on top, marked *Source Document* and shown in the preview.
 - Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once. Filters apply here too.
 - ✕ on the chip or <kbd>esc</kbd> returns to the previous search with its results and selection; typing starts a new search.
 

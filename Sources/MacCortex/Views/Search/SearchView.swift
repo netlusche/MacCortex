@@ -47,8 +47,13 @@ struct SearchView: View {
         }
         .onChange(of: selection) { previewPassageID = nil }
         .onChange(of: search.similarSource) { old, new in
+            // In „Ähnliche Dokumente“ ist das Ausgangsdokument (erste Zeile) ausgewählt.
+            if let new {
+                selection = new
+                return
+            }
             // Zurück aus „Ähnliche Dokumente“: das Ausgangsdokument wieder auswählen.
-            guard new == nil, let old else { return }
+            guard let old else { return }
             selection = search.results.contains { $0.id == old } ? old : nil
             if selection != nil { focus = .results }
         }
@@ -285,7 +290,8 @@ struct SearchView: View {
                         selection = result.id
                         previewPassageID = passage.id
                         previewVisible = true
-                    }
+                    },
+                    isSource: search.isSimilarSource(result)
                 )
                 .tag(result.id)
             }
@@ -298,6 +304,7 @@ struct SearchView: View {
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
                     Button("Similar Documents") { search.showSimilar(to: result.path) }
+                        .disabled(search.isSimilarSource(result))
                     Divider()
                     Button("Copy Path") { search.copyPath(result) }
                     Button("Search Only in This Folder") { search.searchOnly(inFolderOf: result) }
@@ -342,7 +349,7 @@ struct SearchView: View {
     }
 
     private var summary: String {
-        let count = search.results.count
+        let count = search.foundCount
         var text = if search.similarSource != nil {
             count == 1 ? String(localized: "1 similar document") : String(localized: "\(count) similar documents")
         } else {

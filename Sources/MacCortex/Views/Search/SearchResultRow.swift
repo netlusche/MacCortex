@@ -10,6 +10,8 @@ struct SearchResultRow: View {
     /// Stelle, die gerade in der Vorschau zu sehen ist (nur beim ausgewählten Treffer).
     var previewedPassageID: SearchPassage.ID?
     var onPreviewPassage: (SearchPassage) -> Void = { _ in }
+    /// Ausgangsdokument im Ähnlich-Modus: Marke statt Relevanz.
+    var isSource = false
 
     /// Ordner und Änderungsdatum: „~/Dokumente/Steuer · 12.03.2024“ – das Datum bleibt beim Kürzen stehen.
     private var folderLine: Text {
@@ -30,10 +32,14 @@ struct SearchResultRow: View {
                         .lineLimit(1)
                         .truncationMode(.middle)
                     Spacer(minLength: 8)
-                    if result.best.isKeywordMatch {
-                        KeywordBadge()
+                    if isSource {
+                        SourceBadge()
+                    } else {
+                        if result.best.isKeywordMatch {
+                            KeywordBadge()
+                        }
+                        RelevanceBadge(score: result.score)
                     }
-                    RelevanceBadge(score: result.score)
                 }
 
                 folderLine
@@ -140,6 +146,19 @@ private struct PassageView: View {
 }
 
 /// Kennzeichnet Treffer, die die Suchbegriffe wörtlich enthalten.
+/// Marke der ersten Zeile im Ähnlich-Modus.
+struct SourceBadge: View {
+    var body: some View {
+        Text("Source Document")
+            .font(.badge.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .foregroundStyle(.secondary)
+            .background(.quaternary, in: Capsule())
+            .help("The documents below are similar to this one.")
+    }
+}
+
 struct KeywordBadge: View {
     var body: some View {
         Text("verbatim")

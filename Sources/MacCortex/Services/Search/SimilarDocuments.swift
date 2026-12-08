@@ -70,6 +70,17 @@ struct SimilarDocumentFinder: Sendable {
         }
     }
 
+    /// Das Ausgangsdokument als Zeile über den ähnlichen – mit dem Anfang des Dokuments als Stelle.
+    func sourceResult(for path: String) async throws -> DocumentResult? {
+        guard let first = try await store.chunkIDs(forFiles: [path]).min(),
+              let detail = try await store.chunkDetails(ids: [first])[first] else { return nil }
+        var result = DocumentResult(
+            path: path, best: SearchPassage(id: first, location: detail.location, text: detail.text, score: 1), more: []
+        )
+        result.modified = try await store.modificationDates(paths: [path])[path].map { Date(timeIntervalSince1970: $0) }
+        return result
+    }
+
     /// Bewertung je Datei: Mittel aus Thema (bester Abschnitt) und Abdeckung (Schnitt der besten Treffer je Anfrage).
     /// Ohne Ausgangsdokument und dessen identische Kopien; gleiche Inhalte nur einmal (der bessere Pfad).
     static func rank(

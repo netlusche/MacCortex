@@ -207,7 +207,7 @@ scripts/build-app.sh --install --open
 
 ### Ähnliche Dokumente
 
-- Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente** – oder der gleichnamige Knopf oben in der Vorschau. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel.
+- Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente** – oder der gleichnamige Knopf oben in der Vorschau. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel. Das Ausgangsdokument bleibt oben stehen, markiert als *Ausgangsdokument* und in der Vorschau geöffnet.
 - Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal. Die Filter gelten auch hier.
 - ✕ an der Kapsel oder <kbd>esc</kbd> führt zurück zur vorigen Suche mit Treffern und Auswahl; Tippen startet eine neue Suche.
 

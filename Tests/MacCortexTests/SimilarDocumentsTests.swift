@@ -60,6 +60,17 @@ struct SimilarDocumentsTests {
         #expect(try await SimilarDocumentFinder(store: store).find(similarTo: "/r/gibt-es-nicht.pdf", full: index, in: index).isEmpty)
     }
 
+    @Test func sourceRowStartsAtTheBeginningOfTheDocument() async throws {
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try await makeStore(dir)
+        let source = try #require(try await SimilarDocumentFinder(store: store).sourceResult(for: "/r/quelle.pdf"))
+        #expect(source.path == "/r/quelle.pdf")
+        #expect(source.best.location == "Seite 1")
+        #expect(source.modified != nil)
+        #expect(try await SimilarDocumentFinder(store: store).sourceResult(for: "/r/gibt-es-nicht.pdf") == nil)
+    }
+
     @Test func ranksByThemeAndCoverage() {
         let ranked = SimilarDocumentFinder.rank(
             source: "/s",
