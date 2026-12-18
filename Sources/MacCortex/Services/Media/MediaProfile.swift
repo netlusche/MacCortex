@@ -43,6 +43,61 @@ enum MediaProfile {
         }
     }
 
+    // MARK: Fassungen
+
+    /// Fundorte zu Fassungen bündeln: CDs bzw. Teile derselben Mediathek gehören zusammen, alles andere
+    /// ist eine eigene Fassung. Mehrere Fassungen in einer Mediathek bekommen einen unterscheidenden Zusatz.
+    static func versions(_ locations: [MediaLocationRecord], kind: MediaItemKind) -> [MediaVersion] {
+        var groups: [String: [MediaLocationRecord]] = [:]
+        var order: [String] = []
+        for location in locations.sorted(by: stableOrder) {
+            let key: String
+            if location.part != nil {
+                // Alle CDs eines Albums bzw. Teile derselben Filmfassung (z. B. „Extended“) in einer Mediathek.
+                let edition = kind == .film ? MediaNaming.filmEdition(baseName(location)).map(MediaNaming.normalized) ?? "" : ""
+                key = "\(location.libraryID)|parts|\(edition)"
+            } else {
+                key = "\(location.libraryID)|\(location.path)"
+            }
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(location)
+        }
+        var versions = order.compactMap { key -> MediaVersion? in
+            guard let parts = groups[key], !parts.isEmpty else { return nil }
+            return MediaVersion(parts: parts.sorted { ($0.part ?? 0, $0.path) < ($1.part ?? 0, $1.path) })
+        }
+        let perLibrary = Dictionary(grouping: versions.indices, by: { versions[$0].libraryID })
+        for (_, indices) in perLibrary where indices.count > 1 {
+            for index in indices { versions[index].edition = editionLabel(versions[index], kind: kind) }
+        }
+        return versions
+    }
+
+    /// Bevorzugte Fassung zuerst (siehe `ordered`), sonst feste Reihenfolge.
+    static func orderedVersions(
+        _ locations: [MediaLocationRecord], kind: MediaItemKind, preference: FilmVersionPreference
+    ) -> [MediaVersion] {
+        versions(locations, kind: kind).sorted { lhs, rhs in
+            let left = rank(lhs.primary, kind: kind, preference: preference)
+            let right = rank(rhs.primary, kind: kind, preference: preference)
+            if left != right { return left < right }
+            return stableOrder(lhs.primary, rhs.primary)
+        }
+    }
+
+    /// „Extended“, „Kinofassung“ – sonst das Format („AVI“) bzw. der Ordnername.
+    private static func editionLabel(_ version: MediaVersion, kind: MediaItemKind) -> String? {
+        let name = baseName(version.primary)
+        if kind == .film, let edition = MediaNaming.filmEdition(name) { return edition }
+        return kind == .film ? version.format ?? name : name
+    }
+
+    /// Datei- bzw. Ordnername ohne Endung.
+    private static func baseName(_ location: MediaLocationRecord) -> String {
+        let name = (location.path as NSString).lastPathComponent
+        return location.isFile ? (name as NSString).deletingPathExtension : name
+    }
+
     // MARK: Angaben
 
     /// Die Angaben eines Eintrags: aus dem bevorzugten Fundort, Lücken aus den übrigen.
@@ -65,30 +120,60 @@ enum MediaProfile {
         )
     }
 
+    /// Angaben aus der bevorzugten Fassung; die Dauer mehrteiliger Filme ist die Summe der Teile.
+    static func summary(ofVersions versions: [MediaVersion]) -> Summary? {
+        guard var summary = summary(of: versions.map(\.primary)) else { return nil }
+        summary.duration = versions.lazy.compactMap(\.duration).first ?? summary.duration
+        // Mehrere CDs: „Heavy Metal Thunder (1)“ aus den Tags der ersten CD → „Heavy Metal Thunder“.
+        if versions.first?.isMultiPart == true {
+            let base = MediaNaming.albumPart(summary.title).base
+            if !base.isEmpty { summary.title = base }
+        }
+        return summary
+    }
+
     // MARK: Text
 
     /// Abschnitte des Steckbriefs. Alben: verlustfrei zuerst; Filme: Fassungen in fester Reihenfolge.
     static func chunks(kind: MediaItemKind, locations: [MediaLocationRecord]) -> [TextChunk] {
         switch kind {
         case .album:
-            let ordered = ordered(locations, kind: .album, preference: .original)
-            guard let preferred = ordered.first, let summary = summary(of: ordered) else { return [] }
+            let ordered = orderedVersions(locations, kind: .album, preference: .original)
+            guard let preferred = ordered.first, let summary = summary(ofVersions: ordered) else { return [] }
             return albumChunks(summary, preferred: preferred, ordered: ordered)
         case .film:
-            let ordered = locations.sorted(by: stableOrder)
-            guard let preferred = ordered.first, let summary = summary(of: ordered) else { return [] }
-            return [TextChunk(location: nil, text: filmText(summary, preferred: preferred, ordered: ordered))]
+            let ordered = versions(locations, kind: .film)
+            guard let preferred = ordered.first, let summary = summary(ofVersions: ordered) else { return [] }
+            return [TextChunk(location: nil, text: filmText(summary, preferred: preferred.primary, ordered: ordered))]
         }
     }
 
-    private static func albumChunks(_ summary: Summary, preferred: MediaLocationRecord, ordered: [MediaLocationRecord]) -> [TextChunk] {
+    /// „2 CDs“ bzw. „2 Teile“.
+    static func partCount(_ version: MediaVersion, kind: MediaItemKind) -> String? {
+        guard version.isMultiPart else { return nil }
+        return kind == .album
+            ? String(localized: "\(version.parts.count) CDs")
+            : String(localized: "\(version.parts.count) parts")
+    }
+
+    private static func albumChunks(_ summary: Summary, preferred: MediaVersion, ordered: [MediaVersion]) -> [TextChunk] {
         let header = join([
             String(localized: "Album"), summary.artist, summary.title, summary.year.map(String.init), summary.genre
         ])
-        let locations = String(localized: "Locations:") + " " + ordered.map { location in
-            location.format.map { "\(location.libraryName) (\($0))" } ?? location.libraryName
+        let locations = String(localized: "Locations:") + " " + ordered.map { version in
+            let facts = [version.format, partCount(version, kind: .album)].compactMap { $0 }
+            return facts.isEmpty ? version.label : "\(version.label) (\(facts.joined(separator: ", ")))"
         }.joined(separator: " · ")
-        let tracks = preferred.tracks.enumerated().map { index, track in "\(track.number ?? index + 1). \(track.title)" }
+        // Bei mehreren CDs steht vor dem ersten Titel jeder CD „CD n:“.
+        var lastDisc: Int?
+        let tracks = preferred.tracks.enumerated().map { index, track -> String in
+            var text = "\(track.number ?? index + 1). \(track.title)"
+            if preferred.isMultiPart, let disc = track.disc, disc != lastDisc {
+                text = "CD \(disc): " + text
+                lastDisc = disc
+            }
+            return text
+        }
         let trackHeader = String(localized: "\(tracks.count) tracks:")
 
         // Titel auf Abschnitte verteilen; jeder Abschnitt beginnt mit der Kopfzeile.
@@ -109,29 +194,28 @@ enum MediaProfile {
         return chunks
     }
 
-    private static func filmText(_ summary: Summary, preferred: MediaLocationRecord, ordered: [MediaLocationRecord]) -> String {
+    private static func filmText(_ summary: Summary, preferred: MediaLocationRecord, ordered: [MediaVersion]) -> String {
         var lines = [join([String(localized: "Film"), summary.title, summary.year.map(String.init), summary.genre])]
         let details = join([
             summary.duration.map(durationText),
             preferred.width.flatMap { width in preferred.height.map { "\(width)×\($0)" } }
         ])
         if !details.isEmpty { lines.append(details) }
-        lines.append(String(localized: "Versions:") + " " + ordered.map { location in
-            var facts = [location.format].compactMap { $0 }
-            if location.isOriginalVersion { facts.append(String(localized: "Original Version")) }
-            let audio = location.effectiveAudioLanguages.compactMap(languageName)
+        lines.append(String(localized: "Versions:") + " " + ordered.map { version in
+            var facts = [version.format].compactMap { $0 }
+            if version.isOriginalVersion { facts.append(String(localized: "Original Version")) }
+            let audio = version.effectiveAudioLanguages.compactMap(languageName)
             if !audio.isEmpty { facts.append(String(localized: "Audio:") + " " + audio.joined(separator: ", ")) }
-            let subtitles = location.subtitleLanguages.compactMap(languageName)
+            let subtitles = version.subtitleLanguages.compactMap(languageName)
             if !subtitles.isEmpty {
                 facts.append(String(localized: "Subtitles:") + " " + subtitles.joined(separator: ", "))
-            } else if !location.subtitles.isEmpty {
+            } else if version.hasSubtitles {
                 facts.append(String(localized: "Subtitles"))
             }
-            return facts.isEmpty ? location.libraryName : "\(location.libraryName) (\(facts.joined(separator: "; ")))"
+            let parts = version.isMultiPart ? version.parts.count : version.primary.tracks.count
+            if parts > 1 { facts.append(String(localized: "\(parts) parts")) }
+            return facts.isEmpty ? version.label : "\(version.label) (\(facts.joined(separator: "; ")))"
         }.joined(separator: " · "))
-        if preferred.tracks.count > 1 {
-            lines.append(String(localized: "\(preferred.tracks.count) parts"))
-        }
         return lines.joined(separator: "\n")
     }
 

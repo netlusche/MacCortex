@@ -111,12 +111,10 @@ private struct PreviewHeader: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: target.path))
-                .resizable()
-                .frame(width: 28, height: 28)
+            PreviewIcon(target: target, size: 28)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(target.fileName)
+                PreviewTitle(target: target)
                     .font(.headline)
                     .lineLimit(2)
                     .truncationMode(.middle)
@@ -204,6 +202,50 @@ struct PassageFallbackView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
+        }
+    }
+}
+
+// MARK: Kopf: Datei oder Medien-Eintrag
+
+/// Bei Alben und Filmen ihr Titel („Heavy Metal Thunder“) statt des Ordner- bzw. Dateinamens.
+struct PreviewTitle: View {
+    @Environment(MediaController.self) private var media
+    let target: PreviewTarget
+    @State private var label: (path: String, title: String?)?
+
+    var body: some View {
+        Text(label?.path == target.path ? label?.title ?? target.fileName : target.fileName)
+            .task(id: target.path) {
+                let path = target.path
+                label = (path, await media.label(forPath: path)?.title)
+            }
+    }
+}
+
+/// Bei Alben und Filmen ein Symbol (Musik bzw. Film) statt des Ordner- bzw. Dateisymbols.
+struct PreviewIcon: View {
+    @Environment(MediaController.self) private var media
+    let target: PreviewTarget
+    let size: CGFloat
+    @State private var kind: (path: String, kind: MediaItemKind?)?
+
+    var body: some View {
+        Group {
+            if kind?.path == target.path, let mediaKind = kind?.kind {
+                Image(systemName: mediaKind == .album ? "music.note.list" : "film")
+                    .font(.system(size: size * 0.6))
+                    .foregroundStyle(.secondary)
+                    .frame(width: size, height: size)
+            } else {
+                Image(nsImage: NSWorkspace.shared.icon(forFile: target.path))
+                    .resizable()
+                    .frame(width: size, height: size)
+            }
+        }
+        .task(id: target.path) {
+            let path = target.path
+            kind = (path, await media.label(forPath: path)?.kind)
         }
     }
 }

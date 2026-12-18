@@ -58,12 +58,10 @@ private struct LargePreviewCard: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: target.path))
-                .resizable()
-                .frame(width: 32, height: 32)
+            PreviewIcon(target: target, size: 32)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(target.fileName)
+                PreviewTitle(target: target)
                     .font(.headline)
                     .lineLimit(1)
                     .truncationMode(.middle)

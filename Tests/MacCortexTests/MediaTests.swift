@@ -516,6 +516,34 @@ struct MediaTests {
         #expect(MediaTitleMatch.matches(query: "Silence", candidates: candidates).isEmpty)
     }
 
+    /// Liedtitel zählen als Titel-Treffer nur genau oder mit Zusatz in Klammern bzw. nach „ - “.
+    @Test func trackTitleMatchesOnlyWithSuffix() {
+        #expect(MediaTitleMatch.isSameTitle("Crusader", "crusader"))
+        #expect(MediaTitleMatch.isSameTitle("Crusader (Orchestrated Version)", "crusader"))
+        #expect(MediaTitleMatch.isSameTitle("Crusader - Live", "crusader"))
+        #expect(MediaTitleMatch.isSameTitle("Milk It [LP Version]", "milk it"))
+        #expect(!MediaTitleMatch.isSameTitle("Milk And Honey", "milk"))
+        #expect(!MediaTitleMatch.isSameTitle("Alien Afternoon", "alien"))
+        #expect(!MediaTitleMatch.isSameTitle("Milk It [LP Version]", "milk"))
+    }
+
+    @Test func languageWordNeedsMatchingVersion() {
+        func location(_ library: String, language: String?, audio: [String] = []) -> MediaLocationRecord {
+            MediaLocationRecord(
+                id: 1, libraryID: 1, libraryName: library, language: language, path: "/x/\(library)/A (1979).mp4",
+                mtime: 0, size: 0, title: "A", isLossless: false, subtitles: [], audioLanguages: audio, tracks: []
+            )
+        }
+        let original = [location("movies", language: MediaLibrary.originalVersion)]
+        let german = [location("movies_german", language: "de")]
+        let multi = [location("movies", language: nil, audio: ["de", "en"])]
+        #expect(!MediaTitleMatch.hasVersion(original, in: .german))
+        #expect(MediaTitleMatch.hasVersion(original, in: .original))
+        #expect(MediaTitleMatch.hasVersion(german, in: .german))
+        #expect(!MediaTitleMatch.hasVersion(german, in: .english))
+        #expect(MediaTitleMatch.hasVersion(multi, in: .english))
+    }
+
     @Test func matchedTrackOnlyWhenTitleAndArtistDoNotMatch() {
         let summary = MediaProfile.Summary(title: "Violator", artist: "Depeche Mode")
         let tracks = [
@@ -524,6 +552,15 @@ struct MediaTests {
         ]
         #expect(MediaTitleMatch.matchedTrack(query: "enjoy silence", summary: summary, tracks: tracks)?.number == 6)
         #expect(MediaTitleMatch.matchedTrack(query: "Violator", summary: summary, tracks: tracks) == nil)
+        // Lied mit genau dem Namen der Suche – auch auf dem gleichnamigen Album.
+        let thunder = MediaProfile.Summary(title: "Heavy Metal Thunder", artist: "Saxon")
+        let thunderTracks = [
+            MediaTrack(disc: 1, number: 1, title: "Heavy Metal Thunder", fileName: "01 Heavy Metal Thunder.m4a"),
+            MediaTrack(disc: 1, number: 2, title: "Strong Arm Of The Law", fileName: "02 Strong Arm Of The Law.m4a"),
+            MediaTrack(disc: 1, number: 3, title: "Heavy Metal Thunder", fileName: "03 Heavy Metal Thunder.m4a")
+        ]
+        #expect(MediaTitleMatch.matchedTrack(query: "heavy metal thunder", summary: thunder, tracks: thunderTracks)?.number == 1)
+        #expect(MediaTitleMatch.matchedTrack(query: "Saxon", summary: thunder, tracks: thunderTracks) == nil)
         #expect(MediaTitleMatch.matchedTrack(query: "Depeche", summary: summary, tracks: tracks) == nil)
     }
 
@@ -606,12 +643,12 @@ struct MediaTests {
         let itemID = try #require(try await fixture.store.mediaItemIDs(paths: [path])[path])
         let hit = try #require(try await SearchService.mediaHit(itemID: itemID, store: fixture.store, preference: .original, query: "later"))
         #expect(hit.matchedTrack?.title == "Later")
-        #expect(hit.playableLocation?.playableURLs.map(\.lastPathComponent) == ["1-01 Early.m4a", "2-01 Later.m4a"])
-        #expect(hit.playableLocation?.playableURLs.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } == true)
+        #expect(hit.playableVersion?.playableURLs.map(\.lastPathComponent) == ["1-01 Early.m4a", "2-01 Later.m4a"])
+        #expect(hit.playableVersion?.playableURLs.allSatisfy { FileManager.default.fileExists(atPath: $0.path) } == true)
 
         try FileManager.default.removeItem(atPath: music.rootPath)
         let offline = try #require(try await SearchService.mediaHit(itemID: itemID, store: fixture.store, preference: .original, query: nil))
-        #expect(offline.playableLocation == nil)
+        #expect(offline.playableVersion == nil)
     }
 
     @Test func extractsLanguageWordsFromQuery() {
@@ -648,6 +685,123 @@ struct MediaTests {
         #expect(MediaProfile.ordered(details.locations, kind: .film, preference: .german).first?.libraryID == german.id)
         #expect(try await fixture.store.mediaKind(forPath: originals.rootPath + "/Control (2007).avi") == .film)
         #expect(try await fixture.store.mediaKind(forPath: "/gibt/es/nicht.pdf") == nil)
+    }
+
+    // MARK: CDs und Teile
+
+    @Test func parsesDiscAndPartNumbers() {
+        #expect(MediaNaming.albumPart("In Rainbows (CD1)") == ("In Rainbows", 1))
+        #expect(MediaNaming.albumPart("Violator Japan (CD 2)") == ("Violator Japan", 2))
+        #expect(MediaNaming.albumPart("Remixes 81-04 [Disc 1]") == ("Remixes 81-04", 1))
+        #expect(MediaNaming.albumPart("Live In London CD2") == ("Live In London", 2))
+        #expect(MediaNaming.albumPart("Priest...Live! [The Re-Masters] - CD1") == ("Priest...Live! [The Re-Masters]", 1))
+        #expect(MediaNaming.albumPart("Treasure Box Cd3") == ("Treasure Box", 3))
+        #expect(MediaNaming.albumPart("Heavy Metal Thunder (2)") == ("Heavy Metal Thunder", 2))
+        #expect(MediaNaming.albumPart("Pandora's Box (Disk 1)") == ("Pandora's Box", 1))
+        // Keine CD-Angabe: „Part 2“ im Titel, „Abcd 2“, Zahl mitten im Namen.
+        #expect(MediaNaming.albumPart("The Eagle Has Landed Part 2").part == nil)
+        #expect(MediaNaming.albumPart("Abcd 2").part == nil)
+        #expect(MediaNaming.albumPart("Bonfire (1) Live from The Atlantic Studios").part == nil)
+        // Gleicher Schlüssel trotz unterschiedlicher Schreibweise.
+        #expect(MediaNaming.normalized(MediaNaming.albumPart("Made In Japan (Disc 1) (Live)").base)
+            == MediaNaming.normalized(MediaNaming.albumPart("Made in Japan (Disc 2) [Live]").base))
+
+        #expect(MediaNaming.filmPart("Milk (2008) part 2") == 2)
+        #expect(MediaNaming.filmPart("Alien (1979) - CD1") == 1)
+        #expect(MediaNaming.filmPart("Harry Potter Part 2 (2011)") == nil)
+        #expect(MediaNaming.filmEdition("Alien (1979) Extended") == "Extended")
+        #expect(MediaNaming.filmEdition("Milk (2008) part 1") == nil)
+        #expect(MediaNaming.filmEdition("Alien (1979)") == nil)
+    }
+
+    @Test func discFoldersBecomeOneAlbumWithOneVersion() async throws {
+        let fixture = try Fixture()
+        defer { fixture.dir.remove() }
+        let music = try await fixture.library("Music", kind: .music)
+        try fixture.touch("Music/Saxon/Heavy Metal Thunder (1)/01 Heavy Metal Thunder.m4a")
+        try fixture.touch("Music/Saxon/Heavy Metal Thunder (1)/02 Motorcycle Man.m4a")
+        try fixture.touch("Music/Saxon/Heavy Metal Thunder (2)/01 Crusader.m4a")
+        try await fixture.sync(music)
+
+        #expect(try await fixture.store.mediaItemCount() == 1)
+        #expect(try await fixture.store.mediaLocationCounts() == [music.id: 1])
+        let first = music.rootPath + "/Saxon/Heavy Metal Thunder (1)"
+        let text = try await fixture.profileText(itemPath: first)
+        #expect(text.contains("2 CDs"))
+        #expect(text.contains("Album · Artist of Heavy Metal Thunder (1) · Heavy Metal Thunder · 1983"))
+        #expect(text.contains("CD 1: 1. Heavy Metal Thunder"))
+        #expect(text.contains("CD 2: 1. Crusader"))
+
+        let itemID = try #require(try await fixture.store.mediaItemIDs(paths: [first])[first])
+        let hit = try #require(try await SearchService.mediaHit(itemID: itemID, store: fixture.store, preference: .original, query: "Crusader"))
+        #expect(hit.versions.count == 1)
+        #expect(hit.preferred?.parts.count == 2)
+        #expect(hit.tracks.map(\.disc) == [1, 1, 2])
+        #expect(hit.matchedTrack?.title == "Crusader")
+        #expect(hit.playableVersion?.playableURLs.map(\.lastPathComponent)
+            == ["01 Heavy Metal Thunder.m4a", "02 Motorcycle Man.m4a", "01 Crusader.m4a"])
+        let crusader = try #require(hit.matchedTrack)
+        #expect(hit.preferred?.url(of: crusader)?.path.hasSuffix("Heavy Metal Thunder (2)/01 Crusader.m4a") == true)
+    }
+
+    @Test func filmPartsAndEditionsInOneLibrary() async throws {
+        let fixture = try Fixture()
+        defer { fixture.dir.remove() }
+        let films = try await fixture.library("movies_german", kind: .films, language: "de")
+        try fixture.touch("movies_german/Milk (2008) part 1.avi")
+        try fixture.touch("movies_german/Milk (2008) part 2.avi")
+        try fixture.touch("movies_german/Alien (1979) Extended.m4v")
+        try fixture.touch("movies_german/Alien (1979) Kinofassung.m4v")
+        try await fixture.sync(films)
+        #expect(try await fixture.store.mediaLocationCounts() == [films.id: 2])
+
+        let milkPath = films.rootPath + "/Milk (2008) part 1.avi"
+        let alienPath = films.rootPath + "/Alien (1979) Extended.m4v"
+        let ids = try await fixture.store.mediaItemIDs(paths: [milkPath, alienPath])
+        let milkID = try #require(ids[milkPath])
+        let milk = try #require(try await SearchService.mediaHit(itemID: milkID, store: fixture.store, preference: .german, query: nil))
+        #expect(milk.versions.count == 1)
+        #expect(milk.preferred?.parts.map(\.part) == [1, 2])
+        #expect(milk.preferred?.playableURLs.count == 2)
+
+        let alienID = try #require(ids[alienPath])
+        let alien = try #require(try await SearchService.mediaHit(itemID: alienID, store: fixture.store, preference: .german, query: nil))
+        #expect(alien.versions.count == 2)
+        #expect(Set(alien.versions.compactMap(\.edition)) == ["Extended", "Kinofassung"])
+        #expect(alien.versions.map(\.label).contains("movies_german · Extended"))
+    }
+
+    /// Bestand aus der Zeit vor dem Fix: CDs als eigene Einträge – werden ohne Lesen der Laufwerke
+    /// zusammengeführt, das Cover bleibt.
+    @Test func regroupsExistingDiscFoldersWithoutReading() async throws {
+        let fixture = try Fixture()
+        defer { fixture.dir.remove() }
+        let music = try await fixture.library("Music", kind: .music)
+        let store = fixture.store
+        for disc in [1, 2] {
+            let path = music.rootPath + "/Saxon/Heavy Metal Thunder (\(disc))"
+            let scan = MediaLocationScan(candidate: MediaCandidate(
+                path: path, isDirectory: true,
+                name: .album(artist: "Saxon", album: "Heavy Metal Thunder (\(disc))"), mtime: 1, size: 0
+            ), title: "Heavy Metal Thunder", tracks: [MediaTrack(disc: nil, number: 1, title: "T\(disc)", fileName: "01 T\(disc).m4a")])
+            _ = try await store.saveMediaLocation(scan, libraryID: music.id, scanVersion: 2)
+        }
+        let before = try await store.mediaItemIDs(paths: [])
+        #expect(before.isEmpty)
+        #expect(try await store.mediaItemCount() == 2)
+        let firstItem = try #require(try await store.mediaLocations(libraryID: music.id).values.first?.itemID)
+        try await store.setMediaArtwork(itemID: firstItem, file: "cover.jpg")
+        try await store.setMeta(.mediaGroupingVersion, "1")
+
+        #expect(try await store.regroupMediaLocationsIfNeeded() == 2)
+        #expect(try await store.mediaItemCount() == 1)
+        let item = try #require(try await store.mediaLocations(libraryID: music.id).values.first?.itemID)
+        let details = try #require(try await store.mediaItemDetails(id: item))
+        #expect(details.locations.map(\.part).sorted { ($0 ?? 0) < ($1 ?? 0) } == [1, 2])
+        #expect(details.artworkFile == "cover.jpg")
+        #expect(try await store.mediaItemsNeedingProfile().contains(item))
+        // Nur einmal je Stand.
+        #expect(try await store.regroupMediaLocationsIfNeeded() == 0)
     }
 
     // MARK: Echte Tags (AVFoundation)

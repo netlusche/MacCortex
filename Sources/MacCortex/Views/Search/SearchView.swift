@@ -394,7 +394,7 @@ struct SearchView: View {
     /// Rechtsklick auf ein Album oder einen Film.
     @ViewBuilder
     private func mediaMenu(_ result: DocumentResult, hit: MediaHit) -> some View {
-        if hit.playableLocation != nil {
+        if hit.playableVersion != nil {
             if let track = hit.matchedTrack {
                 Button("Play “\(track.title)”") { MediaPlayer.play(track, of: hit) }
             }
@@ -404,11 +404,11 @@ struct SearchView: View {
             Button("Connect “\(library.name)”") { Task { await media.connect(library) } }
         }
         Button("Reveal in Finder") {
-            if let location = hit.playableLocation {
-                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: location.path)])
+            if let version = hit.playableVersion {
+                NSWorkspace.shared.activateFileViewerSelecting(version.parts.map { URL(fileURLWithPath: $0.path) })
             }
         }
-        .disabled(hit.playableLocation == nil)
+        .disabled(hit.playableVersion == nil)
         Divider()
         Button("Similar Documents") { search.showSimilar(to: result.path) }
             .disabled(search.isSimilarSource(result))

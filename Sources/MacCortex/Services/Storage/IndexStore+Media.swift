@@ -77,6 +77,10 @@ extension IndexStore {
 
         // Sprachen je Datei und Stand des Lesens (Schritt 1c).
         let locationColumns = try columnNames(of: "media_locations", in: database)
+        if !locationColumns.contains("part") {
+            // CD bzw. Teil eines Albums/Films, der auf mehrere Ordner/Dateien verteilt ist.
+            try database.execute("ALTER TABLE media_locations ADD COLUMN part INTEGER")
+        }
         if !locationColumns.contains("scan_version") {
             try database.execute("""
                 ALTER TABLE media_locations ADD COLUMN scan_version INTEGER NOT NULL DEFAULT 1;
@@ -141,9 +145,9 @@ extension IndexStore {
         }
     }
 
-    /// Anzahl der Fundorte (Alben bzw. Filme) je Mediathek.
+    /// Anzahl der Alben bzw. Filme je Mediathek – CDs bzw. Teile eines Eintrags zählen einmal.
     func mediaLocationCounts() throws -> [Int64: Int] {
-        let statement = try database.prepare("SELECT library_id, COUNT(*) FROM media_locations GROUP BY library_id")
+        let statement = try database.prepare("SELECT library_id, COUNT(DISTINCT item_id) FROM media_locations GROUP BY library_id")
         try statement.bind([])
         var counts: [Int64: Int] = [:]
         while try statement.step() { counts[statement.int64(0)] = statement.int(1) }
@@ -167,6 +171,68 @@ extension IndexStore {
         var result: [Int64: Int] = [:]
         while try statement.step() { result[statement.int64(0)] = statement.int(1) }
         return result
+    }
+
+    /// Aktueller Stand der Zuordnung (siehe `IndexMetaKey.mediaGroupingVersion`).
+    /// 2: CDs/Teile zusammengeführt · 3: Titel mehrteiliger Einträge ohne CD-Angabe.
+    static let mediaGroupingVersion = 3
+
+    /// Ordnet vorhandene Fundorte allein anhand ihrer Pfade neu ihren Einträgen zu – ohne die Laufwerke zu
+    /// lesen (z. B. CDs eines Albums in eigenen Ordnern). Betroffene Einträge bekommen einen neuen Steckbrief,
+    /// leere verschwinden; Cover werden übernommen. Läuft einmal je Stand.
+    /// - Returns: Anzahl neu zugeordneter Fundorte.
+    @discardableResult
+    func regroupMediaLocationsIfNeeded() throws -> Int {
+        guard try meta(.mediaGroupingVersion).flatMap(Int.init) ?? 1 < Self.mediaGroupingVersion else { return 0 }
+        return try database.transaction {
+            let statement = try database.prepare("""
+                SELECT l.id, l.item_id, l.path, l.part, b.kind, i.group_key, i.artwork_file FROM media_locations l
+                JOIN media_libraries b ON b.id = l.library_id JOIN media_items i ON i.id = l.item_id
+                """)
+            try statement.bind([])
+            var rows: [(id: Int64, itemID: Int64, path: String, part: Int?, kind: MediaLibraryKind, key: String, artwork: String?)] = []
+            while try statement.step() {
+                guard let path = statement.text(2), let kind = MediaLibraryKind(rawValue: statement.text(4) ?? "") else { continue }
+                rows.append((statement.int64(0), statement.int64(1), path, statement.optionalInt(3), kind,
+                             statement.text(5) ?? "", statement.text(6)))
+            }
+
+            let now = Date().timeIntervalSince1970
+            let upsertItem = try database.prepare("""
+                INSERT INTO media_items(kind, group_key, title, needs_profile, updated_at) VALUES (?, ?, ?, 1, ?)
+                ON CONFLICT(group_key) DO UPDATE SET needs_profile = 1, updated_at = excluded.updated_at
+                """)
+            let moveLocation = try database.prepare("UPDATE media_locations SET item_id = ?, part = ? WHERE id = ?")
+            let keepArtwork = try database.prepare(
+                "UPDATE media_items SET artwork_file = ? WHERE id = ? AND artwork_file IS NULL"
+            )
+            var changed = 0
+            var affected: [Int64] = []
+            for row in rows {
+                let naming = MediaNaming.name(forPath: row.path, kind: row.kind)
+                let key = naming.name.groupKey
+                guard key != row.key || naming.part != row.part else { continue }
+                let title: String = switch naming.name {
+                case .album(_, let album): album
+                case .film(let title, _): title
+                }
+                try upsertItem.run([.text(naming.name.itemKind.rawValue), .text(key), .text(title), .double(now)])
+                let itemID = try singleID("SELECT id FROM media_items WHERE group_key = ?", [.text(key)])
+                try moveLocation.run([.int(itemID), Self.optionalInt(naming.part), .int(row.id)])
+                if let artwork = row.artwork { try keepArtwork.run([.text(artwork), .int(itemID)]) }
+                affected += [row.itemID, itemID]
+                changed += 1
+            }
+            try markNeedsProfile(affected)
+            // Mehrteilige Einträge: Steckbrief neu (z. B. Titel ohne „(1)“) – aus den gespeicherten Angaben.
+            try database.execute("""
+                UPDATE media_items SET needs_profile = 1
+                WHERE id IN (SELECT item_id FROM media_locations WHERE part IS NOT NULL)
+                """)
+            try deleteOrphanMediaItems()
+            try setMeta(.mediaGroupingVersion, String(Self.mediaGroupingVersion))
+            return changed
+        }
     }
 
     // MARK: Fundorte
@@ -206,15 +272,16 @@ extension IndexStore {
             try database.prepare("""
                 INSERT INTO media_locations(item_id, library_id, path, signature, mtime, size, title, artist, year, genre,
                                             format, lossless, duration, width, height, subtitles, scanned_at,
-                                            scan_version, audio_languages, subtitle_languages)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                            scan_version, audio_languages, subtitle_languages, part)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(path) DO UPDATE SET
                     item_id = excluded.item_id, library_id = excluded.library_id, signature = excluded.signature,
                     mtime = excluded.mtime, size = excluded.size, title = excluded.title, artist = excluded.artist,
                     year = excluded.year, genre = excluded.genre, format = excluded.format, lossless = excluded.lossless,
                     duration = excluded.duration, width = excluded.width, height = excluded.height,
                     subtitles = excluded.subtitles, scanned_at = excluded.scanned_at, scan_version = excluded.scan_version,
-                    audio_languages = excluded.audio_languages, subtitle_languages = excluded.subtitle_languages
+                    audio_languages = excluded.audio_languages, subtitle_languages = excluded.subtitle_languages,
+                    part = excluded.part
                 """).run([
                     .int(itemID), .int(libraryID), .text(scan.candidate.path), .text(scan.candidate.signature),
                     .double(scan.candidate.mtime), .int(scan.size), .text(scan.title), .optionalText(scan.artist),
@@ -222,7 +289,8 @@ extension IndexStore {
                     .int(scan.isLossless ? 1 : 0), scan.duration.map { .double($0) } ?? .null,
                     Self.optionalInt(scan.width), Self.optionalInt(scan.height),
                     .optionalText(Self.jsonList(scan.subtitles)), .double(now), .int(Int64(scanVersion)),
-                    .optionalText(Self.jsonList(scan.audioLanguages)), .optionalText(Self.jsonList(scan.subtitleLanguages))
+                    .optionalText(Self.jsonList(scan.audioLanguages)), .optionalText(Self.jsonList(scan.subtitleLanguages)),
+                    Self.optionalInt(scan.candidate.part)
                 ])
             let locationID = try singleID("SELECT id FROM media_locations WHERE path = ?", [.text(scan.candidate.path)])
 
@@ -275,7 +343,8 @@ extension IndexStore {
 
         let locations = try database.prepare("""
             SELECT l.id, l.library_id, b.name, b.language, l.path, l.mtime, l.size, l.title, l.artist, l.year, l.genre,
-                   l.format, l.lossless, l.duration, l.width, l.height, l.subtitles, l.audio_languages, l.subtitle_languages
+                   l.format, l.lossless, l.duration, l.width, l.height, l.subtitles, l.audio_languages, l.subtitle_languages,
+                   l.part
             FROM media_locations l JOIN media_libraries b ON b.id = l.library_id
             WHERE l.item_id = ? ORDER BY l.library_id, l.path
             """)
@@ -289,7 +358,7 @@ extension IndexStore {
                 isLossless: locations.int(12) != 0, duration: locations.optionalDouble(13),
                 width: locations.optionalInt(14), height: locations.optionalInt(15),
                 subtitles: Self.decodeList(locations.text(16)), audioLanguages: Self.decodeList(locations.text(17)),
-                subtitleLanguages: Self.decodeList(locations.text(18)), tracks: []
+                subtitleLanguages: Self.decodeList(locations.text(18)), tracks: [], part: locations.optionalInt(19)
             ))
         }
 
@@ -349,6 +418,17 @@ extension IndexStore {
         let statement = try database.prepare("SELECT media_kind FROM files WHERE path = ? AND media_kind IS NOT NULL")
         try statement.bind([.text(path)])
         return try statement.step() ? MediaItemKind(rawValue: statement.text(0) ?? "") : nil
+    }
+
+    /// Titel und Art des Eintrags zum Pfad eines Steckbriefs – für den Kopf der Vorschau.
+    func mediaLabel(forPath path: String) throws -> (title: String, kind: MediaItemKind)? {
+        let statement = try database.prepare("""
+            SELECT i.title, i.kind FROM files f JOIN media_items i ON i.id = f.media_item_id WHERE f.path = ?
+            """)
+        try statement.bind([.text(path)])
+        guard try statement.step(), let title = statement.text(0), let kind = MediaItemKind(rawValue: statement.text(1) ?? "")
+        else { return nil }
+        return (title, kind)
     }
 
     /// Pfad des Steckbriefs je Eintrag.

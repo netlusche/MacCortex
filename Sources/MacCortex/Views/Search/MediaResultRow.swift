@@ -47,7 +47,7 @@ struct MediaResultRow: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.borderless)
-                    .disabled(hit.playableLocation == nil)
+                    .disabled(hit.playableVersion == nil)
                     .help("Play This Track")
                     .padding(.top, 2)
                 }
@@ -59,7 +59,7 @@ struct MediaResultRow: View {
                 Image(systemName: "play.fill")
             }
             .buttonStyle(.borderless)
-            .disabled(hit.playableLocation == nil)
+            .disabled(hit.playableVersion == nil)
             .help(hit.kind == .album ? "Play Album" : "Play Film")
             .accessibilityLabel(hit.kind == .album ? "Play Album" : "Play Film")
         }
@@ -69,13 +69,13 @@ struct MediaResultRow: View {
     /// „Music_Lossless (ALAC) · auch in: Music“ – nicht erreichbar in Orange.
     private var locationLine: Text {
         guard let preferred = hit.preferred else { return Text(verbatim: "") }
-        var line = Text(MediaHitText.locationLabel(preferred, short: true)).foregroundStyle(.secondary)
-        let others = hit.ordered.dropFirst().map(\.libraryName)
+        var line = Text(MediaHitText.locationLabel(preferred, kind: hit.kind, short: true)).foregroundStyle(.secondary)
+        let others = hit.versions.dropFirst().map(\.label)
         if !others.isEmpty {
             line = line + Text(verbatim: " · ").foregroundStyle(.secondary)
                 + Text("also in: \(others.joined(separator: ", "))").foregroundStyle(.secondary)
         }
-        if hit.playableLocation == nil {
+        if hit.playableVersion == nil {
             line = line + Text(verbatim: " · ").foregroundStyle(.secondary)
                 + Text("Not Connected").foregroundStyle(.orange)
         }
@@ -83,15 +83,19 @@ struct MediaResultRow: View {
     }
 }
 
-/// Kleine Marke für Titel-Treffer.
+/// Kleine Marke für Titel-Treffer. In der ausgewählten (blauen) Zeile weiß statt blau.
 struct TitleMatchBadge: View {
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var isOnSelection: Bool { prominence == .increased }
+
     var body: some View {
         Text("Title")
             .font(.badge.weight(.medium))
             .padding(.horizontal, 6)
             .padding(.vertical, 1)
-            .background(Capsule().fill(Color.accentColor.opacity(0.15)))
-            .foregroundStyle(Color.accentColor)
+            .background(Capsule().fill(isOnSelection ? Color.white.opacity(0.22) : Color.accentColor.opacity(0.15)))
+            .foregroundStyle(isOnSelection ? Color.white : Color.accentColor)
             .help("Matches the title, artist or a track")
     }
 }
@@ -164,17 +168,18 @@ enum MediaHitText {
         }
     }
 
-    /// „Music_Lossless (ALAC)“ bzw. „movies_german (AVI, DE)“.
-    static func locationLabel(_ location: MediaLocationRecord, short: Bool) -> String {
-        var facts = [location.format].compactMap { $0 }
-        if location.isOriginalVersion { facts.append(String(localized: "Original")) }
-        let audio = location.effectiveAudioLanguages
+    /// „Music_Lossless (ALAC, 2 CDs)“ bzw. „movies_german · Extended (M4V, DE)“.
+    static func locationLabel(_ version: MediaVersion, kind: MediaItemKind, short: Bool) -> String {
+        var facts = [version.format].compactMap { $0 }
+        if let parts = MediaProfile.partCount(version, kind: kind) { facts.append(parts) }
+        if version.isOriginalVersion { facts.append(String(localized: "Original")) }
+        let audio = version.effectiveAudioLanguages
         if !audio.isEmpty {
             facts.append(short
                 ? audio.map { $0.uppercased() }.joined(separator: ", ")
                 : audio.compactMap(MediaProfile.languageName).joined(separator: ", "))
         }
-        return facts.isEmpty ? location.libraryName : "\(location.libraryName) (\(facts.joined(separator: ", ")))"
+        return facts.isEmpty ? version.label : "\(version.label) (\(facts.joined(separator: ", ")))"
     }
 
     /// „6. Enjoy The Silence“

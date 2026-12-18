@@ -80,7 +80,7 @@ struct SearchService: Sendable {
         )
         // „Control deutsch“: Titel-Treffer über „Control“, deutsche Fassung zuerst – nur für diese Suche.
         let language = MediaQueryLanguage.extract(trimmed)
-        results = try await pinningTitleMatches(language.remaining, in: results, index: index)
+        results = try await pinningTitleMatches(language.remaining, language: language.preference, in: results, index: index)
         let dates = try await store.modificationDates(paths: results.map(\.path))
         for index in results.indices {
             results[index].modified = dates[results[index].path].map { Date(timeIntervalSince1970: $0) }
@@ -94,10 +94,23 @@ struct SearchService: Sendable {
 
     /// Passt die Suche genau auf Titel, Künstler oder einen Liedtitel, stehen diese Einträge oben
     /// (höchstens `MediaTitleMatch.maxPinned`). Gilt nur, wenn der Filter sie zulässt.
-    private func pinningTitleMatches(_ query: String, in results: [DocumentResult], index: VectorIndex) async throws -> [DocumentResult] {
+    /// Mit Sprachwort („Alien deutsch“) nur Filme, die eine Fassung in dieser Sprache haben
+    /// (bei „original“: eine Originalfassung) – Musik und andere Filme stehen dann nicht oben.
+    private func pinningTitleMatches(
+        _ query: String, language: FilmVersionPreference?, in results: [DocumentResult], index: VectorIndex
+    ) async throws -> [DocumentResult] {
         guard let term = MediaTitleMatch.prefilterTerm(query) else { return results }
         let candidates = try await store.mediaTitleCandidates(containing: term)
-        let matches = MediaTitleMatch.matches(query: query, candidates: candidates)
+        var matches = MediaTitleMatch.matches(query: query, candidates: candidates)
+        if let language {
+            var suitable: [(itemID: Int64, track: String?)] = []
+            for match in matches where suitable.count < MediaTitleMatch.maxPinned {
+                guard let details = try await store.mediaItemDetails(id: match.itemID), details.kind == .film,
+                      MediaTitleMatch.hasVersion(details.locations, in: language) else { continue }
+                suitable.append(match)
+            }
+            matches = suitable
+        }
         guard !matches.isEmpty else { return results }
 
         let paths = try await store.mediaProfilePaths(itemIDs: matches.map(\.itemID))
@@ -148,15 +161,15 @@ struct SearchService: Sendable {
         itemID: Int64, store: IndexStore, preference: FilmVersionPreference, query: String?
     ) async throws -> MediaHit? {
         guard let details = try await store.mediaItemDetails(id: itemID) else { return nil }
-        let ordered = MediaProfile.ordered(details.locations, kind: details.kind, preference: preference)
-        guard let summary = MediaProfile.summary(of: ordered) else { return nil }
-        // Nicht eingebundene Netzlaufwerke fehlen sofort; eingebundene kosten einen kurzen Zugriff je Fassung.
-        let available = Set(ordered.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
+        let versions = MediaProfile.orderedVersions(details.locations, kind: details.kind, preference: preference)
+        guard let summary = MediaProfile.summary(ofVersions: versions) else { return nil }
+        // Nicht eingebundene Netzlaufwerke fehlen sofort; eingebundene kosten einen kurzen Zugriff je Ordner.
+        let available = Set(details.locations.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
         let track = details.kind == .album
-            ? query.flatMap { MediaTitleMatch.matchedTrack(query: $0, summary: summary, tracks: ordered.first?.tracks ?? []) }
+            ? query.flatMap { MediaTitleMatch.matchedTrack(query: $0, summary: summary, tracks: versions.first?.tracks ?? []) }
             : nil
         return MediaHit(
-            details: details, ordered: ordered, summary: summary, matchedTrack: track, availableLocationIDs: available
+            details: details, versions: versions, summary: summary, matchedTrack: track, availableLocationIDs: available
         )
     }
 

@@ -25,20 +25,24 @@ enum MediaPlayer {
         }
     }
 
-    /// Ganzes Album bzw. alle Teile eines Films aus der bevorzugten erreichbaren Fassung.
+    /// Ganzes Album (alle CDs) bzw. alle Teile eines Films aus der bevorzugten erreichbaren Fassung.
     @MainActor
     static func play(_ hit: MediaHit) {
-        guard let location = hit.playableLocation else { return }
-        play(location.playableURLs)
+        guard let version = hit.playableVersion else { return }
+        play(version.playableURLs)
     }
 
-    /// Ein einzelner Titel (aus der bevorzugten erreichbaren Fassung, die ihn enthält).
+    /// Ein einzelner Titel – aus der bevorzugten erreichbaren Fassung, die ihn enthält
+    /// (gleicher Titel und gleiche CD).
     @MainActor
     static func play(_ track: MediaTrack, of hit: MediaHit) {
-        let location = hit.ordered.first { location in
-            hit.availableLocationIDs.contains(location.id) && location.tracks.contains { $0.title == track.title }
+        for version in hit.versions where hit.isAvailable(version) {
+            let match = version.tracks.first { $0.title == track.title && $0.disc == track.disc }
+                ?? version.tracks.first { $0.title == track.title }
+            if let match, let url = version.url(of: match) {
+                play([url])
+                return
+            }
         }
-        guard let location, let match = location.tracks.first(where: { $0.title == track.title }) else { return }
-        play([location.url(of: match)])
     }
 }

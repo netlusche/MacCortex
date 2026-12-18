@@ -83,6 +83,8 @@ struct MediaCandidate: Sendable, Equatable {
     var size: Int64
     /// Untertitel neben einer Filmdatei (Dateinamen).
     var subtitles: [String] = []
+    /// CD bzw. Teil, wenn ein Album oder Film auf mehrere Ordner/Dateien verteilt ist („CD2“, „part 2“).
+    var part: Int? = nil
 
     var url: URL { URL(fileURLWithPath: path, isDirectory: isDirectory) }
 
@@ -165,6 +167,8 @@ struct MediaLocationRecord: Sendable, Equatable {
     var audioLanguages: [String] = []
     var subtitleLanguages: [String] = []
     var tracks: [MediaTrack]
+    /// CD bzw. Teil (siehe `MediaCandidate.part`).
+    var part: Int? = nil
 
     /// Tonspuren: aus der Datei, sonst die Sprache der Mediathek (falls einheitlich), sonst unbekannt.
     var effectiveAudioLanguages: [String] {
@@ -188,6 +192,66 @@ struct MediaLocationRecord: Sendable, Equatable {
 
     func url(of track: MediaTrack) -> URL {
         isFile ? URL(fileURLWithPath: path) : URL(fileURLWithPath: path, isDirectory: true).appending(path: track.fileName)
+    }
+}
+
+/// Eine Fassung eines Eintrags: ein Fundort – oder mehrere, wenn das Album auf CDs bzw. der Film auf Teile
+/// in eigenen Ordnern/Dateien derselben Mediathek verteilt ist (dann gehören sie zusammen).
+struct MediaVersion: Sendable, Equatable, Identifiable {
+    /// Die Teile, nach CD bzw. Teil sortiert; mindestens einer.
+    var parts: [MediaLocationRecord]
+    /// Unterscheidet mehrere Fassungen in derselben Mediathek („Extended“, „Kinofassung“, „AVI“).
+    var edition: String?
+
+    var id: Int64 { primary.id }
+    var primary: MediaLocationRecord { parts[0] }
+    var libraryID: Int64 { primary.libraryID }
+    var libraryName: String { primary.libraryName }
+    var isLossless: Bool { primary.isLossless }
+    var isOriginalVersion: Bool { primary.isOriginalVersion }
+    var format: String? { primary.format }
+    var effectiveAudioLanguages: [String] { primary.effectiveAudioLanguages }
+    var subtitleLanguages: [String] { MediaNaming.uniqueLanguages(parts.flatMap(\.subtitleLanguages)) }
+    var hasSubtitles: Bool { parts.contains { !$0.subtitles.isEmpty } }
+    var size: Int64 { parts.reduce(0) { $0 + $1.size } }
+    var isMultiPart: Bool { parts.count > 1 }
+
+    /// Gesamtdauer – nur, wenn sie für alle Teile bekannt ist.
+    var duration: Double? {
+        let known = parts.compactMap(\.duration)
+        return known.count == parts.count ? known.reduce(0, +) : nil
+    }
+
+    /// „Music (AAC)“ bzw. „movies_german · Extended“.
+    var label: String { edition.map { "\(libraryName) · \($0)" } ?? libraryName }
+
+    /// Titel aller Teile in Reihenfolge; bei mehreren Teilen mit CD-Nummer.
+    var tracks: [MediaTrack] { entries.map(\.track) }
+
+    /// Die Dateien zum Abspielen, in Reihenfolge.
+    var playableURLs: [URL] { entries.map(\.url) }
+
+    func url(of track: MediaTrack) -> URL? {
+        entries.first { $0.track == track }?.url
+    }
+
+    private var entries: [(track: MediaTrack, url: URL)] {
+        parts.enumerated().flatMap { index, location -> [(track: MediaTrack, url: URL)] in
+            if location.isFile {
+                // Filmdatei: ein Teil = ein Eintrag.
+                let title = (location.path as NSString).lastPathComponent
+                let track = location.tracks.first ?? MediaTrack(disc: nil, number: nil, title: title, fileName: title)
+                var numbered = track
+                if isMultiPart { numbered.number = location.part ?? index + 1 }
+                return [(numbered, URL(fileURLWithPath: location.path))]
+            }
+            let folder = URL(fileURLWithPath: location.path, isDirectory: true)
+            return location.tracks.map { track in
+                var numbered = track
+                if isMultiPart { numbered.disc = location.part ?? index + 1 }
+                return (numbered, folder.appending(path: track.fileName))
+            }
+        }
     }
 }
 
@@ -219,6 +283,57 @@ enum MediaNaming {
         let folded = text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
         let mapped = folded.unicodeScalars.map { CharacterSet.alphanumerics.contains($0) ? Character($0) : " " }
         return String(mapped).split(separator: " ").joined(separator: " ")
+    }
+
+    /// CD-Nummer aus einem Albumordner: „X (CD1)“, „X CD 2“, „X [Disc 1]“, „X - Disc2“, „X Disk 1“, „X (2)“.
+    /// - Returns: der Name ohne CD-Angabe und die Nummer; ohne Angabe der Name unverändert.
+    static func albumPart(_ name: String) -> (base: String, part: Int?) {
+        if let match = name.firstMatch(of: /(?i)[\s_\-–]*[\(\[]?\s*\b(?:cd|disc|disk)\s*[-_ ]?\s*(\d{1,2})(?:\s*of\s*\d{1,2})?\s*[\)\]]?/),
+           let part = Int(match.output.1) {
+            return (clean(name.replacingCharacters(in: match.range, with: " ")), part)
+        }
+        if let match = name.firstMatch(of: /\s*\((\d{1,2})\)\s*$/), let part = Int(match.output.1) {
+            return (clean(name.replacingCharacters(in: match.range, with: "")), part)
+        }
+        return (name, nil)
+    }
+
+    /// Teil eines Films aus dem Namen (ohne Endung): „X (2008) part 1“, „X (1979) CD2“, „X - pt2“, „X [Disc 1]“.
+    /// Steht ein Jahr im Namen, zählt nur, was danach kommt („Harry Potter … Part 2 (2011)“ ist kein Teil 2).
+    static func filmPart(_ name: String) -> Int? {
+        let tail = name.firstMatch(of: /\(\d{4}\)/).map { String(name[$0.range.upperBound...]) } ?? name
+        guard let match = tail.firstMatch(of: /(?i)(?:^|[\s_\-–\(\[\.])(?:cd|disc|disk|part|pt\.?|teil)\s*[-_ ]?\s*(\d{1,2})(?:$|[\s_\-\)\]\.])/)
+        else { return nil }
+        return Int(match.output.1)
+    }
+
+    /// Zusatz einer Filmfassung nach „(Jahr)“, ohne Teil-Angabe: „Alien (1979) Extended“ → „Extended“.
+    static func filmEdition(_ name: String) -> String? {
+        guard let match = name.firstMatch(of: /\(\d{4}\)(.*)$/) else { return nil }
+        var rest = String(match.output.1)
+        if let part = rest.firstMatch(of: /(?i)[\s_\-–\(\[]*(?:cd|disc|disk|part|pt\.?|teil)\s*[-_ ]?\s*\d{1,2}[\)\]]?/) {
+            rest.removeSubrange(part.range)
+        }
+        let edition = clean(rest)
+        return edition.isEmpty ? nil : edition
+    }
+
+    private static func clean(_ text: String) -> String {
+        // Klammern der CD-Angabe hat der Ausdruck schon mitgenommen – übrige gehören zum Titel.
+        text.split(separator: " ").joined(separator: " ").trimmingCharacters(in: CharacterSet(charactersIn: " -_–,"))
+    }
+
+    /// Name und CD/Teil eines Fundorts allein aus dem Pfad – für Ordnerliste und Neuzuordnung.
+    static func name(forPath path: String, kind: MediaLibraryKind) -> (name: MediaName, part: Int?) {
+        let url = URL(fileURLWithPath: path)
+        switch kind {
+        case .music:
+            let album = albumPart(url.lastPathComponent)
+            return (.album(artist: url.deletingLastPathComponent().lastPathComponent, album: album.base), album.part)
+        case .films:
+            let base = isVideo(url) ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
+            return (film(fromName: base), filmPart(base))
+        }
     }
 
     /// Titel und Jahr aus „Titel (Jahr)“ – Zusätze danach (z. B. „ - CD1“) fallen weg.

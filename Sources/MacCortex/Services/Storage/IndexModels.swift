@@ -83,4 +83,6 @@ enum IndexMetaKey: String {
     case contentHashesReady = "content_hashes_ready"
     /// Sprache, in der die Steckbriefe der Mediatheken geschrieben sind („de“, „en“).
     case mediaProfileLanguage = "media_profile_language"
+    /// Stand der Zuordnung von Fundorten zu Einträgen (2: CDs bzw. Teile gehören zu einem Eintrag).
+    case mediaGroupingVersion = "media_grouping_version"
 }

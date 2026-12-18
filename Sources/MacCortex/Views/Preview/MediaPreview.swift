@@ -14,14 +14,23 @@ struct MediaPreview: View {
             VStack(alignment: .leading, spacing: 20) {
                 header
                 section(hit.kind == .album ? "Locations" : "Versions") {
-                    ForEach(Array(hit.ordered.enumerated()), id: \.element.id) { index, location in
+                    ForEach(Array(hit.versions.enumerated()), id: \.element.id) { index, version in
                         if index > 0 { Divider() }
-                        LocationRow(hit: hit, location: location, isPreferred: index == 0)
+                        VersionRow(hit: hit, version: version, isPreferred: index == 0)
                     }
                 }
                 if hit.kind == .album, !hit.tracks.isEmpty {
                     section("Tracks") {
+                        let isMultiDisc = hit.preferred?.isMultiPart == true
                         ForEach(Array(hit.tracks.enumerated()), id: \.offset) { index, track in
+                            // Mehrere CDs: Zwischenüberschrift „CD n“ vor dem ersten Titel jeder CD.
+                            if isMultiDisc, let disc = track.disc, index == 0 || hit.tracks[index - 1].disc != disc {
+                                Text("CD \(disc)")
+                                    .font(.detail.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .padding(.top, index == 0 ? 0 : 10)
+                                    .padding(.bottom, 2)
+                            }
                             TrackRow(hit: hit, track: track, number: track.number ?? index + 1)
                         }
                     }
@@ -75,7 +84,7 @@ struct MediaPreview: View {
             return [summary.year.map(String.init), summary.genre, MediaHitText.trackCount(hit.tracks.count)]
                 .compactMap { $0 }.joined(separator: " · ")
         case .film:
-            let preferred = hit.preferred
+            let preferred = hit.preferred?.primary
             return [
                 summary.year.map(String.init), summary.genre, summary.duration.map(MediaProfile.durationText),
                 preferred.flatMap { location in location.width.flatMap { width in location.height.map { "\(width)×\($0)" } } }
@@ -85,7 +94,7 @@ struct MediaPreview: View {
 
     @ViewBuilder
     private var playButton: some View {
-        if hit.playableLocation != nil {
+        if hit.playableVersion != nil {
             Button {
                 MediaPlayer.play(hit)
             } label: {
@@ -102,9 +111,9 @@ struct MediaPreview: View {
         }
     }
 
-    private func library(of location: MediaLocationRecord?) -> MediaLibrary? {
-        guard let location else { return nil }
-        return media.libraries.first { $0.id == location.libraryID }?.library
+    private func library(of version: MediaVersion?) -> MediaLibrary? {
+        guard let version else { return nil }
+        return media.libraries.first { $0.id == version.libraryID }?.library
     }
 
     private func section(_ title: LocalizedStringKey, @ViewBuilder content: () -> some View) -> some View {
@@ -119,22 +128,22 @@ struct MediaPreview: View {
 
 // MARK: Fassung / Fundort
 
-private struct LocationRow: View {
+private struct VersionRow: View {
     @Environment(MediaController.self) private var media
     let hit: MediaHit
-    let location: MediaLocationRecord
+    let version: MediaVersion
     let isPreferred: Bool
 
-    private var isAvailable: Bool { hit.availableLocationIDs.contains(location.id) }
-    private var library: MediaLibrary? { media.libraries.first { $0.id == location.libraryID }?.library }
+    private var isAvailable: Bool { hit.isAvailable(version) }
+    private var library: MediaLibrary? { media.libraries.first { $0.id == version.libraryID }?.library }
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
-                    Text(location.libraryName)
+                    Text(version.label)
                         .fontWeight(.medium)
-                    if isPreferred, hit.ordered.count > 1 {
+                    if isPreferred, hit.versions.count > 1 {
                         Text("Preferred")
                             .font(.badge)
                             .padding(.horizontal, 5)
@@ -145,24 +154,27 @@ private struct LocationRow: View {
                     .font(.detail)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                Text((location.path as NSString).abbreviatingWithTildeInPath)
-                    .font(.detail)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(location.path)
+                // Je CD bzw. Teil ein Pfad.
+                ForEach(version.parts, id: \.id) { part in
+                    Text((part.path as NSString).abbreviatingWithTildeInPath)
+                        .font(.detail)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .help(part.path)
+                }
             }
             Spacer(minLength: 8)
             if isAvailable {
                 Button {
-                    MediaPlayer.play(location.playableURLs)
+                    MediaPlayer.play(version.playableURLs)
                 } label: {
                     Image(systemName: "play.fill")
                 }
                 .buttonStyle(.borderless)
                 .help("Play This Version")
                 Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: location.path)])
+                    NSWorkspace.shared.activateFileViewerSelecting(version.parts.map { URL(fileURLWithPath: $0.path) })
                 } label: {
                     Image(systemName: "folder")
                 }
@@ -179,20 +191,21 @@ private struct LocationRow: View {
         .padding(.vertical, 8)
     }
 
-    /// „ALAC · 489 MB“ bzw. „AVI · Ton: Deutsch · Untertitel: Englisch · 803 MB“.
+    /// „ALAC · 2 CDs · 489 MB“ bzw. „AVI · Ton: Deutsch · Untertitel: Englisch · 803 MB“.
     private var details: String {
-        var parts = [location.format].compactMap { $0 }
-        if location.isOriginalVersion { parts.append(String(localized: "Original Version")) }
-        let audio = location.effectiveAudioLanguages.compactMap(MediaProfile.languageName)
+        var parts = [version.format].compactMap { $0 }
+        if let count = MediaProfile.partCount(version, kind: hit.kind) { parts.append(count) }
+        if version.isOriginalVersion { parts.append(String(localized: "Original Version")) }
+        let audio = version.effectiveAudioLanguages.compactMap(MediaProfile.languageName)
         if !audio.isEmpty { parts.append(String(localized: "Audio:") + " " + audio.joined(separator: ", ")) }
-        let subtitles = location.subtitleLanguages.compactMap(MediaProfile.languageName)
+        let subtitles = version.subtitleLanguages.compactMap(MediaProfile.languageName)
         if !subtitles.isEmpty {
             parts.append(String(localized: "Subtitles:") + " " + subtitles.joined(separator: ", "))
-        } else if !location.subtitles.isEmpty {
+        } else if version.hasSubtitles {
             parts.append(String(localized: "Subtitles"))
         }
-        if location.size > 0 {
-            parts.append(ByteCountFormatter.string(fromByteCount: location.size, countStyle: .file))
+        if version.size > 0 {
+            parts.append(ByteCountFormatter.string(fromByteCount: version.size, countStyle: .file))
         }
         return parts.joined(separator: " · ")
     }
@@ -207,7 +220,7 @@ private struct TrackRow: View {
     @State private var isHovering = false
 
     private var isMatched: Bool { hit.matchedTrack == track }
-    private var canPlay: Bool { hit.playableLocation != nil }
+    private var canPlay: Bool { hit.playableVersion != nil }
 
     var body: some View {
         HStack(spacing: 8) {

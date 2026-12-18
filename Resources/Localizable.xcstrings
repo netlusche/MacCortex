@@ -154,6 +154,16 @@
     "%lld %%" : {
       "shouldTranslate" : false
     },
+    "%lld CDs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld CDs"
+          }
+        }
+      }
+    },
     "%lld albums" : {
       "localizations" : {
         "de" : {
@@ -1500,6 +1510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bank & Konten"
+          }
+        }
+      }
+    },
+    "CD %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CD %lld"
           }
         }
       }

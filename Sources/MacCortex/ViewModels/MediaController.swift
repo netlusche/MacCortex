@@ -117,6 +117,8 @@ final class MediaController {
     /// Steckbriefe stehen in der App-Sprache. Wurde die Sprache gewechselt, werden alle neu gebaut –
     /// aus den gespeicherten Angaben, ohne die Laufwerke zu lesen.
     private func checkProfileLanguage(_ store: IndexStore) async throws {
+        // Einmalig nach einem Update: CDs bzw. Teile anhand der Pfade zu einem Eintrag zusammenführen.
+        try await store.regroupMediaLocationsIfNeeded()
         let running = AppLanguage.running
         if try await store.meta(.mediaProfileLanguage) != running {
             try await store.markAllMediaItemsNeedProfile()
@@ -273,6 +275,12 @@ final class MediaController {
     /// Nach „Index neu aufbauen“: Steckbriefe aus den gespeicherten Angaben wiederherstellen.
     func indexWasReset() {
         enqueue(.rebuildProfiles)
+    }
+
+    /// Titel und Art zum Pfad eines Steckbriefs (Kopf der Vorschau); `nil` bei Dokumenten.
+    func label(forPath path: String) async -> (title: String, kind: MediaItemKind)? {
+        guard let store else { return nil }
+        return try? await store.mediaLabel(forPath: path)
     }
 
     /// Medien-Eintrag zum Pfad eines Steckbriefs (für die Vorschau); `nil` bei Dokumenten.

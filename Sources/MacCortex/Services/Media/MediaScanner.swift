@@ -73,10 +73,10 @@ struct MediaScanner: Sendable {
                 continue
             }
             for album in albums where Self.isDirectory(album) {
+                let naming = MediaNaming.name(forPath: album.path, kind: .music)
                 listing.candidates.append(MediaCandidate(
-                    path: album.path, isDirectory: true,
-                    name: .album(artist: artist.lastPathComponent, album: album.lastPathComponent),
-                    mtime: Self.mtime(album), size: 0
+                    path: album.path, isDirectory: true, name: naming.name,
+                    mtime: Self.mtime(album), size: 0, part: naming.part
                 ))
             }
         }
@@ -88,18 +88,18 @@ struct MediaScanner: Sendable {
         let subtitles = entries.filter(MediaNaming.isSubtitle)
         for entry in entries {
             if Self.isDirectory(entry) {
+                let naming = MediaNaming.name(forPath: entry.path, kind: .films)
                 listing.candidates.append(MediaCandidate(
-                    path: entry.path, isDirectory: true,
-                    name: MediaNaming.film(fromName: entry.lastPathComponent),
-                    mtime: Self.mtime(entry), size: 0
+                    path: entry.path, isDirectory: true, name: naming.name,
+                    mtime: Self.mtime(entry), size: 0, part: naming.part
                 ))
             } else if MediaNaming.isVideo(entry) {
                 let base = entry.deletingPathExtension().lastPathComponent
+                let naming = MediaNaming.name(forPath: entry.path, kind: .films)
                 listing.candidates.append(MediaCandidate(
-                    path: entry.path, isDirectory: false,
-                    name: MediaNaming.film(fromName: base),
+                    path: entry.path, isDirectory: false, name: naming.name,
                     mtime: Self.mtime(entry), size: Self.size(entry),
-                    subtitles: Self.subtitles(for: base, in: subtitles)
+                    subtitles: Self.subtitles(for: base, in: subtitles), part: naming.part
                 ))
             }
         }
