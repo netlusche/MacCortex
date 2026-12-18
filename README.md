@@ -222,6 +222,7 @@ scripts/build-app.sh --install --open
 - **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
 - **Similar Documents** for an album shows only albums, for a film only films.
 - Collections don’t suggest albums or films.
+- 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “I’d like to listen to new wave or post-punk”, “What do I have by Depeche Mode?” or “albums from the 80s” are answered from your **whole** collection: the chat gathers matching albums by genre (an album without a genre takes its artist’s), artist and decade, and the model picks 3–5 with a short reason — only albums you own. Live albums and best-ofs only on request. Below the answer the recommended albums appear with cover and ▶︎. Follow-ups like “Any others?” keep the wish and don’t repeat suggestions. Films follow with the TMDb enrichment.
 
 ### Preview
 
@@ -522,7 +523,8 @@ _Search_
 **Media libraries** 🎬
 - [x] Music and films from local folders and network drives — one entry per album or film with all locations, searchable offline, Connect, audio-track languages, “Films”/“Music” filters, title matches, preview with cover and track list, playback in VLC
 - [ ] TMDb enrichment for films (genres, plot, poster, original language, German and English titles) — optional, with the local model as fallback; finer music genres
-- [ ] Chat suggestions from your own collection (“a sci-fi film for tonight”, “some new wave”)
+- [x] Music suggestions in the chat from your own collection (“some new wave”, “the best heavy metal albums”)
+- [ ] Film suggestions in the chat (“a sci-fi film for tonight”) — after the TMDb enrichment
 - [ ] Complete overview as PDF and CSV
 - [ ] Apple Music library as a source (play counts, ratings)
 

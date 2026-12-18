@@ -418,7 +418,8 @@ enum ChatPrompt {
 
     /// Verweise wie [1], [2, 3], [O1], [o 2] oder [1, O2] – nicht aber Markdown-Links [x](y).
     static let citationPattern = try! NSRegularExpression(
-        pattern: #"\[((?:[Oo]\s?)?\d{1,2}(?:\s*,\s*(?:[Oo]\s?)?\d{1,2})*)\](?!\()"#
+        // Bis drei Stellen: Musikfragen legen bis zu 250 Alben vor.
+        pattern: #"\[((?:[Oo]\s?)?\d{1,3}(?:\s*,\s*(?:[Oo]\s?)?\d{1,3})*)\](?!\()"#
     )
 
     /// Ein Verweis aus dem Antworttext: Nummer und ob es ein Ordner [O…] ist.
@@ -441,6 +442,12 @@ enum ChatPrompt {
             let digits = isFolder ? token.dropFirst().trimmingCharacters(in: .whitespaces) : token
             return Int(digits).map { Citation(number: $0, isFolder: isFolder) }
         }
+    }
+
+    /// Zitierte Quellennummern (Dateien) in der Reihenfolge ihrer ersten Nennung.
+    static func citedNumbersInOrder(in text: String) -> [Int] {
+        var seen = Set<Int>()
+        return citations(in: text).joined().filter { !$0.isFolder }.map(\.number).filter { seen.insert($0).inserted }
     }
 
     /// Alle zitierten Quellennummern (Dateien), z. B. aus „[1]“, „[2][3]“ oder „[1, 4]“.

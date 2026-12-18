@@ -222,6 +222,7 @@ scripts/build-app.sh --install --open
 - **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
 - **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
 - Mappen schlagen keine Alben oder Filme vor.
+- 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Ich würde gern New Wave oder Post Punk hören“, „Was habe ich von Depeche Mode?“ oder „Alben aus den 80ern“ beantwortet der Chat aus deiner **ganzen** Sammlung: Er sammelt passende Alben nach Genre (Genres ohne Angabe übernimmt ein Album von seinem Künstler), Künstler und Jahrzehnt, das Modell wählt daraus 3–5 mit kurzer Begründung – nur Alben, die du hast. Live-Alben und Best-ofs nur auf Wunsch. Unter der Antwort stehen die empfohlenen Alben mit Cover und ▶︎. Folgefragen wie „Noch andere?“ behalten den Wunsch und schlagen nichts doppelt vor. Filme folgen mit der TMDb-Anreicherung.
 
 ### Vorschau
 
@@ -522,7 +523,8 @@ _Suche_
 **Mediatheken** 🎬
 - [x] Musik und Filme aus lokalen Ordnern und Netzlaufwerken – ein Eintrag je Album bzw. Film mit allen Fundorten, offline durchsuchbar, Verbinden, Sprachen der Tonspuren, Filter „Filme“/„Musik“, Titel-Treffer, Vorschau mit Cover und Titelliste, Abspielen in VLC
 - [ ] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, deutsche und englische Titel) – optional, mit lokalem Modell als Ersatz; feinere Musik-Genres
-- [ ] Chat-Vorschläge aus der eigenen Sammlung („SciFi-Film für heute Abend“, „New Wave hören“)
+- [x] Musik-Vorschläge im Chat aus der eigenen Sammlung („New Wave hören“, „die besten Heavy-Metal-Alben“)
+- [ ] Film-Vorschläge im Chat („SciFi-Film für heute Abend“) – nach der TMDb-Anreicherung
 - [ ] Gesamtübersicht als PDF und CSV
 - [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
 

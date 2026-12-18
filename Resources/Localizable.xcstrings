@@ -1780,6 +1780,16 @@
         }
       }
     },
+    "Choosing from %lld albums …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt aus %lld Alben …"
+          }
+        }
+      }
+    },
     "Chunks" : {
       "shouldTranslate" : false
     },
@@ -3212,6 +3222,16 @@
         }
       }
     },
+    "From Your Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus deiner Sammlung"
+          }
+        }
+      }
+    },
     "From here: all documents" : {
       "localizations" : {
         "de" : {
@@ -3378,6 +3398,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hausrat & Wohngebäude"
+          }
+        }
+      }
+    },
+    "I can’t find any matching albums in your music collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu finde ich keine passenden Alben in deiner Musiksammlung."
           }
         }
       }
@@ -6236,6 +6266,16 @@
         }
       }
     },
+    "Searching your music collection …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuche deine Musiksammlung …"
+          }
+        }
+      }
+    },
     "Searching …" : {
       "localizations" : {
         "de" : {
@@ -7528,6 +7568,22 @@
         }
       }
     },
+    "These albums were offered to the model: %lld of %lld albums in your collection that match the question." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Alben bekam das Modell zur Auswahl: %lld von %lld Alben deiner Sammlung, die zur Frage passen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "These albums were offered to the model: %1$lld of %2$lld albums in your collection that match the question."
+          }
+        }
+      }
+    },
     "They appear again under “Suggestions”. Your files remain unchanged." : {
       "localizations" : {
         "de" : {
@@ -8439,6 +8495,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "workbook.xml fehlt"
+          }
+        }
+      }
+    },
+    "· 1 matching album" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 1 passendes Album"
+          }
+        }
+      }
+    },
+    "· chosen from %lld matching albums" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· ausgewählt aus %lld passenden Alben"
           }
         }
       }

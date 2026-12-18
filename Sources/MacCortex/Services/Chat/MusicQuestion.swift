@@ -1,0 +1,254 @@
+import Foundation
+
+/// Was der Nutzer hören bzw. empfohlen haben möchte – erkannt aus der Frage, gespeichert mit der Antwort
+/// (damit Folgefragen wie „Noch andere?“ den Wunsch erben).
+struct MusicRequest: Codable, Sendable, Equatable {
+    /// Genre-Begriffe aus der Sammlung, die in der Frage stehen (normalisiert, z. B. „post punk“).
+    var genres: [String] = []
+    /// Künstler aus der Sammlung, die in der Frage stehen (wie gespeichert).
+    var artists: [String] = []
+    /// Übrige inhaltliche Wörter („düsteres“, „arbeiten“) – für die Suche nach Bedeutung.
+    var wish: String = ""
+    /// Erscheinungsjahre („80er“ → 1980…1989).
+    var firstYear: Int?
+    var lastYear: Int?
+    /// Gewünschte Anzahl („die 3 …“).
+    var count: Int?
+    var includesLive = false
+    var includesCompilations = false
+    /// „die besten“, „empfehlenswert“, „Klassiker“: alle passenden Alben vorlegen, nicht nur eine Auswahl.
+    var wantsBest: Bool?
+    /// Bestandsfrage („Welche Alben aus den 80ern habe ich?“): alle bzw. eine Übersicht.
+    var wantsOverview: Bool?
+
+    var hasCriteria: Bool { !genres.isEmpty || !artists.isEmpty || firstYear != nil || !wish.isEmpty }
+}
+
+/// Mit einer Musik-Antwort gespeichert: der Wunsch und wie viele Alben dazu passten.
+struct MusicAnswerInfo: Codable, Sendable, Equatable {
+    var request: MusicRequest
+    var matchCount: Int
+}
+
+/// Genres und Künstler der Sammlung – zum Erkennen in der Frage.
+struct MusicVocabulary: Sendable {
+    /// Normalisierte Genre-Begriffe.
+    var genreTerms: Set<String> = []
+    /// Normalisierter Name → Name wie gespeichert.
+    var artists: [String: String] = [:]
+}
+
+/// Erkennt Musikfragen („Schlag mir Heavy-Metal-Alben vor“, „Ich würde gern New Wave hören“) – nach festen
+/// Wörtern wie bei den Ordnerfragen, dazu Genres und Künstler aus der Sammlung.
+enum MusicQuestion {
+    static let musicWords: Set<String> = [
+        "musik", "music", "album", "alben", "albums", "platte", "platten", "lp", "lps", "band", "bands", "song",
+        "songs", "lied", "lieder", "playlist", "kuenstler", "kunstler", "interpret", "interpreten", "musiksammlung",
+        "hoeren", "horen", "anhoeren", "anhoren", "listen", "listening", "scheibe", "scheiben", "musikgeschmack"
+    ]
+    static let suggestWords: Set<String> = [
+        "vorschlagen", "vorschlaege", "vorschlage", "vorschlag", "empfehlen", "empfehlung", "empfehlungen", "empfiehl",
+        "recommend", "recommendation", "recommendations", "suggest", "suggestion", "suggestions", "tipp", "tipps",
+        "lust", "auflegen", "schlag", "schlage", "nenn", "nenne", "zeig", "zeige"
+    ]
+    /// Dokumentfragen, die Musikwörter enthalten können („Rechnung für die Musikanlage“).
+    static let documentWords: Set<String> = [
+        "rechnung", "rechnungen", "vertrag", "vertraege", "vertrage", "datei", "dateien", "dokument", "dokumente",
+        "pdf", "quittung", "garantie", "anleitung", "bedienungsanleitung", "versicherung", "kaufvertrag", "beleg",
+        "steuer", "invoice", "contract", "document", "file", "ordner", "folder"
+    ]
+    /// Wortanfänge für „die besten“: empfehlenswert(este), beste(n), Klassiker, wichtigste, bedeutendste …
+    static let bestWords: [String] = [
+        "empfehlenswert", "beste", "besten", "klassiker", "wichtigst", "bedeutendst", "top", "best", "classic",
+        "essential", "must"
+    ]
+    /// Bestandsfragen: „Welche … habe ich?“, „Was besitze ich …?“
+    static let inventoryWords: Set<String> = ["habe", "hab", "besitze", "have", "own"]
+    /// Deutsche Wörter → englische Genre-Begriffe der Tags (nur, wenn es den Begriff in der Sammlung gibt).
+    static let genreAliases: [String: [String]] = [
+        "klassik": ["classical", "classic"], "klassische": ["classical", "classic"], "klassischer": ["classical", "classic"],
+        "elektronisch": ["electronic", "electronica", "electro"], "elektronische": ["electronic", "electronica", "electro"],
+        "elektronischen": ["electronic", "electronica", "electro"], "elektro": ["electro", "electronic"],
+        "filmmusik": ["soundtrack", "soundtracks"], "tanzmusik": ["dance"], "hiphop": ["hip hop"],
+        "weihnachtsmusik": ["christmas", "christmas songs"], "weihnachtslieder": ["christmas", "christmas songs"],
+        "liedermacher": ["liedermacher", "singer songwriter"], "chanson": ["chanson"], "chansons": ["chanson"]
+    ]
+    static let possessionWords: Set<String> = ["habe", "hab", "besitze", "gibt", "von", "have", "own", "by"]
+    static let liveWords: Set<String> = ["live", "konzert", "konzerte", "konzertmitschnitt", "concert", "unplugged"]
+    static let compilationWords: Set<String> = ["best", "greatest", "hits", "compilation", "compilations", "sampler", "singles"]
+    static let stopWords: Set<String> = [
+        "ich", "du", "mir", "mich", "mein", "meine", "meiner", "meinen", "meinem", "dir", "dich", "wir", "uns", "man",
+        "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "und", "oder", "aber",
+        "zu", "zum", "zur", "fuer", "fur", "von", "vom", "mit", "aus", "in", "im", "auf", "an", "am", "bei", "nach",
+        "kannst", "koenntest", "konntest", "kann", "koennte", "konnte", "wuerde", "wurde", "moechte", "mochte",
+        "will", "soll", "sollte", "gerne", "gern", "bitte", "mal", "noch", "auch", "etwas", "was", "welche",
+        "welcher", "welches", "wie", "habe", "hab", "hast", "hat", "haben", "ist", "sind", "gibt", "es", "heute",
+        "abend", "jetzt", "gerade", "ein", "paar", "einige", "mehr", "davon", "andere", "anderes", "anderen",
+        "sammlung", "meiner", "empfehlenswert", "empfehlenswerteste", "empfehlenswertesten", "beste", "besten",
+        "gute", "guten", "gutes", "schoene", "schone", "a", "an", "the", "some", "me", "my", "i", "you", "can",
+        "could", "would", "like", "want", "to", "of", "for", "from", "with", "please", "any", "what", "which",
+        "something", "genre", "genres", "richtung", "stil", "art", "so", "sowas", "aehnliches", "ahnliches",
+        "vor", "gib", "such", "suche", "finde", "spiel", "spiele", "fuer", "dafuer", "hier"
+    ]
+    static let numberWords: [String: Int] = [
+        "eins": 1, "einen": 1, "zwei": 2, "drei": 3, "vier": 4, "fuenf": 5, "funf": 5, "sechs": 6, "sieben": 7,
+        "acht": 8, "neun": 9, "zehn": 10, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+        "seven": 7, "eight": 8, "nine": 9, "ten": 10
+    ]
+    static let decadeWords: [String: Int] = [
+        "fuenfziger": 1950, "funfziger": 1950, "sechziger": 1960, "siebziger": 1970, "achtziger": 1980,
+        "neunziger": 1990, "nullerjahre": 2000, "zweitausender": 2000, "fifties": 1950, "sixties": 1960,
+        "seventies": 1970, "eighties": 1980, "nineties": 1990
+    ]
+
+    /// - Parameters:
+    ///   - previous: Wunsch der vorigen Antwort, falls sie eine Musik-Antwort war.
+    ///   - isFollowUp: Die Frage bezieht sich auf die vorige („Noch andere?“).
+    /// - Returns: der Wunsch – oder `nil`, wenn es keine Musikfrage ist.
+    static func analyze(
+        _ question: String, vocabulary: MusicVocabulary, previous: MusicRequest? = nil, isFollowUp: Bool = false
+    ) -> MusicRequest? {
+        let normalized = transliterated(question)
+        let tokens = normalized.split(separator: " ").map(String.init)
+        guard !tokens.isEmpty, tokens.allSatisfy({ !documentWords.contains($0) }) else { return nil }
+        let padded = " " + normalized + " "
+
+        var request = MusicRequest()
+        // Genres: ganze Wörter („post punk“, auch zusammengeschrieben „postpunk“). Ein Begriff, der in einem
+        // längeren gefundenen steckt („punk“ in „post punk“), fällt weg – er würde die Auswahl verwässern.
+        var found = vocabulary.genreTerms.filter { term in
+            padded.contains(" \(term) ") || (term.contains(" ") && tokens.contains(term.replacingOccurrences(of: " ", with: "")))
+        }
+        // Deutsche Wörter für Genres, die in den Tags englisch stehen („Klassik“ → „classical“).
+        for token in tokens {
+            for term in genreAliases[token] ?? [] where vocabulary.genreTerms.contains(term) { found.insert(term) }
+        }
+        request.genres = found.filter { term in
+            !found.contains { other in other != term && (" " + other + " ").contains(" " + term + " ") }
+        }.sorted()
+        // Künstler: ganzer Name, mindestens 3 Zeichen, kein Genre und kein Füllwort.
+        request.artists = vocabulary.artists.compactMap { key, name in
+            guard key.count >= 3, !vocabulary.genreTerms.contains(key), !stopWords.contains(key),
+                  !musicWords.contains(key), padded.contains(" \(key) ") else { return nil }
+            return name
+        }.sorted()
+        (request.firstYear, request.lastYear) = years(in: tokens)
+        request.count = count(in: tokens)
+        request.includesLive = tokens.contains(where: liveWords.contains)
+        request.includesCompilations = tokens.contains(where: compilationWords.contains) || normalized.contains("best of")
+        if tokens.contains(where: { token in bestWords.contains { token.hasPrefix($0) } }) { request.wantsBest = true }
+        if tokens.contains(where: inventoryWords.contains) { request.wantsOverview = true }
+
+        // Übrige Wörter: Wunsch für die Suche nach Bedeutung.
+        let known = Set(request.genres.flatMap { $0.split(separator: " ").map(String.init) })
+            .union(tokens.filter { genreAliases[$0] != nil })
+            .union(request.artists.flatMap { MediaNaming.normalized($0).split(separator: " ").map(String.init) })
+        request.wish = tokens.filter { token in
+            token.count > 2 && !stopWords.contains(token) && !musicWords.contains(token) && !suggestWords.contains(token)
+                && !known.contains(token) && numberWords[token] == nil && !isYearToken(token)
+                && !liveWords.contains(token) && !compilationWords.contains(token)
+        }.joined(separator: " ")
+
+        let hasMusicWord = tokens.contains(where: musicWords.contains)
+        let hasSuggestWord = tokens.contains(where: suggestWords.contains)
+        // „Was habe ich von Depeche Mode?“ – Künstler aus der Sammlung und eine Frage nach dem Bestand.
+        let asksForArtist = !request.artists.isEmpty && tokens.contains(where: possessionWords.contains)
+        let hasCriteria = !request.genres.isEmpty || !request.artists.isEmpty || request.firstYear != nil
+        let isMusic = hasMusicWord || asksForArtist || (hasSuggestWord && hasCriteria)
+
+        if isMusic, previous == nil || !isFollowUp { return request }
+        // Im Musik-Gespräch bleibt es bei Musik, wenn die Frage etwas Musikalisches enthält oder sich auf die
+        // vorige bezieht („Lieber ruhiges Pop oder Rock“, „Noch andere?“): Wunsch erben, Neues ersetzt Entsprechendes.
+        guard let previous, isMusic || isFollowUp || hasCriteria || hasSuggestWord else { return nil }
+        var merged = previous
+        if !request.genres.isEmpty || !request.artists.isEmpty {
+            merged.genres = request.genres
+            merged.artists = request.artists
+            merged.wish = request.wish
+        } else if !request.wish.isEmpty {
+            merged.wish = request.wish
+        }
+        if request.firstYear != nil { (merged.firstYear, merged.lastYear) = (request.firstYear, request.lastYear) }
+        if request.count != nil { merged.count = request.count }
+        merged.includesLive = merged.includesLive || request.includesLive
+        merged.includesCompilations = merged.includesCompilations || request.includesCompilations
+        if request.wantsBest == true { merged.wantsBest = true }
+        if request.wantsOverview == true { merged.wantsOverview = true }
+        return merged
+    }
+
+    /// Bezieht sich die Frage auf die vorige Musik-Antwort („Noch andere?“, „Etwas Ruhigeres?“)?
+    static func isFollowUp(_ question: String) -> Bool {
+        if ChatPrompt.dependsOnPrevious(question) { return true }
+        let words = Set(transliterated(question).split(separator: " ").map(String.init))
+        let markers: Set<String> = [
+            "noch", "andere", "anderes", "anderen", "weitere", "weiteres", "mehr", "aehnlich", "aehnliches",
+            "stattdessen", "sonst", "other", "another", "more", "similar", "else", "instead"
+        ]
+        return !words.isDisjoint(with: markers)
+    }
+
+    /// Klein, ohne Akzente, Umlaute als ae/oe/ue, nur Buchstaben und Ziffern.
+    static func transliterated(_ text: String) -> String {
+        let replaced = text.lowercased()
+            .replacingOccurrences(of: "ä", with: "ae").replacingOccurrences(of: "ö", with: "oe")
+            .replacingOccurrences(of: "ü", with: "ue").replacingOccurrences(of: "ß", with: "ss")
+        return MediaNaming.normalized(replaced)
+    }
+
+    static func isYearToken(_ token: String) -> Bool {
+        let word = token.hasSuffix("ern") ? String(token.dropLast()) : token
+        return decadeWords[word] != nil || Int(word) != nil || word.wholeMatch(of: /(\d{2}|\d{4})(?:er|s)/) != nil
+    }
+
+    /// Schlüssel für Vergleiche: beide Schreibweisen von Umlauten („motoerhead“ und „motorhead“).
+    static func keys(_ text: String) -> Set<String> {
+        [transliterated(text), MediaNaming.normalized(text)]
+    }
+
+    /// „80er“, „1980er“, „achtziger“, „80s“, „eighties“ → Jahrzehnt; „1983“ → genau dieses Jahr.
+    static func years(in tokens: [String]) -> (Int?, Int?) {
+        for token in tokens {
+            // „achtzigern“, „80ern“ (Dativ) wie „achtziger“, „80er“.
+            let word = token.hasSuffix("ern") ? String(token.dropLast()) : token
+            if let start = decadeWords[word] { return (start, start + 9) }
+            if let match = word.wholeMatch(of: /(\d{2}|\d{4})(?:er|s)/), let number = Int(match.output.1) {
+                let start = number < 100 ? (number >= 30 ? 1900 + number : 2000 + number) : number
+                return (start, start + 9)
+            }
+            if token.count == 4, let year = Int(token), (1900...2099).contains(year) { return (year, year) }
+        }
+        return (nil, nil)
+    }
+
+    /// „die 3 besten“, „drei Alben“, „5 Vorschläge“ – nur 1…20.
+    static func count(in tokens: [String]) -> Int? {
+        for token in tokens {
+            if let number = Int(token), (1...20).contains(number) { return number }
+            if let number = numberWords[token], token != "einen" { return number }
+        }
+        return nil
+    }
+}
+
+/// Was eine Folgefrage von den bisherigen Musik-Antworten eines Chats braucht.
+struct MusicContext: Sendable, Equatable {
+    /// Wunsch der letzten Antwort, falls sie eine Musik-Antwort war.
+    var request: MusicRequest?
+    /// Bisher empfohlene (in Antworten zitierte) Alben – Pfade ihrer Steckbriefe.
+    var recommendedPaths: [String] = []
+
+    init(request: MusicRequest? = nil, recommendedPaths: [String] = []) {
+        self.request = request
+        self.recommendedPaths = recommendedPaths
+    }
+
+    init(turns: [ChatTurn]) {
+        let lastAnswer = turns.last { $0.role == .assistant }
+        request = lastAnswer?.music?.request
+        recommendedPaths = turns.filter { $0.role == .assistant && $0.music != nil }.flatMap { turn in
+            let cited = ChatPrompt.citedNumbers(in: turn.text)
+            return turn.sources.filter { cited.contains($0.number) }.map(\.path)
+        }
+    }
+}

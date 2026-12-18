@@ -74,6 +74,15 @@ extension IndexStore {
                 """)
         }
         try database.execute("CREATE INDEX IF NOT EXISTS idx_files_media_item ON files(media_item_id)")
+        // Embeddings der Genre-Begriffe für Musikfragen im Chat (Zwischenspeicher, je Modell).
+        try database.execute("""
+            CREATE TABLE IF NOT EXISTS media_genre_embeddings (
+                model     TEXT NOT NULL,
+                term      TEXT NOT NULL,
+                embedding BLOB NOT NULL,
+                PRIMARY KEY (model, term)
+            )
+            """)
 
         // Sprachen je Datei und Stand des Lesens (Schritt 1c).
         let locationColumns = try columnNames(of: "media_locations", in: database)
@@ -473,6 +482,48 @@ extension IndexStore {
             ))
         }
         return result
+    }
+
+    // MARK: Musik im Chat
+
+    /// Alle Alben mit Steckbrief – für Musikfragen im Chat (Kandidaten nach Genre, Künstler, Jahr).
+    func musicAlbums() throws -> [MusicAlbum] {
+        let statement = try database.prepare("""
+            SELECT i.id, i.title, i.artist, i.year, i.genre, f.path FROM media_items i
+            JOIN files f ON f.media_item_id = i.id WHERE i.kind = 'album'
+            """)
+        try statement.bind([])
+        var result: [MusicAlbum] = []
+        while try statement.step() {
+            guard let path = statement.text(5) else { continue }
+            result.append(MusicAlbum(
+                itemID: statement.int64(0), title: statement.text(1) ?? "", artist: statement.text(2),
+                year: statement.optionalInt(3), genre: statement.text(4), path: path
+            ))
+        }
+        return result
+    }
+
+    func genreTermEmbeddings(model: String) throws -> [String: [Float]] {
+        let statement = try database.prepare("SELECT term, embedding FROM media_genre_embeddings WHERE model = ?")
+        try statement.bind([.text(model)])
+        var result: [String: [Float]] = [:]
+        while try statement.step() {
+            guard let term = statement.text(0), let data = statement.blob(1) else { continue }
+            result[term] = Self.decode(data)
+        }
+        return result
+    }
+
+    func saveGenreTermEmbeddings(_ embeddings: [String: [Float]], model: String) throws {
+        try database.transaction {
+            let statement = try database.prepare(
+                "INSERT OR REPLACE INTO media_genre_embeddings(model, term, embedding) VALUES (?, ?, ?)"
+            )
+            for (term, vector) in embeddings {
+                try statement.run([.text(model), .text(term), .blob(Self.encode(vector))])
+            }
+        }
     }
 
     // MARK: Steckbriefe

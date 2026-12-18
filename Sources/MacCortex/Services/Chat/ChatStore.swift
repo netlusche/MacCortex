@@ -56,7 +56,8 @@ actor ChatStore {
     /// 1 = Chats + Nachrichten (Quellen als JSON) · 2 = angepinnte Chats (`chats.pinned_at`)
     /// · 3 = Bereich je Chat und je Frage (`chats.scope`, `chat_turns.scope`, JSON; NULL = alle Dokumente)
     /// · 4 = Antwort mit Bezug auf die vorige Frage (`chat_turns.follow_up`)
-    static let schemaVersion = 4
+    /// · 5 = Musik-Antworten (`chat_turns.music`, JSON: Wunsch und Zahl der passenden Alben)
+    static let schemaVersion = 5
 
     private let database: SQLiteDatabase
     let url: URL
@@ -119,6 +120,10 @@ actor ChatStore {
         // Schema 4: Folgefrage.
         if !turnColumns.contains("follow_up") {
             try database.execute("ALTER TABLE chat_turns ADD COLUMN follow_up INTEGER NOT NULL DEFAULT 0")
+        }
+        // Schema 5: Musik-Antwort.
+        if !turnColumns.contains("music") {
+            try database.execute("ALTER TABLE chat_turns ADD COLUMN music TEXT")
         }
         try database.prepare("""
             INSERT INTO meta(key, value) VALUES ('schema_version', ?)
@@ -231,7 +236,7 @@ actor ChatStore {
 
     func turns(in chatID: UUID) throws -> [ChatTurn] {
         let statement = try database.prepare("""
-            SELECT id, role, text, state, error, sources, scope, follow_up FROM chat_turns
+            SELECT id, role, text, state, error, sources, scope, follow_up, music FROM chat_turns
             WHERE chat_id = ? ORDER BY position
             """)
         try statement.bind([.text(chatID.uuidString)])
@@ -249,7 +254,8 @@ actor ChatStore {
                 state: Self.state(statement.text(3), error: statement.text(4)),
                 // NULL = alle Dokumente; bleibt nil wie bei einer Frage, die ohne Bereich gestellt wurde.
                 scope: statement.text(6).map { ChatScope.decode($0) },
-                isFollowUp: statement.int(7) != 0
+                isFollowUp: statement.int(7) != 0,
+                music: statement.text(8).flatMap { try? JSONDecoder().decode(MusicAnswerInfo.self, from: Data($0.utf8)) }
             ))
         }
         return result
@@ -303,23 +309,24 @@ actor ChatStore {
     /// „abgebrochen“ gespeichert – so steht sie richtig da, falls die App vorher beendet wird.
     func saveTurn(_ turn: ChatTurn, in chatID: UUID, position: Int, model: String? = nil, now: Date = .now) throws {
         let sources = (try? JSONEncoder().encode(turn.sources)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+        let music = turn.music.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) }
         let (state, error) = Self.persisted(turn.state)
         try database.transaction {
             try database.prepare("""
                 INSERT INTO chat_turns(id, chat_id, position, role, text, state, error, sources, model, created_at, scope,
-                                       follow_up)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                                       follow_up, music)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(id) DO UPDATE SET
                     text = excluded.text, state = excluded.state, error = excluded.error,
                     sources = excluded.sources, model = COALESCE(excluded.model, chat_turns.model),
-                    follow_up = excluded.follow_up
+                    follow_up = excluded.follow_up, music = excluded.music
                 """)
                 .run([
                     .text(turn.id.uuidString), .text(chatID.uuidString), .int(Int64(position)),
                     .text(turn.role == .user ? "user" : "assistant"), .text(turn.text),
                     .text(state), .optionalText(error), .text(sources), .optionalText(model),
                     .double(now.timeIntervalSinceReferenceDate), .optionalText(turn.scope?.json),
-                    .int(turn.isFollowUp ? 1 : 0)
+                    .int(turn.isFollowUp ? 1 : 0), .optionalText(music)
                 ])
             try database.prepare("UPDATE chats SET updated_at = ? WHERE id = ?")
                 .run([.double(now.timeIntervalSinceReferenceDate), .text(chatID.uuidString)])

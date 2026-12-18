@@ -57,7 +57,13 @@ struct ChatTurnView: View {
                         FolderList(folders: folders)
                     }
                     let files = turn.sources.filter { !$0.isFolder }
-                    if !files.isEmpty {
+                    if let music = turn.music, !files.isEmpty {
+                        // Musik-Antwort: nur die empfohlenen Alben, mit Cover und ▶︎.
+                        MusicSourceList(
+                            turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbersInOrder(in: turn.text),
+                            matchCount: music.matchCount
+                        )
+                    } else if !files.isEmpty {
                         SourceList(
                             turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbers(in: turn.text),
                             isFinal: !turn.isInProgress, isFollowUp: turn.isFollowUp
@@ -74,15 +80,18 @@ struct ChatTurnView: View {
         switch turn.state {
         case .retrieving:
             Label(
-                turn.isFolderSearch ? "Searching for matching passages and folders …" : "Searching for matching passages …",
-                systemImage: "magnifyingglass"
+                turn.isMusicSearch ? "Searching your music collection …"
+                    : turn.isFolderSearch ? "Searching for matching passages and folders …" : "Searching for matching passages …",
+                systemImage: turn.isMusicSearch ? "music.note.list" : "magnifyingglass"
             )
                 .font(.hint)
                 .foregroundStyle(.secondary)
         case .generating where turn.text.isEmpty:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text("Writing answer from \(turn.sources.count) sources …")
+                Text(turn.music != nil
+                     ? "Choosing from \(turn.sources.count) albums …"
+                     : "Writing answer from \(turn.sources.count) sources …")
                     .font(.hint)
                     .foregroundStyle(.secondary)
             }
@@ -329,5 +338,90 @@ private struct SourceChip: View {
 
     private var isPreviewed: Bool {
         chat.isPreviewVisible && chat.previewedSource == .init(turnID: turnID, number: source.number)
+    }
+}
+
+// MARK: Musik-Antworten
+
+/// Die empfohlenen Alben einer Musik-Antwort – in der Reihenfolge, in der die Antwort sie nennt.
+private struct MusicSourceList: View {
+    let turnID: ChatTurn.ID
+    let sources: [ChatSource]
+    /// Zitierte Nummern in der Reihenfolge der Antwort.
+    let cited: [Int]
+    let matchCount: Int
+
+    /// Während die Antwort entsteht, wachsen die Empfehlungen mit.
+    private var recommended: [ChatSource] {
+        cited.compactMap { number in sources.first { $0.number == number } }
+    }
+
+    var body: some View {
+        if !recommended.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text("From Your Collection")
+                        .font(.detail.weight(.semibold))
+                    Text(matchCount == 1 ? "· 1 matching album" : "· chosen from \(matchCount) matching albums")
+                        .font(.detail)
+                        .help("These albums were offered to the model: \(sources.count) of \(matchCount) albums in your collection that match the question.")
+                }
+                .foregroundStyle(.secondary)
+                ForEach(recommended) { source in
+                    MusicSourceRow(turnID: turnID, source: source)
+                }
+            }
+            .padding(10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        }
+    }
+}
+
+private struct MusicSourceRow: View {
+    @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
+    let turnID: ChatTurn.ID
+    let source: ChatSource
+    @State private var hit: MediaHit?
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                chat.showPreview(source, in: turnID)
+            } label: {
+                HStack(spacing: 8) {
+                    Text(verbatim: "[\(source.number)]")
+                        .font(.badge.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.accentColor)
+                    if let hit {
+                        MediaArtwork(hit: hit, size: 28)
+                    } else {
+                        RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
+                    }
+                    Text(source.text)
+                        .font(.detail)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show in Preview")
+
+            Button {
+                if let hit { MediaPlayer.play(hit) }
+            } label: {
+                Image(systemName: "play.fill")
+            }
+            .buttonStyle(.borderless)
+            .disabled(hit?.playableVersion == nil)
+            .help("Play Album")
+        }
+        .task(id: source.path) {
+            hit = await media.hit(forPath: source.path)
+        }
     }
 }
