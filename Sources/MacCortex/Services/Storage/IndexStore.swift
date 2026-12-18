@@ -4,9 +4,11 @@ import Foundation
 actor IndexStore {
     /// 1 = Dateien/Chunks/Embeddings · 2 = zusätzlich Volltextindex `chunks_fts` (FTS5)
     /// · 3 = Versionsstand der Verarbeitung + Inhalts-Prüfwert je Datei
-    static let schemaVersion = 3
+    /// · 4 = Mediatheken (Medientabellen, Steckbriefe in `files` mit `media_kind`)
+    static let schemaVersion = 4
 
-    private let database: SQLiteDatabase
+    /// Nur für die Erweiterungen des Stores (z. B. `IndexStore+Media`) – sonst nicht direkt verwenden.
+    let database: SQLiteDatabase
     let url: URL
 
     /// `~/Library/Application Support/MacCortex/index.sqlite`
@@ -93,12 +95,14 @@ actor IndexStore {
         if !columns.contains("content_hash") {
             try database.execute("ALTER TABLE files ADD COLUMN content_hash TEXT")
         }
+        // Schema 4: Mediatheken.
+        try migrateMedia(database, fileColumns: columns)
 
         try database.prepare("INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)")
             .run([.text(IndexMetaKey.schemaVersion.rawValue), .text(String(schemaVersion))])
     }
 
-    private static func columnNames(of table: String, in database: SQLiteDatabase) throws -> Set<String> {
+    static func columnNames(of table: String, in database: SQLiteDatabase) throws -> Set<String> {
         let statement = try database.prepare("PRAGMA table_info(\(table))")
         try statement.bind([])
         var names = Set<String>()
@@ -271,10 +275,21 @@ actor IndexStore {
     private static func filterClause(_ filter: ResolvedSearchFilter) -> (conditions: [String], values: [SQLiteValue]) {
         var conditions: [String] = []
         var values: [SQLiteValue] = []
-        let prefixes = filter.folders.map { CollectionFolders.normalized($0) + "/" }
-        if !prefixes.isEmpty {
-            conditions.append("(" + prefixes.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR ") + ")")
-            values += prefixes.flatMap { [SQLiteValue.text($0), .text($0)] }
+        let folders = filter.folders.map { CollectionFolders.normalized($0) }
+        if !folders.isEmpty {
+            // Dokumente über den Pfad; Medien, wenn irgendeine ihrer Fassungen im Ordner liegt (oder er selbst ist).
+            let document = folders.map { _ in "substr(f.path, 1, length(?)) = ?" }.joined(separator: " OR ")
+            let media = folders.map { _ in "substr(l.path, 1, length(?)) = ? OR l.path = ?" }.joined(separator: " OR ")
+            conditions.append("""
+                ((f.media_item_id IS NULL AND (\(document))) OR (f.media_item_id IS NOT NULL AND EXISTS (
+                    SELECT 1 FROM media_locations l WHERE l.item_id = f.media_item_id AND (\(media)))))
+                """)
+            values += folders.flatMap { [SQLiteValue.text($0 + "/"), .text($0 + "/")] }
+            values += folders.flatMap { [SQLiteValue.text($0 + "/"), .text($0 + "/"), .text($0)] }
+        }
+        if !filter.mediaKinds.isEmpty {
+            conditions.append("(f.media_kind IN (" + filter.mediaKinds.map { _ in "?" }.joined(separator: ",") + "))")
+            values += filter.mediaKinds.map { .text($0) }
         }
         if !filter.extensions.isEmpty {
             // LIKE ist in SQLite für ASCII ohnehin unabhängig von Groß-/Kleinschreibung („.PDF“).
@@ -292,13 +307,21 @@ actor IndexStore {
         return (conditions, values)
     }
 
-    /// Anzahl eingelesener Dateien je Typgruppe – das Typ-Menü zeigt nur vorhandene Gruppen.
+    /// Anzahl eingelesener Dateien bzw. Medien je Typgruppe – das Typ-Menü zeigt nur vorhandene Gruppen.
     func fileCountsByKindGroup() throws -> [SearchKindGroup: Int] {
-        let statement = try database.prepare("SELECT path FROM files WHERE status = ?")
+        let statement = try database.prepare("SELECT path FROM files WHERE status = ? AND media_kind IS NULL")
         try statement.bind([.text(FileStatus.indexed.rawValue)])
         var counts: [SearchKindGroup: Int] = [:]
         while try statement.step() {
             if let path = statement.text(0), let group = SearchKindGroup(path: path) { counts[group, default: 0] += 1 }
+        }
+        let media = try database.prepare("SELECT media_kind, COUNT(*) FROM files WHERE media_kind IS NOT NULL GROUP BY media_kind")
+        try media.bind([])
+        while try media.step() {
+            let kind = MediaItemKind(rawValue: media.text(0) ?? "")
+            if let group = SearchKindGroup.allCases.first(where: { $0.mediaKind == kind && kind != nil }) {
+                counts[group] = media.int(1)
+            }
         }
         return counts
     }
@@ -367,10 +390,11 @@ actor IndexStore {
 
     // MARK: Dateien
 
-    /// Alle bekannten Dateien, nach Pfad.
+    /// Alle bekannten Dateien, nach Pfad – **ohne** Steckbriefe von Mediatheken: Der Dokument-Abgleich
+    /// löscht alles, was er hier findet und beim Scan nicht sieht; Medien gleicht `MediaIndexer` ab.
     func allFiles() throws -> [String: FileRecord] {
         let statement = try database.prepare(
-            "SELECT path, size, mtime, hash, status, error, chunk_count, indexed_at, processing_version, content_hash FROM files"
+            "SELECT path, size, mtime, hash, status, error, chunk_count, indexed_at, processing_version, content_hash FROM files WHERE media_kind IS NULL"
         )
         try statement.bind([])
         var result: [String: FileRecord] = [:]
@@ -633,16 +657,23 @@ actor IndexStore {
 
     func stats() throws -> IndexStats {
         var stats = IndexStats()
-        let byStatus = try database.prepare("SELECT status, COUNT(*) FROM files GROUP BY status")
+        // Dokumente und Medien getrennt zählen.
+        let byStatus = try database.prepare("SELECT status, COUNT(*) FROM files WHERE media_kind IS NULL GROUP BY status")
         try byStatus.bind([])
         while try byStatus.step() {
             if let status = FileStatus(rawValue: byStatus.text(0) ?? "") {
                 stats.filesByStatus[status] = byStatus.int(1)
             }
         }
+        let media = try database.prepare("SELECT COUNT(*), COALESCE(SUM(chunk_count), 0) FROM files WHERE media_kind IS NOT NULL")
+        try media.bind([])
+        if try media.step() {
+            stats.mediaProfileCount = media.int(0)
+            stats.mediaChunkCount = media.int(1)
+        }
         let chunks = try database.prepare("SELECT COUNT(*) FROM chunks")
         try chunks.bind([])
-        if try chunks.step() { stats.chunkCount = chunks.int(0) }
+        if try chunks.step() { stats.chunkCount = chunks.int(0) - stats.mediaChunkCount }
 
         stats.databaseBytes = ["", "-wal", "-shm"].reduce(into: Int64(0)) { total, suffix in
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path + suffix)
@@ -654,7 +685,9 @@ actor IndexStore {
         return stats
     }
 
-    /// Löscht alle Dateien, Chunks und Modell-Informationen.
+    /// Löscht alle Dateien, Chunks und Modell-Informationen – auch die Steckbriefe der Mediatheken.
+    /// Die Medientabellen bleiben; `MediaIndexer.rebuildProfiles` stellt die Steckbriefe ohne
+    /// erneutes Lesen der Laufwerke wieder her.
     func reset() throws {
         try database.transaction {
             try database.execute("DELETE FROM chunks; DELETE FROM files; DELETE FROM chunks_fts; DELETE FROM folder_name_embeddings;")

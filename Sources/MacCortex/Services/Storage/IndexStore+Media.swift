@@ -1,0 +1,537 @@
+import Foundation
+
+/// Mediatheken im Index: eigene Tabellen für Mediatheken, Einträge (Album/Film), Fundorte und Titel.
+/// Der Steckbrief jedes Eintrags steht als Zeile in `files` (`media_kind` gesetzt) samt Abschnitten in
+/// `chunks` – so finden ihn Suche, Chat und „Ähnliche Dokumente“. Der Dokument-Abgleich sieht diese
+/// Zeilen nicht (`allFiles()` lässt sie aus).
+extension IndexStore {
+    static func migrateMedia(_ database: SQLiteDatabase, fileColumns: Set<String>) throws {
+        try database.execute("""
+            CREATE TABLE IF NOT EXISTS media_libraries (
+                id          INTEGER PRIMARY KEY,
+                name        TEXT NOT NULL,
+                kind        TEXT NOT NULL,
+                root_path   TEXT NOT NULL UNIQUE,
+                remount_url TEXT,
+                language    TEXT,
+                last_sync   REAL,
+                created_at  REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS media_items (
+                id            INTEGER PRIMARY KEY,
+                kind          TEXT NOT NULL,
+                group_key     TEXT NOT NULL UNIQUE,
+                title         TEXT,
+                artist        TEXT,
+                year          INTEGER,
+                genre         TEXT,
+                duration      REAL,
+                artwork_file  TEXT,
+                needs_profile INTEGER NOT NULL DEFAULT 1,
+                updated_at    REAL NOT NULL
+            );
+
+            CREATE TABLE IF NOT EXISTS media_locations (
+                id         INTEGER PRIMARY KEY,
+                item_id    INTEGER NOT NULL REFERENCES media_items(id) ON DELETE CASCADE,
+                library_id INTEGER NOT NULL REFERENCES media_libraries(id) ON DELETE CASCADE,
+                path       TEXT NOT NULL UNIQUE,
+                signature  TEXT NOT NULL,
+                mtime      REAL NOT NULL,
+                size       INTEGER NOT NULL,
+                title      TEXT NOT NULL,
+                artist     TEXT,
+                year       INTEGER,
+                genre      TEXT,
+                format     TEXT,
+                lossless   INTEGER NOT NULL DEFAULT 0,
+                duration   REAL,
+                width      INTEGER,
+                height     INTEGER,
+                subtitles  TEXT,
+                scanned_at REAL NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_media_locations_item ON media_locations(item_id);
+            CREATE INDEX IF NOT EXISTS idx_media_locations_library ON media_locations(library_id);
+
+            CREATE TABLE IF NOT EXISTS media_tracks (
+                location_id INTEGER NOT NULL REFERENCES media_locations(id) ON DELETE CASCADE,
+                ordinal     INTEGER NOT NULL,
+                disc        INTEGER,
+                number      INTEGER,
+                title       TEXT NOT NULL,
+                file_name   TEXT NOT NULL,
+                PRIMARY KEY (location_id, ordinal)
+            );
+            """)
+        if !fileColumns.contains("media_kind") {
+            try database.execute("""
+                ALTER TABLE files ADD COLUMN media_kind TEXT;
+                ALTER TABLE files ADD COLUMN media_item_id INTEGER REFERENCES media_items(id) ON DELETE CASCADE;
+                UPDATE meta SET value = '\(schemaVersion)' WHERE key = '\(IndexMetaKey.schemaVersion.rawValue)' AND value = '3';
+                """)
+        }
+        try database.execute("CREATE INDEX IF NOT EXISTS idx_files_media_item ON files(media_item_id)")
+
+        // Sprachen je Datei und Stand des Lesens (Schritt 1c).
+        let locationColumns = try columnNames(of: "media_locations", in: database)
+        if !locationColumns.contains("scan_version") {
+            try database.execute("""
+                ALTER TABLE media_locations ADD COLUMN scan_version INTEGER NOT NULL DEFAULT 1;
+                ALTER TABLE media_locations ADD COLUMN audio_languages TEXT;
+                ALTER TABLE media_locations ADD COLUMN subtitle_languages TEXT;
+                """)
+        }
+    }
+
+    // MARK: Mediatheken
+
+    /// Legt eine Mediathek an. Der Ordner wird mit aufgelösten symbolischen Links gespeichert –
+    /// so wie die Ordnerliste ihre Pfade liefert (z. B. `/private/var/…` statt `/var/…`).
+    func addMediaLibrary(
+        name: String, kind: MediaLibraryKind, rootPath: String, remountURL: String? = nil, language: String? = nil
+    ) throws -> MediaLibrary {
+        let rootPath = Self.realPath(rootPath)
+        try database.prepare("""
+            INSERT INTO media_libraries(name, kind, root_path, remount_url, language, created_at) VALUES (?, ?, ?, ?, ?, ?)
+            """).run([
+                .text(name), .text(kind.rawValue), .text(rootPath), .optionalText(remountURL), .optionalText(language),
+                .double(Date().timeIntervalSince1970)
+            ])
+        return MediaLibrary(
+            id: database.lastInsertRowID, name: name, kind: kind, rootPath: rootPath,
+            remountURL: remountURL, language: language, lastSync: nil
+        )
+    }
+
+    func mediaLibraries() throws -> [MediaLibrary] {
+        let statement = try database.prepare(
+            "SELECT id, name, kind, root_path, remount_url, language, last_sync FROM media_libraries ORDER BY id"
+        )
+        try statement.bind([])
+        var result: [MediaLibrary] = []
+        while try statement.step() {
+            guard let kind = MediaLibraryKind(rawValue: statement.text(2) ?? "") else { continue }
+            result.append(MediaLibrary(
+                id: statement.int64(0), name: statement.text(1) ?? "", kind: kind, rootPath: statement.text(3) ?? "",
+                remountURL: statement.text(4), language: statement.text(5),
+                lastSync: statement.optionalDouble(6).map(Date.init(timeIntervalSince1970:))
+            ))
+        }
+        return result
+    }
+
+    func setMediaLibraryLastSync(id: Int64, date: Date) throws {
+        try database.prepare("UPDATE media_libraries SET last_sync = ? WHERE id = ?")
+            .run([.double(date.timeIntervalSince1970), .int(id)])
+    }
+
+    /// Entfernt eine Mediathek samt ihren Fundorten. Einträge ohne Fundort verschwinden mit ihrem Steckbrief.
+    /// - Returns: Einträge, die weitere Fundorte haben und deren Steckbrief neu entstehen muss.
+    @discardableResult
+    func removeMediaLibrary(id: Int64) throws -> [Int64] {
+        try database.transaction {
+            let affected = try itemIDs(sql: "SELECT DISTINCT item_id FROM media_locations WHERE library_id = ?", [.int(id)])
+            try database.prepare("DELETE FROM media_libraries WHERE id = ?").run([.int(id)])
+            try markNeedsProfile(affected)
+            try deleteOrphanMediaItems()
+            return try existingItems(affected)
+        }
+    }
+
+    /// Anzahl der Fundorte (Alben bzw. Filme) je Mediathek.
+    func mediaLocationCounts() throws -> [Int64: Int] {
+        let statement = try database.prepare("SELECT library_id, COUNT(*) FROM media_locations GROUP BY library_id")
+        try statement.bind([])
+        var counts: [Int64: Int] = [:]
+        while try statement.step() { counts[statement.int64(0)] = statement.int(1) }
+        return counts
+    }
+
+    /// Alle Steckbriefe als veraltet markieren (z. B. nach einem Sprachwechsel) – sie werden aus den
+    /// gespeicherten Angaben neu gebaut, ohne die Laufwerke zu lesen.
+    func markAllMediaItemsNeedProfile(kind: MediaItemKind? = nil) throws {
+        if let kind {
+            try database.prepare("UPDATE media_items SET needs_profile = 1 WHERE kind = ?").run([.text(kind.rawValue)])
+        } else {
+            try database.execute("UPDATE media_items SET needs_profile = 1")
+        }
+    }
+
+    /// Niedrigster Stand des Scanners je Mediathek – liegt er unter dem aktuellen, wird neu gelesen.
+    func mediaMinimumScanVersions() throws -> [Int64: Int] {
+        let statement = try database.prepare("SELECT library_id, MIN(scan_version) FROM media_locations GROUP BY library_id")
+        try statement.bind([])
+        var result: [Int64: Int] = [:]
+        while try statement.step() { result[statement.int64(0)] = statement.int(1) }
+        return result
+    }
+
+    // MARK: Fundorte
+
+    /// Bekannte Fundorte einer Mediathek, nach Pfad.
+    func mediaLocations(libraryID: Int64) throws -> [String: StoredMediaLocation] {
+        let statement = try database.prepare(
+            "SELECT id, item_id, path, signature, scan_version FROM media_locations WHERE library_id = ?"
+        )
+        try statement.bind([.int(libraryID)])
+        var result: [String: StoredMediaLocation] = [:]
+        while try statement.step() {
+            guard let path = statement.text(2) else { continue }
+            result[path] = StoredMediaLocation(
+                id: statement.int64(0), itemID: statement.int64(1), path: path, signature: statement.text(3) ?? "",
+                scanVersion: statement.int(4)
+            )
+        }
+        return result
+    }
+
+    /// Speichert einen gelesenen Fundort samt Titeln und ordnet ihn seinem Eintrag zu (neu oder vorhanden).
+    /// - Returns: der Eintrag und – falls der Fundort vorher zu einem anderen gehörte – dieser.
+    func saveMediaLocation(
+        _ scan: MediaLocationScan, libraryID: Int64, scanVersion: Int = 1
+    ) throws -> (itemID: Int64, previousItemID: Int64?) {
+        try database.transaction {
+            let now = Date().timeIntervalSince1970
+            let name = scan.candidate.name
+            try database.prepare("""
+                INSERT INTO media_items(kind, group_key, title, needs_profile, updated_at) VALUES (?, ?, ?, 1, ?)
+                ON CONFLICT(group_key) DO UPDATE SET needs_profile = 1, updated_at = excluded.updated_at
+                """).run([.text(name.itemKind.rawValue), .text(name.groupKey), .text(scan.title), .double(now)])
+            let itemID = try singleID("SELECT id FROM media_items WHERE group_key = ?", [.text(name.groupKey)])
+            let previous = try optionalID("SELECT item_id FROM media_locations WHERE path = ?", [.text(scan.candidate.path)])
+
+            try database.prepare("""
+                INSERT INTO media_locations(item_id, library_id, path, signature, mtime, size, title, artist, year, genre,
+                                            format, lossless, duration, width, height, subtitles, scanned_at,
+                                            scan_version, audio_languages, subtitle_languages)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(path) DO UPDATE SET
+                    item_id = excluded.item_id, library_id = excluded.library_id, signature = excluded.signature,
+                    mtime = excluded.mtime, size = excluded.size, title = excluded.title, artist = excluded.artist,
+                    year = excluded.year, genre = excluded.genre, format = excluded.format, lossless = excluded.lossless,
+                    duration = excluded.duration, width = excluded.width, height = excluded.height,
+                    subtitles = excluded.subtitles, scanned_at = excluded.scanned_at, scan_version = excluded.scan_version,
+                    audio_languages = excluded.audio_languages, subtitle_languages = excluded.subtitle_languages
+                """).run([
+                    .int(itemID), .int(libraryID), .text(scan.candidate.path), .text(scan.candidate.signature),
+                    .double(scan.candidate.mtime), .int(scan.size), .text(scan.title), .optionalText(scan.artist),
+                    Self.optionalInt(scan.year), .optionalText(scan.genre), .optionalText(scan.format),
+                    .int(scan.isLossless ? 1 : 0), scan.duration.map { .double($0) } ?? .null,
+                    Self.optionalInt(scan.width), Self.optionalInt(scan.height),
+                    .optionalText(Self.jsonList(scan.subtitles)), .double(now), .int(Int64(scanVersion)),
+                    .optionalText(Self.jsonList(scan.audioLanguages)), .optionalText(Self.jsonList(scan.subtitleLanguages))
+                ])
+            let locationID = try singleID("SELECT id FROM media_locations WHERE path = ?", [.text(scan.candidate.path)])
+
+            try database.prepare("DELETE FROM media_tracks WHERE location_id = ?").run([.int(locationID)])
+            let insert = try database.prepare(
+                "INSERT INTO media_tracks(location_id, ordinal, disc, number, title, file_name) VALUES (?, ?, ?, ?, ?, ?)"
+            )
+            for (ordinal, track) in scan.tracks.enumerated() {
+                try insert.run([
+                    .int(locationID), .int(Int64(ordinal)), Self.optionalInt(track.disc), Self.optionalInt(track.number),
+                    .text(track.title), .text(track.fileName)
+                ])
+            }
+
+            let moved = previous.flatMap { $0 == itemID ? nil : $0 }
+            if let moved {
+                try markNeedsProfile([moved])
+                try deleteOrphanMediaItems()
+            }
+            return (itemID, moved)
+        }
+    }
+
+    /// Entfernt verschwundene Fundorte. Einträge ohne Fundort verschwinden samt Steckbrief.
+    /// - Returns: Einträge mit weiteren Fundorten, deren Steckbrief neu entstehen muss.
+    @discardableResult
+    func deleteMediaLocations(paths: [String]) throws -> [Int64] {
+        guard !paths.isEmpty else { return [] }
+        return try database.transaction {
+            let json = Self.mediaJSON(paths)
+            let affected = try itemIDs(
+                sql: "SELECT DISTINCT item_id FROM media_locations WHERE path IN (SELECT value FROM json_each(?))",
+                [.text(json)]
+            )
+            try database.prepare("DELETE FROM media_locations WHERE path IN (SELECT value FROM json_each(?))").run([.text(json)])
+            try markNeedsProfile(affected)
+            try deleteOrphanMediaItems()
+            return try existingItems(affected)
+        }
+    }
+
+    // MARK: Einträge
+
+    /// Ein Eintrag mit allen Fundorten (samt Titeln), oder `nil`, wenn es ihn nicht mehr gibt.
+    func mediaItemDetails(id: Int64) throws -> MediaItemDetails? {
+        let item = try database.prepare("SELECT kind, group_key, artwork_file FROM media_items WHERE id = ?")
+        try item.bind([.int(id)])
+        guard try item.step(), let kind = MediaItemKind(rawValue: item.text(0) ?? "") else { return nil }
+        var details = MediaItemDetails(id: id, kind: kind, groupKey: item.text(1) ?? "", artworkFile: item.text(2), locations: [])
+
+        let locations = try database.prepare("""
+            SELECT l.id, l.library_id, b.name, b.language, l.path, l.mtime, l.size, l.title, l.artist, l.year, l.genre,
+                   l.format, l.lossless, l.duration, l.width, l.height, l.subtitles, l.audio_languages, l.subtitle_languages
+            FROM media_locations l JOIN media_libraries b ON b.id = l.library_id
+            WHERE l.item_id = ? ORDER BY l.library_id, l.path
+            """)
+        try locations.bind([.int(id)])
+        while try locations.step() {
+            details.locations.append(MediaLocationRecord(
+                id: locations.int64(0), libraryID: locations.int64(1), libraryName: locations.text(2) ?? "",
+                language: locations.text(3), path: locations.text(4) ?? "", mtime: locations.double(5),
+                size: locations.int64(6), title: locations.text(7) ?? "", artist: locations.text(8),
+                year: locations.optionalInt(9), genre: locations.text(10), format: locations.text(11),
+                isLossless: locations.int(12) != 0, duration: locations.optionalDouble(13),
+                width: locations.optionalInt(14), height: locations.optionalInt(15),
+                subtitles: Self.decodeList(locations.text(16)), audioLanguages: Self.decodeList(locations.text(17)),
+                subtitleLanguages: Self.decodeList(locations.text(18)), tracks: []
+            ))
+        }
+
+        let tracks = try database.prepare(
+            "SELECT disc, number, title, file_name FROM media_tracks WHERE location_id = ? ORDER BY ordinal"
+        )
+        for index in details.locations.indices {
+            try tracks.bind([.int(details.locations[index].id)])
+            while try tracks.step() {
+                details.locations[index].tracks.append(MediaTrack(
+                    disc: tracks.optionalInt(0), number: tracks.optionalInt(1),
+                    title: tracks.text(2) ?? "", fileName: tracks.text(3) ?? ""
+                ))
+            }
+        }
+        return details
+    }
+
+    /// Einträge, deren Steckbrief fehlt oder veraltet ist (z. B. nach Abbruch oder „Index neu aufbauen“).
+    func mediaItemsNeedingProfile() throws -> [Int64] {
+        try itemIDs(sql: """
+            SELECT i.id FROM media_items i
+            WHERE i.needs_profile = 1 OR NOT EXISTS (SELECT 1 FROM files f WHERE f.media_item_id = i.id)
+            ORDER BY i.id
+            """, [])
+    }
+
+    func mediaItemCount() throws -> Int {
+        let statement = try database.prepare("SELECT COUNT(*) FROM media_items")
+        try statement.bind([])
+        return try statement.step() ? statement.int(0) : 0
+    }
+
+    func setMediaArtwork(itemID: Int64, file: String) throws {
+        try database.prepare("UPDATE media_items SET artwork_file = ? WHERE id = ?").run([.text(file), .int(itemID)])
+    }
+
+    // MARK: Suche
+
+    /// Eintrag je Steckbrief-Pfad – für Trefferzeile und Vorschau.
+    func mediaItemIDs(paths: [String]) throws -> [String: Int64] {
+        guard !paths.isEmpty else { return [:] }
+        let statement = try database.prepare("""
+            SELECT path, media_item_id FROM files
+            WHERE media_item_id IS NOT NULL AND path IN (SELECT value FROM json_each(?))
+            """)
+        try statement.bind([.text(Self.mediaJSON(paths))])
+        var result: [String: Int64] = [:]
+        while try statement.step() {
+            if let path = statement.text(0) { result[path] = statement.int64(1) }
+        }
+        return result
+    }
+
+    /// Art des Eintrags, wenn der Pfad ein Steckbrief ist; `nil` bei Dokumenten.
+    func mediaKind(forPath path: String) throws -> MediaItemKind? {
+        let statement = try database.prepare("SELECT media_kind FROM files WHERE path = ? AND media_kind IS NOT NULL")
+        try statement.bind([.text(path)])
+        return try statement.step() ? MediaItemKind(rawValue: statement.text(0) ?? "") : nil
+    }
+
+    /// Pfad des Steckbriefs je Eintrag.
+    func mediaProfilePaths(itemIDs: [Int64]) throws -> [Int64: String] {
+        guard !itemIDs.isEmpty else { return [:] }
+        let statement = try database.prepare("""
+            SELECT media_item_id, path FROM files WHERE media_item_id IN (SELECT value FROM json_each(?))
+            """)
+        try statement.bind([.text("[" + itemIDs.map(String.init).joined(separator: ",") + "]")])
+        var result: [Int64: String] = [:]
+        while try statement.step() {
+            if let path = statement.text(1) { result[statement.int64(0)] = path }
+        }
+        return result
+    }
+
+    /// Vorauswahl für Titel-Treffer: Einträge, deren Titel oder Künstler `term` enthält (grob, ohne Akzente
+    /// nur über `LIKE`), bzw. Titel der Titellisten. Die genaue Prüfung macht `MediaTitleMatch`.
+    func mediaTitleCandidates(containing term: String, limit: Int = 500) throws -> [MediaTitleCandidate] {
+        let pattern = "%" + term + "%"
+        var result: [MediaTitleCandidate] = []
+        let items = try database.prepare("""
+            SELECT id, title, artist, year FROM media_items WHERE title LIKE ? OR artist LIKE ? LIMIT ?
+            """)
+        try items.bind([.text(pattern), .text(pattern), .int(Int64(limit))])
+        while try items.step() {
+            result.append(MediaTitleCandidate(
+                itemID: items.int64(0), title: items.text(1) ?? "", artist: items.text(2),
+                year: items.optionalInt(3), trackTitle: nil
+            ))
+        }
+        let tracks = try database.prepare("""
+            SELECT DISTINCT l.item_id, i.title, i.artist, i.year, t.title FROM media_tracks t
+            JOIN media_locations l ON l.id = t.location_id JOIN media_items i ON i.id = l.item_id
+            WHERE i.kind = 'album' AND t.title LIKE ? LIMIT ?
+            """)
+        try tracks.bind([.text(pattern), .int(Int64(limit))])
+        while try tracks.step() {
+            result.append(MediaTitleCandidate(
+                itemID: tracks.int64(0), title: tracks.text(1) ?? "", artist: tracks.text(2),
+                year: tracks.optionalInt(3), trackTitle: tracks.text(4)
+            ))
+        }
+        return result
+    }
+
+    // MARK: Steckbriefe
+
+    /// Pfad und Inhalts-Prüfwert des gespeicherten Steckbriefs.
+    func mediaProfileState(itemID: Int64) throws -> (path: String, contentHash: String?)? {
+        let statement = try database.prepare("SELECT path, content_hash FROM files WHERE media_item_id = ? LIMIT 1")
+        try statement.bind([.int(itemID)])
+        guard try statement.step(), let path = statement.text(0) else { return nil }
+        return (path, statement.text(1))
+    }
+
+    /// Speichert den Steckbrief (Zeile in `files` unter dem Pfad des bevorzugten Fundorts) samt Abschnitten
+    /// und übernimmt die Angaben in den Eintrag.
+    func saveMediaProfile(
+        itemID: Int64, kind: MediaItemKind, path: String, size: Int64, mtime: Double,
+        contentHash: String, chunks: [StoredChunk], summary: MediaProfile.Summary
+    ) throws {
+        try database.transaction {
+            try database.prepare("DELETE FROM files WHERE media_item_id = ? AND path <> ?").run([.int(itemID), .text(path)])
+            try database.prepare("""
+                INSERT INTO files(path, size, mtime, hash, status, error, chunk_count, indexed_at, processing_version,
+                                  content_hash, media_kind, media_item_id)
+                VALUES (?, ?, ?, NULL, ?, NULL, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(path) DO UPDATE SET
+                    size = excluded.size, mtime = excluded.mtime, hash = NULL, status = excluded.status, error = NULL,
+                    chunk_count = excluded.chunk_count, indexed_at = excluded.indexed_at,
+                    processing_version = excluded.processing_version, content_hash = excluded.content_hash,
+                    media_kind = excluded.media_kind, media_item_id = excluded.media_item_id
+                """).run([
+                    .text(path), .int(size), .double(mtime), .text(FileStatus.indexed.rawValue),
+                    .int(Int64(chunks.count)), .double(Date().timeIntervalSince1970), .int(Int64(MediaProfile.version)),
+                    .text(contentHash), .text(kind.rawValue), .int(itemID)
+                ])
+            let fileID = try singleID("SELECT id FROM files WHERE path = ?", [.text(path)])
+            try database.prepare("DELETE FROM chunks WHERE file_id = ?").run([.int(fileID)])
+            let insert = try database.prepare(
+                "INSERT INTO chunks(file_id, ordinal, location, text, embedding) VALUES (?, ?, ?, ?, ?)"
+            )
+            for chunk in chunks {
+                try insert.run([
+                    .int(fileID), .int(Int64(chunk.ordinal)), .optionalText(chunk.location),
+                    .text(chunk.text), .blob(Self.encode(chunk.embedding))
+                ])
+            }
+            try updateSummary(itemID: itemID, summary)
+        }
+    }
+
+    /// Steckbrief unverändert, nur der bevorzugte Fundort (Pfad) ist ein anderer – ohne neue Embeddings.
+    func moveMediaProfile(itemID: Int64, to path: String, size: Int64, mtime: Double, summary: MediaProfile.Summary) throws {
+        try database.transaction {
+            try database.prepare("UPDATE files SET path = ?, size = ?, mtime = ? WHERE media_item_id = ?")
+                .run([.text(path), .int(size), .double(mtime), .int(itemID)])
+            try database.prepare("""
+                UPDATE chunks_fts SET title = ?
+                WHERE rowid IN (SELECT c.id FROM chunks c JOIN files f ON f.id = c.file_id WHERE f.media_item_id = ?)
+                """).run([.text((path as NSString).lastPathComponent), .int(itemID)])
+            try updateSummary(itemID: itemID, summary)
+        }
+    }
+
+    // MARK: Hilfsfunktionen
+
+    private func updateSummary(itemID: Int64, _ summary: MediaProfile.Summary) throws {
+        try database.prepare("""
+            UPDATE media_items SET title = ?, artist = ?, year = ?, genre = ?, duration = ?, needs_profile = 0 WHERE id = ?
+            """).run([
+                .text(summary.title), .optionalText(summary.artist), Self.optionalInt(summary.year),
+                .optionalText(summary.genre), summary.duration.map { .double($0) } ?? .null, .int(itemID)
+            ])
+    }
+
+    private func markNeedsProfile(_ ids: [Int64]) throws {
+        let update = try database.prepare("UPDATE media_items SET needs_profile = 1 WHERE id = ?")
+        for id in ids { try update.run([.int(id)]) }
+    }
+
+    /// Löscht Einträge ohne Fundort – ihr Steckbrief in `files` fällt über den Fremdschlüssel mit weg.
+    @discardableResult
+    private func deleteOrphanMediaItems() throws -> Int {
+        let orphans = try itemIDs(sql: """
+            SELECT id FROM media_items i WHERE NOT EXISTS (SELECT 1 FROM media_locations l WHERE l.item_id = i.id)
+            """, [])
+        let delete = try database.prepare("DELETE FROM media_items WHERE id = ?")
+        for id in orphans { try delete.run([.int(id)]) }
+        return orphans.count
+    }
+
+    private func existingItems(_ ids: [Int64]) throws -> [Int64] {
+        guard !ids.isEmpty else { return [] }
+        return try itemIDs(
+            sql: "SELECT id FROM media_items WHERE id IN (SELECT value FROM json_each(?)) ORDER BY id",
+            [.text("[" + ids.map(String.init).joined(separator: ",") + "]")]
+        )
+    }
+
+    private func itemIDs(sql: String, _ values: [SQLiteValue]) throws -> [Int64] {
+        let statement = try database.prepare(sql)
+        try statement.bind(values)
+        var ids: [Int64] = []
+        while try statement.step() { ids.append(statement.int64(0)) }
+        return ids
+    }
+
+    private func singleID(_ sql: String, _ values: [SQLiteValue]) throws -> Int64 {
+        guard let id = try optionalID(sql, values) else { throw SQLiteError.step("ID not found") }
+        return id
+    }
+
+    private func optionalID(_ sql: String, _ values: [SQLiteValue]) throws -> Int64? {
+        let statement = try database.prepare(sql)
+        try statement.bind(values)
+        return try statement.step() ? statement.int64(0) : nil
+    }
+
+    /// Pfad mit aufgelösten Links wie `realpath(3)` – anders als `resolvingSymlinksInPath`, das
+    /// „/private“ wieder abschneidet. Gibt es den Ordner (noch) nicht, bleibt der Pfad, wie er ist.
+    static func realPath(_ path: String) -> String {
+        guard let resolved = realpath(path, nil) else { return path }
+        defer { free(resolved) }
+        return String(cString: resolved)
+    }
+
+    /// Liste als JSON; leere Liste = NULL.
+    static func jsonList(_ values: [String]) -> String? {
+        guard !values.isEmpty, let data = try? JSONEncoder().encode(values) else { return nil }
+        return String(data: data, encoding: .utf8)
+    }
+
+    static func decodeList(_ text: String?) -> [String] {
+        text.flatMap { try? JSONDecoder().decode([String].self, from: Data($0.utf8)) } ?? []
+    }
+
+    private static func optionalInt(_ value: Int?) -> SQLiteValue {
+        value.map { .int(Int64($0)) } ?? .null
+    }
+
+    private static func mediaJSON(_ strings: [String]) -> String {
+        (try? JSONEncoder().encode(strings)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+    }
+}

@@ -179,17 +179,28 @@ final class SearchController {
         searchTask = Task { [weak self] in
             guard let self else { return }
             let started = Date()
-            let filter = self.filter.resolved()
+            var filter = self.filter.resolved()
             do {
+                // Album bzw. Film als Ausgangspunkt: nur Alben bzw. Filme – Dokumente passen dazu nicht.
+                if let kind = try await store.mediaKind(forPath: source) {
+                    filter.mediaKinds = [kind.rawValue]
+                }
                 let restricted = try await self.index(for: filter, store: store)
                 guard !Task.isCancelled else { return }
                 let finder = SimilarDocumentFinder(store: store)
-                let found = try await finder.find(similarTo: source, full: self.index, in: restricted)
+                let preference = self.settings.filmVersionPreference
+                let found = try await SearchService.attachMedia(
+                    to: finder.find(similarTo: source, full: self.index, in: restricted),
+                    store: store, preference: preference, query: nil
+                )
                 let anchor: DocumentResult?
                 if let known = self.similarSourceResult {
                     anchor = known
                 } else {
-                    anchor = try await finder.sourceResult(for: source)
+                    let plain = try await finder.sourceResult(for: source)
+                    anchor = try await SearchService.attachMedia(
+                        to: plain.map { [$0] } ?? [], store: store, preference: preference, query: nil
+                    ).first
                 }
                 guard !Task.isCancelled, self.similarSource == source else { return }
                 self.similarSourceResult = anchor
@@ -245,6 +256,7 @@ final class SearchController {
             )
             let filter = self.filter.resolved()
             service.filter = filter
+            service.mediaPreference = self.settings.filmVersionPreference
             do {
                 let index = try await self.index(for: filter, store: store)
                 guard !Task.isCancelled else { return }

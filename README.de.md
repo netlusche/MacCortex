@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 - [✨ Funktionen](#-funktionen)
 - [📋 Voraussetzungen](#-voraussetzungen)
 - [🚀 Installation](#-installation)
-- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
+- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Mediatheken](#mediatheken) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
 - [📄 Unterstützte Formate](#-unterstützte-formate)
 - [⚙️ So funktioniert es](#%EF%B8%8F-so-funktioniert-es)
 - [🔐 Daten & Datenschutz](#-daten--datenschutz)
@@ -67,6 +67,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Verschobene, umbenannte und kopierte Dateien werden am Inhalt erkannt und ohne erneutes Einlesen übernommen; Mappen und Chat-Quellen folgen dem neuen Ort. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum; **ähnliche Dokumente** per Rechtsklick. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
+| 🎬 **Mediatheken** | Musik und Filme durchsuchbar machen – aus lokalen Ordnern oder von Netzlaufwerken (auch wenn sie gerade nicht eingebunden sind). Ein Eintrag je Album bzw. Film mit allen Fundorten, Cover, Titelliste, Sprachen der Tonspuren; abspielen in VLC. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
 | 🆘 **Notfallmappe** | Wichtige persönliche Unterlagen nach Kategorien und Unterkategorien sammeln – mit Checkliste, Suchbereich je Kategorie und einer Notfall-Übersicht mit Anbieter, Nummern und Kontakten, die dein lokales Modell aus den Dokumenten übernimmt (nur wörtlich Belegtes) und du prüfst. **Export** verschlüsselt, mit Ordnern je Kategorie. |
@@ -200,9 +201,9 @@ scripts/build-app.sh --install --open
 ### Suchfilter
 
 - Unter dem Suchfeld stehen drei ruhige Kapseln: **Alle Typen**, **Alle Ordner** und **Jederzeit**. Ein gewählter Filter färbt die Kapsel blau; ✕ hebt ihn wieder auf. Filter gelten für jede weitere Suche, solange MacCortex läuft.
-- **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote) oder Tabellen (Excel, Numbers, OpenDocument) – nur Typen, die im Index vorkommen.
-- **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen. Unten wird aus *Ordner wählen …* **Ordner hinzufügen …**, sobald Ordner gewählt sind – das ergänzt die Auswahl.
-- **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument.
+- **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote), Tabellen (Excel, Numbers, OpenDocument) sowie **Filme** und **Musik** aus den Mediatheken – nur Typen, die im Index vorkommen.
+- **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen. Unten wird aus *Ordner wählen …* **Ordner hinzufügen …**, sobald Ordner gewählt sind – das ergänzt die Auswahl. Auch die **Mediatheken** und Ordner darin stehen zur Wahl; ein Album oder Film passt, wenn irgendeine seiner Fassungen im Ordner liegt (z. B. `Music/Depeche Mode` als Künstlerfilter).
+- **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument. Bei Alben und Filmen zählt, wann sie in die Sammlung kamen (Datum der ältesten Fassung) – nicht das Erscheinungsjahr; das findet die Suche (z. B. „1983“).
 - Passt nichts, holt **Filter entfernen** alle Treffer zurück. Vorschau und große Vorschau zeigen die gefilterten Treffer.
 
 ### Ähnliche Dokumente
@@ -210,6 +211,17 @@ scripts/build-app.sh --install --open
 - Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente** – oder der gleichnamige Knopf oben in der Vorschau. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel. Das Ausgangsdokument bleibt oben stehen, markiert als *Ausgangsdokument* und in der Vorschau geöffnet.
 - Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal. Die Filter gelten auch hier.
 - ✕ an der Kapsel oder <kbd>esc</kbd> führt zurück zur vorigen Suche mit Treffern und Auswahl; Tippen startet eine neue Suche.
+
+### Mediatheken
+
+- **Übersicht → Mediatheken → Mediathek hinzufügen …**: Ordner wählen, dann Name, Inhalt (Musik oder Filme) und bei Filmen die Sprache, falls der Ordner einheitlich ist – **Originalfassung**, Deutsch oder Englisch. Erwarteter Aufbau: Musik `Künstler/Album/Titel`, Filme `Titel (Jahr).mp4` oder ein Ordner je Film.
+- MacCortex **liest nur** – je Album die Dateiliste und die Tags eines Titels, bei Filmen Dauer, Auflösung und die Sprachen der Tonspuren und Untertitel (mp4/m4v – viele Dateien geben die Sprache ihrer Tonspur allerdings nicht an; dann gilt die Sprache der Mediathek, sonst „unbekannt“). Geänderte Alben erkennt der Abgleich am Datum ihres Ordners; nichts wird gehasht oder vollständig gelesen – wichtig für langsame Netzlaufwerke.
+- **Ein Eintrag je Album bzw. Film** – auch wenn er in mehreren Mediatheken liegt (z. B. `Music` und `Music_Lossless`, englische und deutsche Fassung). Die Trefferzeile zeigt den bevorzugten Fundort und „auch in: …“, die Vorschau alle Fassungen mit Format, Sprachen und Größe. Bei Musik steht die verlustfreie Fassung zuerst, bei Filmen die nach **Einstellungen → Mediatheken → Bevorzugte Filmfassung** (Originalfassung, Deutsch oder Englisch). Ein Sprachwort in der Suche gilt nur für diese Suche: „Control deutsch“ zeigt und spielt die deutsche Fassung, „Alien original“ die Originalfassung.
+- **Netzlaufwerke:** Ist eins nicht eingebunden, bleibt alles durchsuchbar und nichts wird gelöscht; die Mediathek zeigt *Nicht verbunden* mit **Verbinden** (über den Schlüsselbund bzw. die Anmeldung von macOS). Abgeglichen wird beim Einbinden, beim Start (wenn der letzte Abgleich über 12 Stunden her ist) und per **Jetzt abgleichen**. Läuft gerade ein Dokumentabgleich, wartet der Medienabgleich.
+- **Suche:** Passt die Suche genau auf einen Titel, Künstler oder Liedtitel, steht der Eintrag oben (Marke *Titel*). Trifft sie einen Liedtitel, zeigt die Zeile ihn mit ♪ – ein Klick spielt genau diesen Titel.
+- **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
+- **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
+- Mappen schlagen keine Alben oder Filme vor.
 
 ### Vorschau
 
@@ -359,10 +371,11 @@ MacCortex/
 | 💬 Chat-Verlauf (Fragen, Antworten, zitierte Stellen) | `~/Library/Application Support/MacCortex/chats.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
 | 📄 Übersichts-PDF zum Ansehen | temporärer Ordner von macOS (`MacCortex-Übersicht`), wird beim nächsten Start entfernt |
 | 📦 Laufender Export | temporärer Ordner von macOS (`MacCortex-Export`) mit unverschlüsselten Kopien – wird gelöscht, sobald der Export fertig ist oder abgebrochen wird |
+| 🎬 Cover der Mediatheken (verkleinert) | `~/Library/Application Support/MacCortex/MediaArtwork` |
 | ⚙️ Einstellungen | macOS-Benutzereinstellungen (`com.netlusche.MacCortex`) |
 | 🤖 Modelle | verwaltet von Ollama (`~/.ollama`) |
 
-- Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`).
+- Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`) – und auf Netzlaufwerke deiner Mediatheken über die Freigaben von macOS; **Verbinden** bindet sie nur auf deinen Klick ein.
 - MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
 - Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
 - 🔒 Mappen- und Chat-Datenbank sind nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
@@ -505,6 +518,13 @@ _Chat versteht Ordner und Mappen_
 _Suche_
 - [x] 🔍 Filter nach Dateityp, Ordner und Zeitraum
 - [x] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
+
+**Mediatheken** 🎬
+- [x] Musik und Filme aus lokalen Ordnern und Netzlaufwerken – ein Eintrag je Album bzw. Film mit allen Fundorten, offline durchsuchbar, Verbinden, Sprachen der Tonspuren, Filter „Filme“/„Musik“, Titel-Treffer, Vorschau mit Cover und Titelliste, Abspielen in VLC
+- [ ] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, deutsche und englische Titel) – optional, mit lokalem Modell als Ersatz; feinere Musik-Genres
+- [ ] Chat-Vorschläge aus der eigenen Sammlung („SciFi-Film für heute Abend“, „New Wave hören“)
+- [ ] Gesamtübersicht als PDF und CSV
+- [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
 
 **Später**
 - [ ] 🗂️ Ordnerfragen ohne Thema („Welche Ordner gibt es?“) – Übersicht der oberen Ordnerebenen mit Dateizahl

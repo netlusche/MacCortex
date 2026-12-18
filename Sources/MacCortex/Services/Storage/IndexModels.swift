@@ -60,12 +60,18 @@ struct ChunkDetail: Sendable, Equatable {
 
 struct IndexStats: Sendable, Equatable {
     var filesByStatus: [FileStatus: Int] = [:]
+    /// Abschnitte der Dokumente (ohne Steckbriefe der Mediatheken).
     var chunkCount = 0
+    /// Steckbriefe der Mediatheken (je Album bzw. Film einer) und ihre Abschnitte.
+    var mediaProfileCount = 0
+    var mediaChunkCount = 0
     var databaseBytes: Int64 = 0
     var lastSync: Date?
 
     var indexedFiles: Int { filesByStatus[.indexed] ?? 0 }
     var totalFiles: Int { filesByStatus.values.reduce(0, +) }
+    /// Gibt es Embeddings (Dokumente oder Medien)? Dann ist das Embedding-Modell festgelegt.
+    var hasEmbeddings: Bool { chunkCount + mediaChunkCount > 0 }
 }
 
 enum IndexMetaKey: String {
@@ -75,4 +81,6 @@ enum IndexMetaKey: String {
     case lastSync = "last_sync"
     case keywordIndexReady = "keyword_index_ready"
     case contentHashesReady = "content_hashes_ready"
+    /// Sprache, in der die Steckbriefe der Mediatheken geschrieben sind („de“, „en“).
+    case mediaProfileLanguage = "media_profile_language"
 }

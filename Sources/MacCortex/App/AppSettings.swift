@@ -49,6 +49,7 @@ final class AppSettings {
         static let saveChats = "saveChats"
         static let autoSync = "autoSync"
         static let recentChatScopes = "recentChatScopes"
+        static let filmVersionPreference = "filmVersionPreference"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -105,6 +106,11 @@ final class AppSettings {
     }
     static let recentChatScopeLimit = 5
 
+    /// Welche Filmfassung zuerst steht und abgespielt wird (Mediatheken).
+    var filmVersionPreference: FilmVersionPreference {
+        didSet { defaults.set(filmVersionPreference.rawValue, forKey: Key.filmVersionPreference) }
+    }
+
     /// Merkt sich einen gewählten Bereich ganz vorn in der Liste der zuletzt benutzten.
     func rememberChatScope(_ scope: ChatScope) {
         guard !scope.isAll else { return }
@@ -129,6 +135,8 @@ final class AppSettings {
         autoSync = defaults.object(forKey: Key.autoSync) as? Bool ?? true
         recentChatScopes = defaults.data(forKey: Key.recentChatScopes)
             .flatMap { try? JSONDecoder().decode([ChatScope].self, from: $0) } ?? []
+        filmVersionPreference = defaults.string(forKey: Key.filmVersionPreference)
+            .flatMap(FilmVersionPreference.init(rawValue:)) ?? .original
     }
 
     /// Gültige Basis-URL; fällt bei Tippfehlern auf `http://localhost:11434` zurück.

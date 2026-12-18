@@ -5,7 +5,13 @@ import SwiftUI
 struct SearchFilterBar: View {
     @Environment(SearchController.self) private var search
     @Environment(AppSettings.self) private var settings
+    @Environment(MediaController.self) private var media
     @State private var customPeriodShown = false
+
+    /// Eingelesene Ordner und Mediatheken – in beiden kann gefiltert werden.
+    private var searchableRoots: [String] {
+        ScopeFolders.indexedRoots(settings) + media.libraries.map { CollectionFolders.normalized($0.library.rootPath) }
+    }
 
     private var filter: SearchFilter { search.filter }
 
@@ -93,6 +99,16 @@ struct SearchFilterBar: View {
                     }
                 }
             }
+            if !media.libraries.isEmpty {
+                Section("Media Libraries") {
+                    ForEach(media.libraries) { row in
+                        let root = CollectionFolders.normalized(row.library.rootPath)
+                        CheckedMenuButton(title: row.library.name, isChecked: filter.folders == [root]) {
+                            search.setFolders([root])
+                        }
+                    }
+                }
+            }
             let recent = recentFolders.filter { $0 != filter.folders && !($0.count == 1 && roots.contains($0[0])) }
             if !recent.isEmpty {
                 Section("Recently Used") {
@@ -126,7 +142,7 @@ struct SearchFilterBar: View {
     private func addFolders() {
         guard let choice = ScopeFolders.choose(
             message: String(localized: "Choose folders to add to the selection."),
-            roots: ScopeFolders.indexedRoots(settings)
+            roots: searchableRoots
         ) else { return }
         search.addFolders(choice.accepted, rejected: choice.rejected)
     }
@@ -134,7 +150,7 @@ struct SearchFilterBar: View {
     private func chooseFolders() {
         guard let choice = ScopeFolders.choose(
             message: String(localized: "Choose folders from your index to search."),
-            roots: ScopeFolders.indexedRoots(settings)
+            roots: searchableRoots
         ) else { return }
         if !choice.accepted.isEmpty { search.setFolders(choice.accepted) }
         // Nach dem Setzen – eine Filteränderung räumt den Hinweis sonst gleich wieder weg.

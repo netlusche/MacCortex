@@ -17,9 +17,14 @@ struct DocumentResult: Sendable, Identifiable, Equatable {
     let more: [SearchPassage]
     /// Änderungsdatum der Datei (für die Trefferliste); nil, wenn unbekannt.
     var modified: Date? = nil
+    /// Gesetzt bei Einträgen der Mediatheken (Album, Film).
+    var media: MediaHit? = nil
+    /// Steht oben, weil die Suche genau Titel, Künstler oder einen Liedtitel trifft.
+    var isTitleMatch = false
 
     var id: String { path }
     var score: Float { best.score }
+
     var url: URL { URL(fileURLWithPath: path) }
     var fileName: String { url.lastPathComponent }
     var folderPath: String { (url.deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath }
@@ -54,6 +59,8 @@ struct SearchService: Sendable {
     var extraPassagesPerDocument = 2
     /// Suchfilter; `index` muss dann schon darauf eingeschränkt sein (siehe `SearchController`).
     var filter = ResolvedSearchFilter.none
+    /// Einstellung „Bevorzugte Filmfassung“ – Reihenfolge der Fassungen in Medien-Treffern.
+    var mediaPreference = FilmVersionPreference.original
 
     func search(_ query: String, in index: VectorIndex) async throws -> [DocumentResult] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -71,11 +78,86 @@ struct SearchService: Sendable {
             maxDocuments: maxDocuments, extraPassages: extraPassagesPerDocument,
             keywords: KeywordQuery(trimmed)
         )
+        // „Control deutsch“: Titel-Treffer über „Control“, deutsche Fassung zuerst – nur für diese Suche.
+        let language = MediaQueryLanguage.extract(trimmed)
+        results = try await pinningTitleMatches(language.remaining, in: results, index: index)
         let dates = try await store.modificationDates(paths: results.map(\.path))
         for index in results.indices {
             results[index].modified = dates[results[index].path].map { Date(timeIntervalSince1970: $0) }
         }
-        return results
+        return try await Self.attachMedia(
+            to: results, store: store, preference: language.preference ?? mediaPreference, query: language.remaining
+        )
+    }
+
+    // MARK: Mediatheken
+
+    /// Passt die Suche genau auf Titel, Künstler oder einen Liedtitel, stehen diese Einträge oben
+    /// (höchstens `MediaTitleMatch.maxPinned`). Gilt nur, wenn der Filter sie zulässt.
+    private func pinningTitleMatches(_ query: String, in results: [DocumentResult], index: VectorIndex) async throws -> [DocumentResult] {
+        guard let term = MediaTitleMatch.prefilterTerm(query) else { return results }
+        let candidates = try await store.mediaTitleCandidates(containing: term)
+        let matches = MediaTitleMatch.matches(query: query, candidates: candidates)
+        guard !matches.isEmpty else { return results }
+
+        let paths = try await store.mediaProfilePaths(itemIDs: matches.map(\.itemID))
+        var pinned: [DocumentResult] = []
+        for match in matches {
+            guard pinned.count < MediaTitleMatch.maxPinned, let path = paths[match.itemID] else { continue }
+            if let existing = results.first(where: { $0.path == path }) {
+                pinned.append(existing)
+                continue
+            }
+            // Nicht unter den Treffern: ersten Abschnitt des Steckbriefs nehmen – falls der Filter ihn zulässt.
+            let ids = try await store.chunkIDs(forFiles: [path]).sorted()
+            guard let first = ids.first, !index.isRestricted || index.allows(first),
+                  let detail = try await store.chunkDetails(ids: [first])[first] else { continue }
+            pinned.append(DocumentResult(
+                path: path,
+                best: SearchPassage(id: first, location: detail.location, text: detail.text, score: 0, isKeywordMatch: true),
+                more: []
+            ))
+        }
+        let pinnedPaths = Set(pinned.map(\.path))
+        for index in pinned.indices { pinned[index].isTitleMatch = true }
+        let rest = results.filter { !pinnedPaths.contains($0.path) }
+        return Array((pinned + rest).prefix(maxDocuments))
+    }
+
+    /// Ergänzt Medien-Treffer um Eintrag, Fassungen, Erreichbarkeit und gefundenen Liedtitel.
+    /// Auch für „Ähnliche Dokumente“ (ohne Suchtext).
+    static func attachMedia(
+        to results: [DocumentResult], store: IndexStore, preference: FilmVersionPreference, query: String?
+    ) async throws -> [DocumentResult] {
+        let itemIDs = try await store.mediaItemIDs(paths: results.map(\.path))
+        guard !itemIDs.isEmpty else { return results }
+        var enriched = results
+        for index in enriched.indices {
+            guard let itemID = itemIDs[enriched[index].path],
+                  let hit = try await mediaHit(itemID: itemID, store: store, preference: preference, query: query)
+            else { continue }
+            var media = hit
+            media.isTitleMatch = enriched[index].isTitleMatch
+            enriched[index].media = media
+        }
+        return enriched
+    }
+
+    /// Ein Medien-Eintrag für Trefferzeile oder Vorschau.
+    static func mediaHit(
+        itemID: Int64, store: IndexStore, preference: FilmVersionPreference, query: String?
+    ) async throws -> MediaHit? {
+        guard let details = try await store.mediaItemDetails(id: itemID) else { return nil }
+        let ordered = MediaProfile.ordered(details.locations, kind: details.kind, preference: preference)
+        guard let summary = MediaProfile.summary(of: ordered) else { return nil }
+        // Nicht eingebundene Netzlaufwerke fehlen sofort; eingebundene kosten einen kurzen Zugriff je Fassung.
+        let available = Set(ordered.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
+        let track = details.kind == .album
+            ? query.flatMap { MediaTitleMatch.matchedTrack(query: $0, summary: summary, tracks: ordered.first?.tracks ?? []) }
+            : nil
+        return MediaHit(
+            details: details, ordered: ordered, summary: summary, matchedTrack: track, availableLocationIDs: available
+        )
     }
 
     /// Gruppiert nach Datei; Reihenfolge = beste Stelle je Datei (laut Rang-Fusion).

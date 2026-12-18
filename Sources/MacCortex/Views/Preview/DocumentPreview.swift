@@ -32,6 +32,42 @@ struct DocumentPreview: View {
 
 }
 
+/// Lädt den Medien-Eintrag zum Pfad; ist es keiner, folgt `fallback`. Lädt neu, wenn sich die
+/// Erreichbarkeit der Mediatheken ändert (z. B. nach „Verbinden“).
+private struct MediaPreviewLoader<Fallback: View>: View {
+    @Environment(MediaController.self) private var media
+    let target: PreviewTarget
+    let wide: Bool
+    @ViewBuilder let fallback: () -> Fallback
+    @State private var loaded: (key: String, hit: MediaHit?)?
+
+    private var key: String {
+        target.path + "|" + media.libraries.map { "\($0.id):\($0.isAvailable)" }.joined(separator: ",")
+    }
+
+    var body: some View {
+        Group {
+            if let loaded, loaded.key == key {
+                if let hit = loaded.hit {
+                    MediaPreview(hit: hit, wide: wide)
+                } else {
+                    fallback()
+                }
+            } else if loaded?.hit != nil, loaded.map({ $0.key.hasPrefix(target.path + "|") }) == true, let hit = loaded?.hit {
+                // Gleicher Eintrag, nur die Erreichbarkeit hat sich geändert: bis zum Neuladen weiter zeigen.
+                MediaPreview(hit: hit, wide: wide)
+            } else {
+                Color.clear
+            }
+        }
+        .task(id: key) {
+            let key = key
+            let hit = await media.hit(forPath: target.path, terms: target.terms)
+            loaded = (key, hit)
+        }
+    }
+}
+
 /// Das Dokument selbst – PDF, Text oder die Schnellansicht von macOS.
 /// `readableWidth`: Text als Papierspalte mit begrenzter Zeilenlänge (große Vorschau); PDFs und Bilder nutzen die volle Fläche.
 struct DocumentPreviewContent: View {
@@ -47,7 +83,10 @@ struct DocumentPreviewContent: View {
         case .some:
             QuickLookPreview(target: target)
         case nil:
-            paper(PassageFallbackView(target: target))
+            // Album- oder Filmordner bzw. Filmdatei aus einer Mediathek – sonst nur die Fundstelle.
+            MediaPreviewLoader(target: target, wide: readableWidth) {
+                paper(PassageFallbackView(target: target))
+            }
         }
     }
 

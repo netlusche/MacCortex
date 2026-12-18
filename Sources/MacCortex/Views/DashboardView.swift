@@ -9,6 +9,7 @@ struct DashboardView: View {
                 OllamaCard()
                 IndexCard()
                 FoldersCard()
+                MediaLibrariesCard()
                 if indexing.hasIssues {
                     IssuesCard()
                 }

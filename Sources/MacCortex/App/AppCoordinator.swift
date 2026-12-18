@@ -15,15 +15,20 @@ final class AppCoordinator {
     @ObservationIgnored private let ollama: OllamaController
     @ObservationIgnored private let indexing: IndexingController
     @ObservationIgnored private let search: SearchController
+    @ObservationIgnored private let media: MediaController
     @ObservationIgnored private var openMainWindow: (() -> Void)?
     @ObservationIgnored private var suppressInitialWindow = true
     @ObservationIgnored private var started = false
 
-    init(settings: AppSettings, ollama: OllamaController, indexing: IndexingController, search: SearchController) {
+    init(
+        settings: AppSettings, ollama: OllamaController, indexing: IndexingController,
+        search: SearchController, media: MediaController
+    ) {
         self.settings = settings
         self.ollama = ollama
         self.indexing = indexing
         self.search = search
+        self.media = media
     }
 
     // MARK: Start
@@ -48,6 +53,7 @@ final class AppCoordinator {
             search.reloadIndex()
             await ollama.start(allowLaunch: !isLoginLaunch)
             await indexing.start(allowOllamaLaunch: !isLoginLaunch)
+            await media.start(allowOllamaLaunch: !isLoginLaunch)
         }
     }
 

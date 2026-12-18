@@ -104,7 +104,7 @@ struct IndexingPipeline: Sendable {
         let indexedModel = try await store.meta(.embeddingModel)
         if let indexedModel,
            OllamaModel.normalizedName(indexedModel) != OllamaModel.normalizedName(embedder.modelName),
-           try await store.stats().chunkCount > 0 {
+           try await store.stats().hasEmbeddings {
             throw SyncError.embeddingModelMismatch(indexed: indexedModel, selected: embedder.modelName)
         }
         var expectedDimensions = try await store.meta(.embeddingDimensions).flatMap(Int.init)

@@ -60,7 +60,7 @@ final class IndexingController {
 
     /// Index stammt von einem anderen Embedding-Modell als dem gewählten.
     var modelMismatch: (indexed: String, selected: String)? {
-        guard let indexedModel, stats.chunkCount > 0,
+        guard let indexedModel, stats.hasEmbeddings,
               OllamaModel.normalizedName(indexedModel) != OllamaModel.normalizedName(settings.embeddingModel)
         else { return nil }
         return (indexedModel, settings.embeddingModel)
@@ -71,6 +71,9 @@ final class IndexingController {
     @ObservationIgnored let store: IndexStore?
     /// Wird aufgerufen, wenn sich der Index (möglicherweise) geändert hat – z. B. um den Suchindex neu zu laden.
     @ObservationIgnored var onIndexChanged: (@MainActor () -> Void)?
+    /// Vor und nach „Index neu aufbauen“ – die Mediatheken beenden ihren Abgleich bzw. bauen ihre Steckbriefe neu.
+    @ObservationIgnored var onBeforeReset: (@MainActor () async -> Void)?
+    @ObservationIgnored var onAfterReset: (@MainActor () -> Void)?
     /// Dateien wurden verschoben oder umbenannt – Mappen und Chats ziehen ihre Pfade nach.
     @ObservationIgnored var onFilesMoved: (@MainActor (PathRemap) async -> Void)?
     @ObservationIgnored private let gate = PauseGate()
@@ -371,6 +374,7 @@ final class IndexingController {
     /// Löscht den Index und baut ihn mit dem aktuell gewählten Modell neu auf.
     func resetIndex(thenSync: Bool = true) async {
         guard let store, !isSyncing else { return }
+        await onBeforeReset?()
         do {
             try await store.reset()
             lastSummary = nil
@@ -378,6 +382,7 @@ final class IndexingController {
             await refresh()
             onIndexChanged?()
             if thenSync && settings.hasEnabledFolders { sync() }
+            onAfterReset?()
         } catch {
             notice = .failed(error.localizedDescription)
         }

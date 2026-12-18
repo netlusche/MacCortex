@@ -154,6 +154,16 @@
     "%lld %%" : {
       "shouldTranslate" : false
     },
+    "%lld albums" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Alben"
+          }
+        }
+      }
+    },
     "%lld chat · %lld embedding" : {
       "localizations" : {
         "de" : {
@@ -262,6 +272,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Dateien"
+          }
+        }
+      }
+    },
+    "%lld films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Filme"
           }
         }
       }
@@ -406,6 +426,16 @@
         }
       }
     },
+    "%lld parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Teile"
+          }
+        }
+      }
+    },
     "%lld rechecked after update (%lld re-embedded)" : {
       "localizations" : {
         "de" : {
@@ -518,6 +548,26 @@
         }
       }
     },
+    "%lld tracks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Titel"
+          }
+        }
+      }
+    },
+    "%lld tracks:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Titel:"
+          }
+        }
+      }
+    },
     "%lld updated" : {
       "localizations" : {
         "de" : {
@@ -588,6 +638,16 @@
         }
       }
     },
+    "1 album" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Album"
+          }
+        }
+      }
+    },
     "1 chat saved" : {
       "localizations" : {
         "de" : {
@@ -654,6 +714,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Datei indexiert"
+          }
+        }
+      }
+    },
+    "1 film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Film"
           }
         }
       }
@@ -754,6 +824,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Vorschlag wartet auf deine Prüfung."
+          }
+        }
+      }
+    },
+    "1 track" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Titel"
           }
         }
       }
@@ -864,6 +944,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ordner hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add Media Library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Media Library …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek hinzufügen …"
           }
         }
       }
@@ -1014,6 +1114,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorgeschlagene Unterkategorien übernehmen"
+          }
+        }
+      }
+    },
+    "Album" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
           }
         }
       }
@@ -1270,6 +1380,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Frag deine Dokumente …"
+          }
+        }
+      }
+    },
+    "Audio:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton:"
           }
         }
       }
@@ -1560,6 +1680,16 @@
         }
       }
     },
+    "Choose a folder with music or films." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Ordner mit Musik oder Filmen."
+          }
+        }
+      }
+    },
     "Choose at least one folder – subfolders are searched too." : {
       "localizations" : {
         "de" : {
@@ -1753,6 +1883,46 @@
         }
       }
     },
+    "Connect" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verbinden"
+          }
+        }
+      }
+    },
+    "Connect the network drive “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Netzlaufwerk „%@“ verbinden"
+          }
+        }
+      }
+    },
+    "Connect “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ verbinden"
+          }
+        }
+      }
+    },
+    "Connecting was cancelled." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Verbinden wurde abgebrochen."
+          }
+        }
+      }
+    },
     "Contact" : {
       "localizations" : {
         "de" : {
@@ -1769,6 +1939,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enthält die Suchbegriffe wörtlich – deshalb weit oben, auch bei niedrigerer Bedeutungs-Ähnlichkeit."
+          }
+        }
+      }
+    },
+    "Contents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt"
           }
         }
       }
@@ -1965,6 +2145,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Datenbank konnte nicht geöffnet werden: %@"
+          }
+        }
+      }
+    },
+    "Decides which version of a film is listed first and played. All versions stay visible. “Original Version” prefers films from media libraries marked as original version. A language word in the search (e.g. “Control German”) applies to that search only." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bestimmt, welche Fassung eines Films zuerst steht und abgespielt wird. Alle Fassungen bleiben sichtbar. „Originalfassung“ bevorzugt Filme aus Mediatheken mit der Sprache „Originalfassung“. Ein Sprachwort in der Suche (z. B. „Control deutsch“) gilt nur für diese Suche."
           }
         }
       }
@@ -2279,6 +2469,16 @@
         }
       }
     },
+    "Double-click to play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Doppelklick zum Abspielen"
+          }
+        }
+      }
+    },
     "Edit" : {
       "localizations" : {
         "de" : {
@@ -2509,6 +2709,16 @@
         }
       }
     },
+    "English" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Englisch"
+          }
+        }
+      }
+    },
     "Enlarge" : {
       "localizations" : {
         "de" : {
@@ -2665,6 +2875,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ aufklappen"
+          }
+        }
+      }
+    },
+    "Expected layout: Artist/Album/Tracks. MacCortex reads the folder list and the tags of one track per album – your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erwarteter Aufbau: Künstler/Album/Titel. MacCortex liest die Ordnerliste und die Tags eines Titels je Album – deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
+    "Expected names: “Title (Year).mp4” or one folder per film. The version in the app’s language is listed first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erwartete Namen: „Titel (Jahr).mp4“ oder ein Ordner je Film. Die Fassung in der Sprache der App steht zuerst."
           }
         }
       }
@@ -2829,6 +3059,26 @@
         }
       }
     },
+    "Film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film"
+          }
+        }
+      }
+    },
+    "Films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme"
+          }
+        }
+      }
+    },
     "Filter documents by category" : {
       "localizations" : {
         "de" : {
@@ -2988,6 +3238,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allgemeine Begriffe – was zu keiner Unterkategorie passt, landet unter „%@“."
+          }
+        }
+      }
+    },
+    "German" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deutsch"
           }
         }
       }
@@ -3328,6 +3588,16 @@
         }
       }
     },
+    "Its albums and films are removed from MacCortex. Your files remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihre Alben und Filme werden aus MacCortex entfernt. Deine Dateien bleiben unverändert."
+          }
+        }
+      }
+    },
     "Knowledge Index" : {
       "localizations" : {
         "de" : {
@@ -3344,6 +3614,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sprache"
+          }
+        }
+      }
+    },
+    "Language (if uniform)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprache (falls einheitlich)"
           }
         }
       }
@@ -3518,12 +3798,42 @@
         }
       }
     },
+    "Listing folders …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordner werden aufgelistet …"
+          }
+        }
+      }
+    },
     "Local header missing" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lokaler Header fehlt"
+          }
+        }
+      }
+    },
+    "Locations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fundorte"
+          }
+        }
+      }
+    },
+    "Locations:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fundorte:"
           }
         }
       }
@@ -3581,6 +3891,16 @@
         }
       }
     },
+    "Make your music and films searchable – from local folders or network drives. MacCortex only reads them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach deine Musik und Filme durchsuchbar – aus lokalen Ordnern oder von Netzlaufwerken. MacCortex liest sie nur."
+          }
+        }
+      }
+    },
     "Mark as Checked" : {
       "localizations" : {
         "de" : {
@@ -3601,6 +3921,16 @@
         }
       }
     },
+    "Matches the title, artist or a track" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passt auf Titel, Künstler oder einen Liedtitel"
+          }
+        }
+      }
+    },
     "Maximum File Size" : {
       "localizations" : {
         "de" : {
@@ -3611,12 +3941,42 @@
         }
       }
     },
+    "Media Libraries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediatheken"
+          }
+        }
+      }
+    },
+    "Media sync cancelled. Everything read so far is kept." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Medienabgleich abgebrochen. Alles bisher Gelesene bleibt erhalten."
+          }
+        }
+      }
+    },
     "Missing" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Fehlt"
+          }
+        }
+      }
+    },
+    "Mixed / Unknown" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gemischt / unbekannt"
           }
         }
       }
@@ -3697,6 +4057,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verschoben nach „%@“"
+          }
+        }
+      }
+    },
+    "Music" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik"
           }
         }
       }
@@ -4114,6 +4484,16 @@
         }
       }
     },
+    "Not Connected" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht verbunden"
+          }
+        }
+      }
+    },
     "Not Reachable" : {
       "localizations" : {
         "de" : {
@@ -4140,6 +4520,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nicht heruntergeladen – wird übersprungen"
+          }
+        }
+      }
+    },
+    "Not synced yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch nicht abgeglichen"
           }
         }
       }
@@ -4264,6 +4654,16 @@
         }
       }
     },
+    "OK" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OK"
+          }
+        }
+      }
+    },
     "Off" : {
       "localizations" : {
         "de" : {
@@ -4316,6 +4716,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ollama ist nicht erreichbar – für die Suche wird das Embedding-Modell benötigt."
+          }
+        }
+      }
+    },
+    "Ollama is not reachable – the media sync continues as soon as it runs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ollama ist nicht erreichbar – der Medienabgleich geht weiter, sobald es läuft."
           }
         }
       }
@@ -4616,6 +5026,26 @@
         }
       }
     },
+    "Original" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Original"
+          }
+        }
+      }
+    },
+    "Original Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originalfassung"
+          }
+        }
+      }
+    },
     "Other apps (e.g. Gemini, Raycast, Alfred) can use the same shortcut. If it doesn’t respond, choose another one." : {
       "localizations" : {
         "de" : {
@@ -4702,6 +5132,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Hauptkategorie trifft nicht zu"
+          }
+        }
+      }
+    },
+    "Parts" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teile"
           }
         }
       }
@@ -4852,6 +5292,76 @@
         }
       }
     },
+    "Play Album" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album abspielen"
+          }
+        }
+      }
+    },
+    "Play Film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film abspielen"
+          }
+        }
+      }
+    },
+    "Play This Track" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Titel abspielen"
+          }
+        }
+      }
+    },
+    "Play This Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Fassung abspielen"
+          }
+        }
+      }
+    },
+    "Play “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ abspielen"
+          }
+        }
+      }
+    },
+    "Plays in QuickTime Player" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt im QuickTime Player"
+          }
+        }
+      }
+    },
+    "Plays in VLC" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt in VLC"
+          }
+        }
+      }
+    },
     "Please choose a chat model at the top right." : {
       "localizations" : {
         "de" : {
@@ -4868,6 +5378,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bitte ein Passwort eingeben."
+          }
+        }
+      }
+    },
+    "Preferred" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevorzugt"
+          }
+        }
+      }
+    },
+    "Preferred Film Version" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bevorzugte Filmfassung"
           }
         }
       }
@@ -4988,6 +5518,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Alle Dokumente neu auslesen?"
+          }
+        }
+      }
+    },
+    "Reading %lld of %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lese %lld von %lld"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Reading %1$lld of %2$lld"
           }
         }
       }
@@ -5194,6 +5740,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ aus dem Suchbereich entfernen"
+          }
+        }
+      }
+    },
+    "Remove “%@”?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ entfernen?"
+          }
+        }
+      }
+    },
+    "Remove …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entfernen …"
           }
         }
       }
@@ -6228,6 +6794,26 @@
         }
       }
     },
+    "Subtitles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel"
+          }
+        }
+      }
+    },
+    "Subtitles:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Untertitel:"
+          }
+        }
+      }
+    },
     "Suggest %lld documents again?" : {
       "localizations" : {
         "de" : {
@@ -6344,6 +6930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sync angehalten – Ollama ist nicht erreichbar."
+          }
+        }
+      }
+    },
+    "Synced %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abgeglichen %@"
           }
         }
       }
@@ -6634,6 +7230,16 @@
         }
       }
     },
+    "The connection to “%@” was lost during the sync. Nothing was deleted – sync again once it is connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Verbindung zu „%@“ ist während des Abgleichs abgerissen. Es wurde nichts gelöscht – gleiche erneut ab, sobald sie verbunden ist."
+          }
+        }
+      }
+    },
     "The details are correct" : {
       "localizations" : {
         "de" : {
@@ -6792,12 +7398,32 @@
         }
       }
     },
+    "The media library “%@” is not available – nothing was changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mediathek „%@“ ist nicht erreichbar – es wurde nichts geändert."
+          }
+        }
+      }
+    },
     "The model “%@” is not installed in Ollama." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das Modell „%@“ ist in Ollama nicht installiert."
+          }
+        }
+      }
+    },
+    "The network drive could not be connected (error %d)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Netzlaufwerk konnte nicht verbunden werden (Fehler %d)."
           }
         }
       }
@@ -6918,6 +7544,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das kann länger dauern; Suche und Chat nutzen bis dahin den bisherigen Stand."
+          }
+        }
+      }
+    },
+    "This folder is already the media library “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner ist bereits die Mediathek „%@“."
+          }
+        }
+      }
+    },
+    "This folder overlaps with the media library “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner überschneidet sich mit der Mediathek „%@“."
           }
         }
       }
@@ -7072,6 +7718,16 @@
         }
       }
     },
+    "Tracks" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titel"
+          }
+        }
+      }
+    },
     "Try Again" : {
       "localizations" : {
         "de" : {
@@ -7182,6 +7838,32 @@
         }
       }
     },
+    "Updating media profiles %lld of %lld …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steckbriefe werden aktualisiert: %lld von %lld …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Updating media profiles %1$lld of %2$lld …"
+          }
+        }
+      }
+    },
+    "Updating media profiles …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steckbriefe werden aktualisiert …"
+          }
+        }
+      }
+    },
     "Vehicles" : {
       "localizations" : {
         "de" : {
@@ -7194,6 +7876,26 @@
     },
     "Version %@ · %@" : {
       "shouldTranslate" : false
+    },
+    "Versions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fassungen"
+          }
+        }
+      }
+    },
+    "Versions:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fassungen:"
+          }
+        }
+      }
     },
     "View" : {
       "localizations" : {
@@ -7231,6 +7933,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dokumente dieser Kategorie ansehen"
+          }
+        }
+      }
+    },
+    "Waiting for the document sync …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet auf den Dokumentabgleich …"
+          }
+        }
+      }
+    },
+    "Waiting …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wartet …"
           }
         }
       }
@@ -7491,6 +8213,16 @@
         }
       }
     },
+    "also in: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "auch in: %@"
+          }
+        }
+      }
+    },
     "content.xml missing" : {
       "localizations" : {
         "de" : {
@@ -7747,6 +8479,16 @@
         }
       }
     },
+    "“%@” is not available – nothing was changed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ ist nicht erreichbar – es wurde nichts geändert."
+          }
+        }
+      }
+    },
     "“%@” no longer exists and will be left out." : {
       "localizations" : {
         "de" : {
@@ -7799,6 +8541,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ – 1 Vorschlag"
+          }
+        }
+      }
+    },
+    "“Original Version”: the films are in their original language. German or English: used for files that don’t reveal their audio tracks (e.g. AVI, MKV)." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„Originalfassung“: Die Filme liegen in ihrer Originalsprache vor. Deutsch oder Englisch: gilt für Dateien, die ihre Tonspuren nicht verraten (z. B. AVI, MKV)."
           }
         }
       }

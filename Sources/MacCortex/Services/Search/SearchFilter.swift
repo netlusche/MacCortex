@@ -3,6 +3,8 @@ import Foundation
 /// Dateitypen, zu Gruppen zusammengefasst – so bleibt das Menü kurz.
 enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
     case pdf, documents, notes, presentations, spreadsheets
+    /// Einträge der Mediatheken (Steckbriefe) – gefiltert über `media_kind`, nicht über Endungen.
+    case films, music
 
     var kinds: [DocumentKind] {
         switch self {
@@ -11,6 +13,16 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: [.markdown, .plainText]
         case .presentations: [.pptx, .keynote]
         case .spreadsheets: [.xlsx, .ods, .numbers]
+        case .films, .music: []
+        }
+    }
+
+    /// Art der Medien-Einträge dieser Gruppe; `nil` bei Dokumenten.
+    var mediaKind: MediaItemKind? {
+        switch self {
+        case .films: .film
+        case .music: .album
+        default: nil
         }
     }
 
@@ -23,6 +35,8 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: String(localized: "Notes & Text")
         case .presentations: String(localized: "Presentations")
         case .spreadsheets: String(localized: "Spreadsheets")
+        case .films: String(localized: "Films")
+        case .music: String(localized: "Music")
         }
     }
 
@@ -34,6 +48,7 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: "Markdown, Text"
         case .presentations: "PowerPoint, Keynote"
         case .spreadsheets: "Excel, Numbers, OpenDocument"
+        case .films, .music: String(localized: "Media Libraries")
         }
     }
 
@@ -44,6 +59,8 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: "note.text"
         case .presentations: "rectangle.on.rectangle"
         case .spreadsheets: "tablecells"
+        case .films: "film"
+        case .music: "music.note"
         }
     }
 
@@ -126,6 +143,7 @@ struct SearchFilter: Hashable, Sendable {
         return ResolvedSearchFilter(
             folders: CollectionFolders.withoutNested(folders),
             extensions: kind?.fileExtensions ?? [],
+            mediaKinds: kind?.mediaKind.map { [$0.rawValue] } ?? [],
             from: range?.from?.timeIntervalSince1970,
             to: range?.to?.timeIntervalSince1970
         )
@@ -136,6 +154,8 @@ struct SearchFilter: Hashable, Sendable {
 struct ResolvedSearchFilter: Hashable, Sendable {
     var folders: [String] = []
     var extensions: [String] = []
+    /// Nur Einträge der Mediatheken dieser Art („film“, „album“).
+    var mediaKinds: [String] = []
     /// Unix-Zeit, einschließlich.
     var from: Double?
     /// Unix-Zeit, ausschließlich.
@@ -143,7 +163,7 @@ struct ResolvedSearchFilter: Hashable, Sendable {
 
     static let none = ResolvedSearchFilter()
 
-    var isEmpty: Bool { folders.isEmpty && extensions.isEmpty && from == nil && to == nil }
+    var isEmpty: Bool { folders.isEmpty && extensions.isEmpty && mediaKinds.isEmpty && from == nil && to == nil }
 
     /// Passt eine Datei (für Tests und Prüfungen ohne Datenbank)?
     func matches(path: String, mtime: Double) -> Bool {

@@ -7,6 +7,7 @@ struct SettingsView: View {
     @Environment(LoginItem.self) private var loginItem
     @Environment(ChatController.self) private var chat
     @Environment(IndexingController.self) private var indexing
+    @Environment(MediaController.self) private var media
     @State private var exclusionsText = ""
     @State private var confirmDeleteChats = false
     @State private var language = AppLanguage.stored
@@ -122,6 +123,20 @@ struct SettingsView: View {
                 }
 
                 Text("Separate folder names with commas and confirm with ⏎. Hidden files and Office lock files are always skipped. Changes apply from the next sync.")
+                    .font(.hint)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Section("Media Libraries") {
+                Picker("Preferred Film Version", selection: $settings.filmVersionPreference) {
+                    Text("Original Version").tag(FilmVersionPreference.original)
+                    Text("German").tag(FilmVersionPreference.german)
+                    Text("English").tag(FilmVersionPreference.english)
+                }
+                .onChange(of: settings.filmVersionPreference) { _, _ in media.filmPreferenceChanged() }
+
+                Text("Decides which version of a film is listed first and played. All versions stay visible. “Original Version” prefers films from media libraries marked as original version. A language word in the search (e.g. “Control German”) applies to that search only.")
                     .font(.hint)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

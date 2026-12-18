@@ -37,7 +37,10 @@ struct CollectionFinder: Sendable {
             rankings.append(try await retriever.retrieve(semanticQuery: query, index: index))
         }
         let ids = Array(Set(rankings.flatMap { $0.map(\.id) }))
-        let details = try await store.chunkDetails(ids: ids)
+        var details = try await store.chunkDetails(ids: ids)
+        // Mappen sammeln Dokumente – Alben und Filme der Mediatheken werden nicht vorgeschlagen.
+        let mediaPaths = try await store.mediaItemIDs(paths: Array(Set(details.values.map(\.path))))
+        if !mediaPaths.isEmpty { details = details.filter { mediaPaths[$0.value.path] == nil } }
         let hashes = try await store.fileHashes(paths: Array(Set(details.values.map(\.path))))
         return Self.merge(
             rankings: rankings, details: details, hashes: hashes,

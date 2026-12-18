@@ -11,6 +11,7 @@ struct MacCortexApp: App {
     @State private var search: SearchController
     @State private var chat: ChatController
     @State private var collections: CollectionsController
+    @State private var media: MediaController
     @State private var coordinator: AppCoordinator
     @State private var loginItem = LoginItem()
     @State private var largePreview = LargePreviewController()
@@ -24,7 +25,16 @@ struct MacCortexApp: App {
         let indexing = IndexingController(settings: settings, ollama: ollama)
         let search = SearchController(settings: settings, ollama: ollama, indexing: indexing)
         indexing.onIndexChanged = { [weak search] in search?.reloadIndex() }
-        ollama.onConnected = { [weak indexing] in indexing?.ollamaDidConnect() }
+        let media = MediaController(settings: settings, ollama: ollama, indexing: indexing)
+        media.onIndexChanged = { [weak search] in search?.reloadIndex() }
+        ollama.onConnected = { [weak indexing, weak media] in
+            indexing?.ollamaDidConnect()
+            media?.ollamaDidConnect()
+        }
+        // „Index neu aufbauen“: Medienabgleich vorher beenden, Steckbriefe danach wiederherstellen.
+        indexing.onBeforeReset = { [weak media] in await media?.cancelAndWait() }
+        indexing.onAfterReset = { [weak media] in media?.indexWasReset() }
+        _media = State(initialValue: media)
 
         _settings = State(initialValue: settings)
         _ollama = State(initialValue: ollama)
@@ -39,7 +49,7 @@ struct MacCortexApp: App {
         }
         _chat = State(initialValue: chat)
         _collections = State(initialValue: collections)
-        let coordinator = AppCoordinator(settings: settings, ollama: ollama, indexing: indexing, search: search)
+        let coordinator = AppCoordinator(settings: settings, ollama: ollama, indexing: indexing, search: search, media: media)
         _coordinator = State(initialValue: coordinator)
         AppDelegate.coordinator = coordinator
     }
@@ -79,6 +89,7 @@ struct MacCortexApp: App {
                 .environment(app.search)
                 .environment(app.chat)
                 .environment(app.collections)
+                .environment(app.media)
                 .environment(app.coordinator)
                 .environment(app.loginItem)
                 .environment(app.largePreview)

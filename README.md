@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 - [✨ Features](#-features)
 - [📋 Requirements](#-requirements)
 - [🚀 Installation](#-installation)
-- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Menu bar & launch at login](#menu-bar--launch-at-login)
+- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Media libraries](#media-libraries) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Menu bar & launch at login](#menu-bar--launch-at-login)
 - [📄 Supported formats](#-supported-formats)
 - [⚙️ How it works](#%EF%B8%8F-how-it-works)
 - [🔐 Data & privacy](#-data--privacy)
@@ -67,6 +67,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 | ⚡ **Incremental & automatic sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. New and changed files are picked up while the app runs and synced about 30 seconds after the last change. Moved, renamed and copied files are recognised by their content and taken over without re-reading; collections and chat sources follow the new location. Cloud placeholders are skipped, never downloaded. |
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range; **similar documents** by right-click. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
+| 🎬 **Media libraries** | Make music and films searchable — from local folders or network drives (even while they are not connected). One entry per album or film with all its locations, cover, track list and audio languages; play in VLC. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
 | 🆘 **Emergency folder** | Gather important personal documents by category and subcategory — with a checklist, a search scope per category and an emergency overview with provider, numbers and contacts that your local model takes from the documents (only what is literally there) and you review. **Export** encrypted, with a folder per category. |
@@ -200,9 +201,9 @@ scripts/build-app.sh --install --open
 ### Search filters
 
 - Below the search field are three quiet chips: **All Types**, **All Folders** and **Any Time**. A chosen filter turns the chip blue; ✕ removes it again. Filters apply to every further search while MacCortex is running.
-- **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote) or spreadsheets (Excel, Numbers, OpenDocument) — only types that are in your index.
-- **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one. At the bottom, *Choose Folders …* becomes **Add Folders …** once folders are chosen and extends the selection.
-- **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document.
+- **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote), spreadsheets (Excel, Numbers, OpenDocument) as well as **Films** and **Music** from your media libraries — only types that are in your index.
+- **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one. At the bottom, *Choose Folders …* becomes **Add Folders …** once folders are chosen and extends the selection. Your **media libraries** and folders inside them can be chosen too; an album or film matches if any of its versions lies in the folder (e.g. `Music/Depeche Mode` as an artist filter).
+- **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document. For albums and films it is when they came into your collection (date of the oldest version) — not the release year; search finds that (e.g. “1983”).
 - If nothing matches, **Remove Filters** brings back all results. Preview and large preview show the filtered results.
 
 ### Similar documents
@@ -210,6 +211,17 @@ scripts/build-app.sh --install --open
 - Right-click a search result, a chat source or a document in a collection → **Similar Documents** — or use the same button at the top of the preview. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip. The document you started from stays on top, marked *Source Document* and shown in the preview.
 - Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once. Filters apply here too.
 - ✕ on the chip or <kbd>esc</kbd> returns to the previous search with its results and selection; typing starts a new search.
+
+### Media libraries
+
+- **Overview → Media Libraries → Add Media Library …**: choose a folder, then name, contents (music or films) and — for films — the language if the folder is uniform: **original version**, German or English. Expected layout: music `Artist/Album/Tracks`, films `Title (Year).mp4` or one folder per film.
+- MacCortex **only reads** — per album the file list and the tags of one track, for films the running time, resolution and the languages of audio tracks and subtitles (mp4/m4v — many files don’t state the language of their audio track, though; then the library language applies, otherwise “unknown”). Changed albums are detected by the date of their folder; nothing is hashed or read in full — important for slow network drives.
+- **One entry per album or film** — even if it lies in several libraries (e.g. `Music` and `Music_Lossless`, English and German versions). The result row shows the preferred location and “also in: …”, the preview all versions with format, languages and size. For music the lossless version comes first, for films the one chosen in **Settings → Media Libraries → Preferred Film Version** (original version, German or English). A language word in the search applies to that search only: “Control German” shows and plays the German version, “Alien original” the original version.
+- **Network drives:** if one is not connected, everything stays searchable and nothing is deleted; the library shows *Not Connected* with **Connect** (using the keychain or the macOS sign-in). Libraries are synced when the drive is mounted, at launch (if the last sync is more than 12 hours ago) and with **Sync Now**. While documents are being synced, the media sync waits.
+- **Search:** if the search exactly matches a title, artist or track title, the entry comes first (badge *Title*). If it matches a track, the row shows it with ♪ — a click plays exactly that track.
+- **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
+- **Similar Documents** for an album shows only albums, for a film only films.
+- Collections don’t suggest albums or films.
 
 ### Preview
 
@@ -359,10 +371,11 @@ MacCortex/
 | 💬 Chat history (questions, answers, cited passages) | `~/Library/Application Support/MacCortex/chats.sqlite` — kept when you reset the index |
 | 📄 Overview PDF for viewing | temporary folder of macOS (`MacCortex-Übersicht`), removed at the next start |
 | 📦 Export in progress | temporary folder of macOS (`MacCortex-Export`) with unencrypted copies — deleted as soon as the export is finished or cancelled |
+| 🎬 Media library covers (downscaled) | `~/Library/Application Support/MacCortex/MediaArtwork` |
 | ⚙️ Settings | macOS user defaults (`com.netlusche.MacCortex`) |
 | 🤖 Models | managed by Ollama (`~/.ollama`) |
 
-- No network access except to your local Ollama (`localhost:11434`).
+- No network access except to your local Ollama (`localhost:11434`) — and to the network drives of your media libraries through the shares of macOS; **Connect** mounts them only when you click it.
 - MacCortex **only reads** your files — it never changes, moves or deletes them.
 - The app runs **without App Sandbox** so it can read your folders directly; macOS still asks before granting access to protected locations.
 - 🔒 The collections and chat databases are not encrypted by MacCortex itself. Since an emergency folder contains contract numbers and contacts, turn on **FileVault** (*System Settings → Privacy & Security → FileVault*) — then it is protected together with your whole Mac.
@@ -505,6 +518,13 @@ _Chat understands folders and collections_
 _Search_
 - [x] 🔍 Filters for file type, folder and time range
 - [x] 🧲 “Similar documents” — right-click a result
+
+**Media libraries** 🎬
+- [x] Music and films from local folders and network drives — one entry per album or film with all locations, searchable offline, Connect, audio-track languages, “Films”/“Music” filters, title matches, preview with cover and track list, playback in VLC
+- [ ] TMDb enrichment for films (genres, plot, poster, original language, German and English titles) — optional, with the local model as fallback; finer music genres
+- [ ] Chat suggestions from your own collection (“a sci-fi film for tonight”, “some new wave”)
+- [ ] Complete overview as PDF and CSV
+- [ ] Apple Music library as a source (play counts, ratings)
 
 **Later**
 - [ ] 🗂️ Folder questions without a topic (“Which folders are there?”) — overview of the top folder levels with file counts

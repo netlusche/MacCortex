@@ -6,6 +6,7 @@ struct SearchView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(CollectionsController.self) private var collections
     @Environment(LargePreviewController.self) private var largePreview
+    @Environment(MediaController.self) private var media
     @FocusState private var focus: Focus?
     @State private var selection: DocumentResult.ID?
     /// Eine der „weiteren Stellen“ des ausgewählten Treffers; nil = beste Stelle.
@@ -282,24 +283,32 @@ struct SearchView: View {
                 .padding(.vertical, 8)
 
             List(search.results, selection: $selection) { result in
-                SearchResultRow(
-                    result: result,
-                    terms: search.terms,
-                    previewedPassageID: selection == result.id && previewVisible ? (previewPassageID ?? result.best.id) : nil,
-                    onPreviewPassage: { passage in
-                        selection = result.id
-                        previewPassageID = passage.id
-                        previewVisible = true
-                    },
-                    isSource: search.isSimilarSource(result)
-                )
+                Group {
+                    if let hit = result.media {
+                        MediaResultRow(result: result, hit: hit, isSource: search.isSimilarSource(result))
+                    } else {
+                        SearchResultRow(
+                            result: result,
+                            terms: search.terms,
+                            previewedPassageID: selection == result.id && previewVisible ? (previewPassageID ?? result.best.id) : nil,
+                            onPreviewPassage: { passage in
+                                selection = result.id
+                                previewPassageID = passage.id
+                                previewVisible = true
+                            },
+                            isSource: search.isSimilarSource(result)
+                        )
+                    }
+                }
                 .tag(result.id)
             }
             .listStyle(.inset)
             .scrollContentBackground(.hidden)
             .focused($focus, equals: .results)
             .contextMenu(forSelectionType: DocumentResult.ID.self) { ids in
-                if let result = result(for: ids.first) {
+                if let result = result(for: ids.first), let hit = result.media {
+                    mediaMenu(result, hit: hit)
+                } else if let result = result(for: ids.first) {
                     Button("Open") { search.open(result) }
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
@@ -316,8 +325,10 @@ struct SearchView: View {
                     )
                 }
             } primaryAction: { ids in
-                // Doppelklick bzw. ⏎
-                if let result = result(for: ids.first) { search.open(result) }
+                // Doppelklick bzw. ⏎ – Medien werden abgespielt.
+                if let result = result(for: ids.first) {
+                    if let hit = result.media { MediaPlayer.play(hit) } else { search.open(result) }
+                }
             }
             .onKeyPress(keys: [.return]) { press in
                 guard press.modifiers.contains(.command), let result = result(for: selection) else { return .ignored }
@@ -378,6 +389,29 @@ struct SearchView: View {
     private func result(for id: DocumentResult.ID?) -> DocumentResult? {
         guard let id else { return nil }
         return search.results.first { $0.id == id }
+    }
+
+    /// Rechtsklick auf ein Album oder einen Film.
+    @ViewBuilder
+    private func mediaMenu(_ result: DocumentResult, hit: MediaHit) -> some View {
+        if hit.playableLocation != nil {
+            if let track = hit.matchedTrack {
+                Button("Play “\(track.title)”") { MediaPlayer.play(track, of: hit) }
+            }
+            Button(hit.kind == .album ? "Play Album" : "Play Film") { MediaPlayer.play(hit) }
+        } else if let library = media.libraries.first(where: { $0.id == hit.preferred?.libraryID })?.library,
+                  library.remountURL != nil {
+            Button("Connect “\(library.name)”") { Task { await media.connect(library) } }
+        }
+        Button("Reveal in Finder") {
+            if let location = hit.playableLocation {
+                NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: location.path)])
+            }
+        }
+        .disabled(hit.playableLocation == nil)
+        Divider()
+        Button("Similar Documents") { search.showSimilar(to: result.path) }
+            .disabled(search.isSimilarSource(result))
     }
 }
 
