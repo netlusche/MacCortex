@@ -6794,12 +6794,32 @@
         }
       }
     },
+    "Show All %lld" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld anzeigen"
+          }
+        }
+      }
+    },
     "Show History" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verlauf einblenden"
+          }
+        }
+      }
+    },
+    "Show Less" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Weniger anzeigen"
           }
         }
       }
@@ -8931,6 +8951,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "workbook.xml fehlt"
+          }
+        }
+      }
+    },
+    "· %lld matching albums" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld passende Alben"
+          }
+        }
+      }
+    },
+    "· %lld of %lld matching albums" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %1$lld von %2$lld passenden Alben"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "· %1$lld of %2$lld matching albums"
           }
         }
       }

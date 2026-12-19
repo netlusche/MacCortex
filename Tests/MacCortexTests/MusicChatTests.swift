@@ -523,3 +523,38 @@ struct MusicListAllTests {
         #expect(MusicPrompt.systemPrompt.contains("alle auflisten"))
     }
 }
+
+/// Liste mit Cover und ▶︎ unter einer Musik-Antwort.
+@Suite("Musik im Chat – Albenliste")
+struct MusicSourceSelectionTests {
+    private static let sources = (1...12).map { ChatSource(number: $0, path: "/m/\($0)", location: nil, text: "Album \($0)", score: 0) }
+
+    @Test func citedAlbumsInAnswerOrderWithoutDuplicates() {
+        let selection = MusicSourceSelection(sources: Self.sources, cited: [4, 2, 4, 99], isFinal: true)
+        #expect(selection.isCited)
+        #expect(selection.albums.map(\.number) == [4, 2])
+        #expect(!selection.hasMore)
+    }
+
+    @Test func finishedAnswerWithoutCitationsShowsMatchingAlbums() {
+        let selection = MusicSourceSelection(sources: Self.sources, cited: [], isFinal: true)
+        #expect(!selection.isCited)
+        #expect(selection.albums.count == 12)
+        #expect(selection.hasMore)
+        #expect(selection.shown(expanded: false).map(\.number) == Array(1...8))
+        #expect(selection.shown(expanded: true).count == 12)
+    }
+
+    @Test func answerInProgressWaitsForCitations() {
+        let selection = MusicSourceSelection(sources: Self.sources, cited: [], isFinal: false)
+        #expect(selection.albums.isEmpty)
+        let growing = MusicSourceSelection(sources: Self.sources, cited: [3], isFinal: false)
+        #expect(growing.albums.map(\.number) == [3])
+    }
+
+    @Test func manyCitationsShowFirstEight() {
+        let selection = MusicSourceSelection(sources: Self.sources, cited: Array((1...10).reversed()), isFinal: true)
+        #expect(selection.hasMore)
+        #expect(selection.shown(expanded: false).map(\.number) == [10, 9, 8, 7, 6, 5, 4, 3])
+    }
+}

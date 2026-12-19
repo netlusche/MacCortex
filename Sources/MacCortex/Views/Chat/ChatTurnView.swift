@@ -58,10 +58,14 @@ struct ChatTurnView: View {
                     }
                     let files = turn.sources.filter { !$0.isFolder }
                     if let music = turn.music, !files.isEmpty {
-                        // Musik-Antwort: nur die empfohlenen Alben, mit Cover und ▶︎.
+                        // Musik-Antwort: die empfohlenen Alben – ohne Zitat die passenden –, mit Cover und ▶︎.
                         MusicSourceList(
-                            turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbersInOrder(in: turn.text),
-                            matchCount: music.matchCount
+                            turnID: turn.id,
+                            selection: MusicSourceSelection(
+                                sources: files, cited: ChatPrompt.citedNumbersInOrder(in: turn.text),
+                                isFinal: !turn.isInProgress
+                            ),
+                            offeredCount: files.count, matchCount: music.matchCount
                         )
                     } else if !files.isEmpty {
                         SourceList(
@@ -346,35 +350,54 @@ private struct SourceChip: View {
 /// Die empfohlenen Alben einer Musik-Antwort – in der Reihenfolge, in der die Antwort sie nennt.
 private struct MusicSourceList: View {
     let turnID: ChatTurn.ID
-    let sources: [ChatSource]
-    /// Zitierte Nummern in der Reihenfolge der Antwort.
-    let cited: [Int]
+    let selection: MusicSourceSelection
+    /// So viele passende Alben lagen dem Modell vor (höchstens 250).
+    let offeredCount: Int
     let matchCount: Int
-
-    /// Während die Antwort entsteht, wachsen die Empfehlungen mit.
-    private var recommended: [ChatSource] {
-        cited.compactMap { number in sources.first { $0.number == number } }
-    }
+    @State private var expanded = false
 
     var body: some View {
-        if !recommended.isEmpty {
+        if !selection.albums.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text("From Your Collection")
                         .font(.detail.weight(.semibold))
-                    Text(matchCount == 1 ? "· 1 matching album" : "· chosen from \(matchCount) matching albums")
+                    Text(summary)
                         .font(.detail)
-                        .help("These albums were offered to the model: \(sources.count) of \(matchCount) albums in your collection that match the question.")
+                        .help("These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question.")
                 }
                 .foregroundStyle(.secondary)
-                ForEach(recommended) { source in
-                    MusicSourceRow(turnID: turnID, source: source)
+                LazyVStack(alignment: .leading, spacing: 6) {
+                    ForEach(selection.shown(expanded: expanded)) { source in
+                        MusicSourceRow(turnID: turnID, source: source)
+                    }
+                }
+                if selection.hasMore {
+                    Button {
+                        withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                    } label: {
+                        Label(
+                            expanded ? String(localized: "Show Less") : String(localized: "Show All \(selection.albums.count)"),
+                            systemImage: expanded ? "chevron.up" : "chevron.down"
+                        )
+                        .font(.detail)
+                    }
+                    .buttonStyle(.borderless)
+                    .padding(.top, 2)
                 }
             }
             .padding(10)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
+    }
+
+    /// „· ausgewählt aus 157 passenden Alben“ – oder ohne Zitat „· 157 passende Alben“ bzw. „· 250 von 353 …“.
+    private var summary: String {
+        if matchCount == 1 { return String(localized: "· 1 matching album") }
+        if selection.isCited { return String(localized: "· chosen from \(matchCount) matching albums") }
+        if offeredCount < matchCount { return String(localized: "· \(offeredCount) of \(matchCount) matching albums") }
+        return String(localized: "· \(matchCount) matching albums")
     }
 }
 

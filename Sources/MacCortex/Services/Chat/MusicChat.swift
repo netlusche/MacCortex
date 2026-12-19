@@ -145,3 +145,38 @@ enum MusicPrompt {
     /// Antwort, wenn kein Album passt (ohne Modellaufruf).
     static var noAlbumsAnswer: String { String(localized: "I can’t find any matching albums in your music collection.") }
 }
+
+/// Welche Alben die Liste mit Cover und ▶︎ unter einer Musik-Antwort zeigt – reine Logik, gut testbar.
+struct MusicSourceSelection: Equatable {
+    /// So viele Alben sind sofort sichtbar; der Rest kommt mit „Alle anzeigen“.
+    static let visibleCount = 8
+
+    /// Zitierte Alben in der Reihenfolge der Antwort – oder, wenn die fertige Antwort keines zitiert,
+    /// alle passenden Alben, die dem Modell vorlagen.
+    let albums: [ChatSource]
+    /// true: die Antwort zitiert Alben; false: die passenden Alben ohne Zitat.
+    let isCited: Bool
+
+    /// - Parameter isFinal: Erst wenn die Antwort fertig ist, zeigt eine Antwort ohne Zitat die passenden Alben –
+    ///   sonst stünden sie kurz da und würden dann von den zitierten ersetzt.
+    init(sources: [ChatSource], cited: [Int], isFinal: Bool) {
+        var seen = Set<Int>()
+        let recommended = cited.filter { seen.insert($0).inserted }
+            .compactMap { number in sources.first { $0.number == number } }
+        if !recommended.isEmpty || !isFinal {
+            albums = recommended
+            isCited = true
+        } else {
+            albums = sources
+            isCited = false
+        }
+    }
+
+    /// Gibt es mehr Alben als die sofort sichtbaren?
+    var hasMore: Bool { albums.count > Self.visibleCount }
+
+    /// Die sichtbaren Alben: die ersten acht oder alle.
+    func shown(expanded: Bool) -> [ChatSource] {
+        expanded ? albums : Array(albums.prefix(Self.visibleCount))
+    }
+}
