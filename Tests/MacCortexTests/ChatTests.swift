@@ -55,7 +55,7 @@ struct ChatPromptTests {
         #expect(messages.count == 4)
         let last = messages[3].content
         #expect(last.contains("[1] Datei: Bericht.pdf · Seite 2\nSpeicherort der Datei: /x\nUmsatz 2024: 5 Mio."))
-        #expect(last.hasSuffix("Frage: Wie hoch war der Umsatz?"))
+        #expect(last.hasSuffix("Frage: Wie hoch war der Umsatz?\nAntworte auf Deutsch."))
     }
 
     @Test func storageLocationStartsAtIndexedRoot() {

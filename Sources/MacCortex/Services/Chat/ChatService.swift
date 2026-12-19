@@ -349,7 +349,9 @@ enum ChatPrompt {
         return sources
     }
 
-    static func contextMessage(question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([])) -> String {
+    static func contextMessage(
+        question: String, sources: [ChatSource], roots: IndexRoots = IndexRoots([]), languageInstruction: String? = nil
+    ) -> String {
         let files = sources.filter { !$0.isFolder }.map { source in
             "[\(source.number)] Datei: \(source.fileName)" + (source.location.map { " · \($0)" } ?? "")
                 + "\nSpeicherort der Datei: \(roots.displayFolder(ofFile: source.path))"
@@ -361,7 +363,8 @@ enum ChatPrompt {
         if !folders.isEmpty {
             parts.append("Ordner (aus den eingelesenen Ordnern, passend zur Frage):\n\n" + folders.joined(separator: "\n\n"))
         }
-        return (parts + ["Frage: " + question]).joined(separator: "\n\n")
+        let question = ["Frage: " + question, languageInstruction].compactMap { $0 }.joined(separator: "\n")
+        return (parts + [question]).joined(separator: "\n\n")
     }
 
     /// Dateiquellen neu durchnummerieren (1, 2, …) – z. B. nachdem Dateien vorangestellt wurden.
@@ -393,7 +396,12 @@ enum ChatPrompt {
     ) -> [ChatMessage] {
         [ChatMessage(role: .system, content: systemPrompt(roots: roots, scope: scope))]
             + history
-            + [ChatMessage(role: .user, content: contextMessage(question: question, sources: sources, roots: roots))]
+            + [ChatMessage(role: .user, content: contextMessage(
+                question: question, sources: sources, roots: roots,
+                languageInstruction: AnswerLanguage.instruction(
+                    for: question, previousQuestions: AnswerLanguage.previousQuestions(in: history)
+                )
+            ))]
     }
 
     /// Block-Markdown für die einfache Inline-Darstellung aufbereiten:

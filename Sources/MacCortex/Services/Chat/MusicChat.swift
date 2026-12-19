@@ -94,7 +94,10 @@ extension ChatService {
         let messages = [ChatMessage(role: .system, content: MusicPrompt.systemPrompt)]
             + Array(history.suffix(historyLimit))
             + [ChatMessage(role: .user, content: MusicPrompt.contextMessage(
-                question: question, sources: sources, matchCount: matchCount, request: request, overview: overview
+                question: question, sources: sources, matchCount: matchCount, request: request, overview: overview,
+                languageInstruction: AnswerLanguage.instruction(
+                    for: question, previousQuestions: AnswerLanguage.previousQuestions(in: history)
+                )
             ))]
         return ollama.chatStream(model: model, messages: messages, think: think, numCtx: numCtx, temperature: 0.5)
     }
@@ -122,7 +125,8 @@ enum MusicPrompt {
         """
 
     static func contextMessage(
-        question: String, sources: [ChatSource], matchCount: Int, request: MusicRequest, overview: String? = nil
+        question: String, sources: [ChatSource], matchCount: Int, request: MusicRequest, overview: String? = nil,
+        languageInstruction: String? = nil
     ) -> String {
         var header = sources.count < matchCount
             ? "Insgesamt passen \(matchCount) Alben der Sammlung. Hier eine Auswahl von \(sources.count)"
@@ -132,7 +136,9 @@ enum MusicPrompt {
         if let overview, !overview.isEmpty {
             parts += ["", "Übersicht über alle \(matchCount) passenden Alben (von MacCortex ausgezählt):", overview]
         }
-        return (parts + ["", "Frage: " + question]).joined(separator: "\n")
+        parts += ["", "Frage: " + question]
+        if let languageInstruction { parts.append(languageInstruction) }
+        return parts.joined(separator: "\n")
     }
 
     /// Antwort, wenn kein Album passt (ohne Modellaufruf).
