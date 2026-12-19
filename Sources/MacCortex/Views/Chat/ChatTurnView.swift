@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ChatTurnView: View {
     @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
     let turn: ChatTurn
 
     var body: some View {
@@ -91,10 +92,26 @@ struct ChatTurnView: View {
                             isFinal: !turn.isInProgress, isFollowUp: turn.isFollowUp
                         )
                     }
+                    // „Welche Krimis habe ich?“ – Bücher oder Filme? Die Antwort kam aus den Dokumenten.
+                    if hasFilmLibrary, chat.offersFilmSearch(for: turn) {
+                        Button {
+                            chat.askAsFilmQuestion(answeredBy: turn.id)
+                        } label: {
+                            Label("Search Your Films Instead", systemImage: "film")
+                                .font(.detail)
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(chat.isResponding)
+                        .help("Ask this question again, this time about the films in your collection.")
+                    }
                 }
             }
             Spacer(minLength: 40)
         }
+    }
+
+    private var hasFilmLibrary: Bool {
+        media.libraries.contains { $0.library.kind == .films }
     }
 
     @ViewBuilder

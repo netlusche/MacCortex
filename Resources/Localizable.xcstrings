@@ -1580,6 +1580,16 @@
         }
       }
     },
+    "Ask this question again, this time about the films in your collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stellt die Frage noch einmal – diesmal zu den Filmen deiner Sammlung."
+          }
+        }
+      }
+    },
     "Ask your Second Brain" : {
       "localizations" : {
         "de" : {
@@ -7128,6 +7138,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kurzbefehl für die Suche"
+          }
+        }
+      }
+    },
+    "Search Your Films Instead" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stattdessen in deinen Filmen suchen"
           }
         }
       }

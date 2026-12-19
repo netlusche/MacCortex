@@ -134,6 +134,41 @@ struct FilmChatTests {
         #expect(FilmQuestion.mightBeFilmQuestion("Ich möchte eine Komödie schauen", inFilmConversation: false))
     }
 
+    /// Weitere Stimmungen, „was … schauen“, Lesen, und wann „In deinen Filmen suchen“ erscheint.
+    @Test func recognizesSomethingToWatchAndKeepsBooksApart() throws {
+        let dark = try #require(analyze("Ich möchte was düsteres schauen."))
+        #expect(dark.genres == ["Horror", "Krimi", "Mystery", "Thriller"] && dark.anyGenre)
+        #expect(analyze("Something dark to watch?")?.genres == ["Horror", "Krimi", "Mystery", "Thriller"])
+        #expect(analyze("Ich will einen Feel-Good-Film schauen")?.genres == ["Komödie", "Liebesfilm"]) // Familie fehlt im Test
+        #expect(analyze("Ich möchte was Nachdenkliches gucken")?.genres == ["Drama"])
+        let weird = try #require(analyze("Something weird to watch tonight"))
+        #expect(weird.genres.isEmpty && weird.wish == "weird")
+        let melancholic = try #require(analyze("Ich möchte was Melancholisches schauen"))
+        #expect(melancholic.wish == "melancholisches")
+        #expect(analyze("Ich möchte was schauen") != nil)
+        // Ein Thema ist kein Wunsch; Dokumente, die man sich ansieht, sind keine Filme.
+        #expect(analyze("Ich möchte mir was zu Scrum anschauen") == nil)
+        #expect(analyze("Ich möchte mir die Action Items anschauen") == nil)
+        // Lesen: Bücher – außer mit Filmwort.
+        #expect(analyze("Ich möchte einen spannenden Krimi lesen") == nil)
+        #expect(analyze("Welche Krimi-Bücher habe ich?") == nil)
+        #expect(analyze("Welche Filme nach Romanen habe ich?") != nil)
+        // Erzwungen („In deinen Filmen suchen“): immer eine Filmfrage.
+        #expect(analyze("Welche Krimis habe ich?") == nil)
+        let forced = try #require(FilmQuestion.analyze("Welche Krimis habe ich?", vocabulary: Self.vocabulary, forced: true))
+        #expect(forced.genres == ["Krimi"] && forced.wantsOverview == true)
+
+        #expect(FilmQuestion.couldMeanFilms("Welche Krimis habe ich in meiner Sammlung?"))
+        #expect(FilmQuestion.couldMeanFilms("Empfiehl mir eine Komödie"))
+        #expect(FilmQuestion.couldMeanFilms("Which thrillers do I have?"))
+        #expect(!FilmQuestion.couldMeanFilms("Welche Krimis habe ich als Buch?"))
+        #expect(!FilmQuestion.couldMeanFilms("Welche Krimi-Filme habe ich?")) // schon eine Filmfrage
+        #expect(!FilmQuestion.couldMeanFilms("Was habe ich zum Thema Krieg?"))
+        #expect(!FilmQuestion.couldMeanFilms("Welche Action Items habe ich?"))
+        #expect(!FilmQuestion.couldMeanFilms("Welche Familienfotos habe ich?"))
+        #expect(!FilmQuestion.couldMeanFilms("Was ist ein Krimi?")) // keine Frage nach Bestand oder Empfehlung
+    }
+
     // MARK: Auswahl
 
     @Test func matchesGenresPeopleYearsAndSkipsFilmsWithoutDetails() {
@@ -253,6 +288,8 @@ struct RealIndexFilmTests {
             "Ich möchte was zum Schmunzeln schauen",
             "Something scary to watch tonight?",
             "Ich möchte mir die Notizen zur Familie ansehen",
+            "Ich möchte was düsteres schauen.",
+            "Something weird to watch tonight",
             "What are the best movies with Tom Hanks?",
             "Welche Western-Filme habe ich?",
             "Recommend a good war movie",

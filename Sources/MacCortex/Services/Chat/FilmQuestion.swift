@@ -67,14 +67,22 @@ enum FilmQuestion {
     /// Dokumente, die man sich ansieht – nie eine Filmfrage.
     static let viewedDocumentWords: Set<String> = [
         "belege", "unterlagen", "notizen", "notiz", "praesentation", "praesentationen", "folien", "tabelle",
-        "tabellen", "mail", "mails", "email", "emails", "fotos", "bilder", "slides", "notes", "spreadsheet", "photos"
+        "tabellen", "mail", "mails", "email", "emails", "fotos", "bilder", "slides", "notes", "spreadsheet", "photos",
+        "item", "items", "aufgabe", "aufgaben", "task", "tasks", "todo", "todos", "punkte"
+    ]
+    /// Genre-Wörter, die in Dokumentfragen häufig sind („Was habe ich zum Thema Krieg?“, „Action Items“) –
+    /// für „In deinen Filmen suchen“ kein Hinweis auf Filme.
+    static let commonTopicWords: Set<String> = [
+        "krieg", "action", "dokumentation", "dokumentationen", "doku", "dokus", "crime", "sf"
     ]
     /// Stimmungen → Genres (Wortanfänge, deutsch). Gilt nur, wenn die Frage kein Genre nennt.
     static let moodPrefixes: [(prefix: String, genres: [String])] = [
         ("schmunzel", ["Komödie"]), ("lustig", ["Komödie"]), ("witzig", ["Komödie"]), ("heiter", ["Komödie"]),
         ("spannend", suspense), ("packend", suspense), ("gruselig", ["Horror"]),
         ("unheimlich", ["Horror"]), ("romantisch", ["Liebesfilm"]), ("traurig", ["Drama"]), ("bewegend", ["Drama"]),
-        ("beruehrend", ["Drama"]), ("beruhrend", ["Drama"])
+        ("beruehrend", ["Drama"]), ("beruhrend", ["Drama"]), ("duester", dark), ("duster", dark), ("finster", dark),
+        ("nachdenklich", ["Drama"]), ("anspruchsvoll", ["Drama"]), ("gemuetlich", cozy), ("gemutlich", cozy),
+        ("entspannt", cozy)
     ]
     /// Stimmungen → Genres (ganze Wörter, vor allem englisch).
     static let moodWords: [String: [String]] = [
@@ -82,9 +90,24 @@ enum FilmQuestion {
         "leichten": ["Komödie"], "funny": ["Komödie"], "laugh": ["Komödie"], "light": ["Komödie"],
         "lighthearted": ["Komödie"], "hilarious": ["Komödie"], "thrilling": suspense, "exciting": suspense,
         "suspenseful": suspense, "gripping": suspense, "scary": ["Horror"], "creepy": ["Horror"], "spooky": ["Horror"],
-        "romantic": ["Liebesfilm"], "moving": ["Drama"], "sad": ["Drama"], "touching": ["Drama"]
+        "romantic": ["Liebesfilm"], "moving": ["Drama"], "sad": ["Drama"], "touching": ["Drama"],
+        "dark": dark, "bleak": dark, "grim": dark, "gloomy": dark, "thoughtful": ["Drama"], "feelgood": cozy,
+        "cozy": cozy, "cosy": cozy, "relaxing": cozy, "relaxed": cozy
+    ]
+    /// Stimmungen aus mehreren Wörtern.
+    static let moodPhrases: [String: [String]] = [
+        "thought provoking": ["Drama"], "feel good": cozy
     ]
     static let suspense = ["Thriller", "Krimi", "Mystery", "Action"]
+    static let dark = ["Thriller", "Horror", "Mystery", "Krimi"]
+    static let cozy = ["Komödie", "Familie", "Liebesfilm"]
+    /// „was Düsteres schauen“, „something weird to watch“: etwas Unbestimmtes – ein Film.
+    static let indefiniteWords: Set<String> = ["was", "etwas", "irgendwas", "irgendetwas", "something", "anything"]
+    /// Lesen statt schauen – Bücher sind Dokumente, nie Filme.
+    static let readWords: Set<String> = [
+        "lesen", "lese", "liest", "buch", "buecher", "buechern", "bucher", "buchern", "roman", "romane", "romanen",
+        "ebook", "ebooks", "hoerbuch", "hoerbuecher", "read", "reading", "book", "books", "novel", "novels"
+    ]
 
     /// Genres zu einem Stimmungswort – leer, wenn es keines ist.
     static func moodGenres(of token: String) -> [String] {
@@ -131,16 +154,22 @@ enum FilmQuestion {
     ///   - previous: Wunsch der vorigen Antwort, falls sie eine Film-Antwort war.
     ///   - isFollowUp: Die Frage bezieht sich auf die vorige („Noch andere?“).
     /// - Returns: der Wunsch – oder `nil`, wenn es keine Filmfrage ist.
+    /// - Parameter forced: „In deinen Filmen suchen“ – die Frage gilt in jedem Fall als Filmfrage.
     static func analyze(
-        _ question: String, vocabulary: FilmVocabulary, previous: FilmRequest? = nil, isFollowUp: Bool = false
+        _ question: String, vocabulary: FilmVocabulary, previous: FilmRequest? = nil, isFollowUp: Bool = false,
+        forced: Bool = false
     ) -> FilmRequest? {
         let plain = MusicQuestion.transliterated(question)
         let plainTokens = plain.split(separator: " ").map(String.init)
-        guard !plainTokens.isEmpty,
-              plainTokens.allSatisfy({ !MusicQuestion.documentWords.contains($0) && !viewedDocumentWords.contains($0) }),
-              plainTokens.allSatisfy({ !musicMarkers.contains($0) }) else { return nil }
+        guard !plainTokens.isEmpty else { return nil }
         let normalized = splittingCompounds(plain)
         let tokens = normalized.split(separator: " ").map(String.init)
+        // Lesen ohne Filmwort („Welche Krimis soll ich lesen?“) – Bücher; „Filme nach Romanen“ bleibt Film.
+        let reads = plainTokens.contains(where: readWords.contains) && !tokens.contains(where: filmWords.contains)
+        guard forced || (
+            plainTokens.allSatisfy({ !MusicQuestion.documentWords.contains($0) && !viewedDocumentWords.contains($0) })
+                && plainTokens.allSatisfy({ !musicMarkers.contains($0) }) && !reads
+        ) else { return nil }
         let padded = " " + normalized + " "
 
         var request = FilmRequest()
@@ -166,6 +195,10 @@ enum FilmQuestion {
         request.anyGenre = genres.count > 1 && tokens.contains(where: alternativeWords.contains)
         // Stimmung („was zum Schmunzeln“, „etwas Spannendes“) – nur, wenn kein Genre genannt ist.
         var moodTokens = Set<String>()
+        for (phrase, moods) in moodPhrases where padded.contains(" \(phrase) ") {
+            moodTokens.formUnion(phrase.split(separator: " ").map(String.init))
+            if !namesGenre { genres.formUnion(moods.filter(vocabulary.genres.contains)) }
+        }
         for token in tokens {
             let moods = moodGenres(of: token).filter(vocabulary.genres.contains)
             guard !moods.isEmpty else { continue }
@@ -215,8 +248,9 @@ enum FilmQuestion {
             || tokens.contains(where: MusicQuestion.lookupWords.contains)
         // Ohne Filmwort: schauen/gucken/watch mit eindeutigem Film-Genre oder einer Stimmung.
         let watches = tokens.contains(where: strongWatchWords.contains)
-        let isFilm = (hasFilmWord && (hasCriteria || asks))
-            || (watches && (isUnambiguous || (!namesGenre && !moodTokens.isEmpty && !request.genres.isEmpty)))
+        let isFilm = forced || (hasFilmWord && (hasCriteria || asks))
+            || (watches && (isUnambiguous || (!namesGenre && !moodTokens.isEmpty && !request.genres.isEmpty)
+                || asksForSomething(tokens)))
 
         if isFilm, previous == nil || !isFollowUp { return request }
         // Im Film-Gespräch bleibt es bei Filmen, wenn die Frage etwas dazu enthält oder sich auf die vorige bezieht.
@@ -236,6 +270,40 @@ enum FilmQuestion {
         if request.wantsOverview == true { merged.wantsOverview = true }
         merged.listsAll = request.listsAll
         return merged
+    }
+
+    /// „was Düsteres schauen“, „etwas Schönes gucken“, „was schauen“, „something weird to watch“ – nicht aber
+    /// „was zu Scrum anschauen“ (ein Thema, kein Wunsch).
+    static func asksForSomething(_ tokens: [String]) -> Bool {
+        for (index, token) in tokens.enumerated() where indefiniteWords.contains(token) {
+            guard index + 1 < tokens.count else { continue }
+            let next = tokens[index + 1]
+            if strongWatchWords.contains(next) { return true }
+            // Deutsch: ein Adjektiv als Hauptwort („Düsteres“, „Lustiges“).
+            if next.count >= 5, next.hasSuffix("es"), !isReserved(next) { return true }
+            // Englisch: „something weird to watch“.
+            if index + 2 < tokens.count, tokens[index + 2] == "to", ["something", "anything"].contains(token) { return true }
+        }
+        return false
+    }
+
+    /// Mehrdeutige Genre-Frage ohne Film-, Schau- oder Lese-Wort („Welche Krimis habe ich?“): Sie geht an die
+    /// Dokumente, unter der Antwort steht „In deinen Filmen suchen“.
+    static func couldMeanFilms(_ question: String) -> Bool {
+        let plain = MusicQuestion.transliterated(question)
+        let plainTokens = plain.split(separator: " ").map(String.init)
+        guard plainTokens.allSatisfy({ !MusicQuestion.documentWords.contains($0) && !viewedDocumentWords.contains($0)
+            && !readWords.contains($0) && !musicMarkers.contains($0) }) else { return false }
+        let normalized = splittingCompounds(plain)
+        let tokens = normalized.split(separator: " ").map(String.init)
+        guard !tokens.contains(where: { filmWords.contains($0) || strongWatchWords.contains($0) }) else { return false }
+        let padded = " " + normalized + " "
+        let names = tokens.filter { !commonTopicWords.contains($0) }.compactMap { genreAliases[$0] }
+            + genrePhrases.filter { padded.contains(" \($0.key) ") }.map(\.value)
+        guard names.contains(where: unambiguousGenres.contains) else { return false }
+        return tokens.contains(where: MusicQuestion.inventoryWords.contains)
+            || tokens.contains(where: MusicQuestion.suggestWords.contains)
+            || tokens.contains(where: MusicQuestion.lookupWords.contains)
     }
 
     /// Schneller Vorab-Test ohne Index: Nur dann lohnt es, die Filme zu laden.

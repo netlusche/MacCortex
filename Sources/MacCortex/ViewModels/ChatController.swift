@@ -414,6 +414,25 @@ final class ChatController {
     func send() {
         let question = input.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !question.isEmpty, !isResponding, canWrite else { return }
+        input = ""
+        ask(question)
+    }
+
+    /// „In deinen Filmen suchen“ unter einer Dokument-Antwort: dieselbe Frage noch einmal, als Filmfrage.
+    func askAsFilmQuestion(answeredBy turnID: ChatTurn.ID) {
+        guard let question = question(answeredBy: turnID) else { return }
+        ask(question, forceFilm: true)
+    }
+
+    /// Zeigt „In deinen Filmen suchen“ unter einer Dokument-Antwort, die auch Filme meinen könnte.
+    func offersFilmSearch(for turn: ChatTurn) -> Bool {
+        guard turn.role == .assistant, !turn.isMediaAnswer, !turn.isInProgress,
+              let question = question(answeredBy: turn.id) else { return false }
+        return FilmQuestion.couldMeanFilms(question)
+    }
+
+    private func ask(_ question: String, forceFilm: Bool = false) {
+        guard !question.isEmpty, !isResponding, canWrite else { return }
 
         let chatID = currentChatID
         let previous = turns
@@ -427,7 +446,6 @@ final class ChatController {
         let persistent = settings.saveChats
         let title = ChatStore.title(from: question)
         let scope = self.scope
-        input = ""
         scopeNotice = nil
         dismissExportNotice()
 
@@ -448,7 +466,7 @@ final class ChatController {
             await self.respond(
                 to: question, previousQuestions: previousQuestions, previousSources: previousSources, history: history,
                 chatID: chatID, turnID: answer.id, model: model, scope: scope, previousMusic: previousMusic,
-                previousFilm: previousFilm
+                previousFilm: previousFilm, forceFilm: forceFilm
             )
             await self.persist(answer.id, in: chatID, model: model)
             self.responseTask = nil
@@ -602,7 +620,7 @@ final class ChatController {
     private func respond(
         to question: String, previousQuestions: [String], previousSources: PreviousSources, history: [ChatMessage],
         chatID: UUID, turnID: ChatTurn.ID, model: String, scope: ChatScope, previousMusic: MusicContext = MusicContext(),
-        previousFilm: FilmContext = FilmContext()
+        previousFilm: FilmContext = FilmContext(), forceFilm: Bool = false
     ) async {
         guard let store = indexing.store else {
             update(turnID, in: chatID) { $0.state = .failed(String(localized: "The index is not available.")) }
@@ -630,10 +648,10 @@ final class ChatController {
             let folderQuestion = FolderQuestion.analyze(question, previousQuestions: previousQuestions)
             // Filmfragen („Welche Science-Fiction-Filme habe ich?“): Kandidaten aus der ganzen Sammlung – vor Musik,
             // damit „Musikfilme“ Filme bleiben.
-            if folderQuestion.intent == .none, service.scope.scope.isAll,
-               FilmQuestion.mightBeFilmQuestion(question, inFilmConversation: previousFilm.request != nil) {
+            if forceFilm || (folderQuestion.intent == .none && service.scope.scope.isAll
+                && FilmQuestion.mightBeFilmQuestion(question, inFilmConversation: previousFilm.request != nil)) {
                 let films = try await store.chatFilms()
-                if let request = filmRequest(for: question, previous: previousFilm, films: films) {
+                if let request = filmRequest(for: question, previous: previousFilm, films: films, forced: forceFilm) {
                     try await respondToFilm(
                         question: question, request: request, films: films, previous: previousFilm, history: history,
                         service: service, store: store, chatID: chatID, turnID: turnID, model: model
@@ -773,11 +791,13 @@ final class ChatController {
     // MARK: Filmfragen
 
     /// Ist die Frage eine Filmfrage? Genres und Personen kommen aus der Sammlung.
-    private func filmRequest(for question: String, previous: FilmContext, films: [ChatFilm]) -> FilmRequest? {
+    private func filmRequest(
+        for question: String, previous: FilmContext, films: [ChatFilm], forced: Bool = false
+    ) -> FilmRequest? {
         guard !films.isEmpty else { return nil }
         return FilmQuestion.analyze(
             question, vocabulary: FilmCandidates.vocabulary(films), previous: previous.request,
-            isFollowUp: previous.request != nil && FilmQuestion.isFollowUp(question)
+            isFollowUp: previous.request != nil && FilmQuestion.isFollowUp(question), forced: forced
         )
     }
 
