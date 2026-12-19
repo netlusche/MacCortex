@@ -11,6 +11,8 @@ struct MusicAlbum: Sendable, Equatable {
     var path: String
     /// Genre-Begriffe (vereinheitlicht) – bei Alben ohne Genre die ihres Künstlers.
     var terms: Set<String> = []
+    /// Cover-Datei (nil = kein Cover).
+    var artworkFile: String? = nil
 
     /// „Saxon – Wheels Of Steel (1980) · Heavy Metal“ – eine Zeile der Liste für das Modell.
     var line: String {

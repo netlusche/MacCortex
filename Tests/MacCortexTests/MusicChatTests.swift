@@ -675,3 +675,37 @@ struct MusicSongTests {
         #expect(MusicSongMatcher.songs(in: "„Shoplifters“ [1]", tracks: tracks).isEmpty)
     }
 }
+
+/// Cover in Musik-Antworten: gemerkt an der Quelle, für ältere Chats nachgetragen.
+@Suite("Musik im Chat – Cover")
+struct ChatArtworkTests {
+    private static func source(_ number: Int, artwork: String? = nil) -> ChatSource {
+        ChatSource(number: number, path: "/m/\(number)", location: nil, text: "Album \(number)", score: 0, artwork: artwork)
+    }
+
+    @Test func olderSourcesWithoutArtworkStillDecode() throws {
+        let json = #"[{"number":1,"path":"/m/1","text":"Album","score":0}]"#
+        let sources = try JSONDecoder().decode([ChatSource].self, from: Data(json.utf8))
+        #expect(sources.first?.artwork == nil)
+        let encoded = try JSONEncoder().encode([Self.source(2, artwork: "abc.jpg")])
+        #expect(try JSONDecoder().decode([ChatSource].self, from: encoded).first?.artwork == "abc.jpg")
+    }
+
+    @Test func fillsMissingArtworkOnlyInMusicAnswers() {
+        let info = MusicAnswerInfo(request: MusicRequest(), matchCount: 3)
+        let music = ChatTurn(role: .assistant, text: "[1][2][3]",
+                             sources: [Self.source(1), Self.source(2, artwork: "known.jpg"), Self.source(3)], music: info)
+        let document = ChatTurn(role: .assistant, text: "[1]", sources: [Self.source(4)])
+        let turns = [ChatTurn(role: .user, text: "Punk?"), music, document]
+
+        let missing = ChatArtwork.missingPaths(in: turns)
+        #expect(missing == ["/m/1", "/m/3"])
+
+        // /m/3 steht nicht im Index-Ergebnis: kein Cover („“), damit nicht jedes Mal neu gefragt wird.
+        let (filled, changed) = ChatArtwork.filled(turns, files: ["/m/1": "one.jpg"], queried: Set(missing))
+        #expect(changed == [music.id])
+        #expect(filled[1].sources.map(\.artwork) == ["one.jpg", "known.jpg", ""])
+        #expect(filled[2].sources.first?.artwork == nil)
+        #expect(ChatArtwork.missingPaths(in: filled).isEmpty)
+    }
+}

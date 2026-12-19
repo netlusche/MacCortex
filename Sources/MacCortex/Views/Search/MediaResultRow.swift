@@ -102,19 +102,31 @@ struct TitleMatchBadge: View {
 
 /// Cover aus dem Zwischenspeicher, sonst ein Symbol.
 struct MediaArtwork: View {
-    let hit: MediaHit
+    let file: String?
+    let kind: MediaItemKind
     let size: CGFloat
+
+    init(hit: MediaHit, size: CGFloat) {
+        self.init(file: hit.details.artworkFile, kind: hit.kind, size: size)
+    }
+
+    /// Nur mit der Cover-Datei – ohne den Eintrag aus dem Index (Chat).
+    init(file: String?, kind: MediaItemKind, size: CGFloat) {
+        self.file = file
+        self.kind = kind
+        self.size = size
+    }
 
     var body: some View {
         Group {
-            if let image = MediaArtworkCache.image(named: hit.details.artworkFile) {
+            if let image = MediaArtworkCache.image(named: file) {
                 Image(nsImage: image)
                     .resizable()
                     .aspectRatio(contentMode: .fill)
             } else {
                 ZStack {
                     RoundedRectangle(cornerRadius: size * 0.12, style: .continuous).fill(.quaternary)
-                    Image(systemName: hit.kind == .album ? "music.note" : "film")
+                    Image(systemName: kind == .album ? "music.note" : "film")
                         .font(.system(size: size * 0.4))
                         .foregroundStyle(.secondary)
                 }
@@ -125,7 +137,7 @@ struct MediaArtwork: View {
         .clipShape(RoundedRectangle(cornerRadius: size * 0.12, style: .continuous))
     }
 
-    private var isPoster: Bool { hit.kind == .film && hit.details.artworkFile != nil }
+    private var isPoster: Bool { kind == .film && file != nil }
 }
 
 /// Geladene Cover im Speicher – die Liste zeichnet Zeilen oft neu.

@@ -193,6 +193,7 @@ final class ChatController {
                 let loaded = try await store.turns(in: id)
                 guard requestedChatID == id else { return }
                 conversations[id] = loaded
+                Task { await fillArtwork(in: id) }
             } catch {
                 storeError = error.localizedDescription
                 return
@@ -779,6 +780,18 @@ final class ChatController {
         } catch {
             storeError = error.localizedDescription
         }
+    }
+
+    /// Ältere Musik-Antworten: Cover-Dateien einmal aus dem Index holen und mit dem Chat speichern.
+    private func fillArtwork(in chatID: UUID) async {
+        guard let turns = conversations[chatID], let store = indexing.store else { return }
+        let missing = ChatArtwork.missingPaths(in: turns)
+        guard !missing.isEmpty, let files = try? await store.mediaArtworkFiles(paths: missing),
+              let current = conversations[chatID] else { return }
+        let (filled, changed) = ChatArtwork.filled(current, files: files, queried: Set(missing))
+        guard !changed.isEmpty else { return }
+        conversations[chatID] = filled
+        for turnID in changed { await persist(turnID, in: chatID) }
     }
 
     /// Gespeichert wird nur, solange „Chats speichern“ an ist und der Chat in der Liste steht.

@@ -45,7 +45,7 @@ extension ChatService {
             chosen = Array(chosen.prefix(lines.count))
         }
         let sources = zip(chosen, lines).enumerated().map { offset, pair in
-            ChatSource(number: offset + 1, path: pair.0.path, location: nil, text: pair.1, score: 0)
+            ChatSource(number: offset + 1, path: pair.0.path, location: nil, text: pair.1, score: 0, artwork: pair.0.artworkFile ?? "")
         }
         // Nur eine Auswahl: ausgezählte Übersicht über alle passenden Alben dazu.
         let overview = matches.count > chosen.count ? MusicCandidates.overview(of: matches, request: request) : nil
@@ -262,5 +262,40 @@ enum MusicSongMatcher {
         return regex.matches(in: line, range: range).compactMap { match in
             (1..<match.numberOfRanges).lazy.compactMap { Range(match.range(at: $0), in: line).map { String(line[$0]) } }.first
         }
+    }
+}
+
+/// Cover-Dateien für ältere Musik-Antworten nachtragen – reine Logik, gut testbar. Einmal nachgetragen, zeigt
+/// der Chat die Cover sofort, ohne auf den Index (beim Start oft mit dem Abgleich beschäftigt) zu warten.
+enum ChatArtwork {
+    /// Steckbrief-Pfade der Musik-Antworten, deren Cover noch nicht bekannt ist.
+    static func missingPaths(in turns: [ChatTurn]) -> [String] {
+        var seen = Set<String>()
+        return turns.filter { $0.music != nil }
+            .flatMap(\.sources)
+            .filter { !$0.isFolder && $0.artwork == nil && seen.insert($0.path).inserted }
+            .map(\.path)
+    }
+
+    /// Trägt die Cover ein. `queried`: abgefragte Pfade – fehlt einer im Ergebnis, gibt es kein Cover („“).
+    static func filled(
+        _ turns: [ChatTurn], files: [String: String], queried: Set<String>
+    ) -> (turns: [ChatTurn], changed: [ChatTurn.ID]) {
+        var changed: [ChatTurn.ID] = []
+        let result = turns.map { turn -> ChatTurn in
+            guard turn.music != nil else { return turn }
+            var turn = turn
+            var didChange = false
+            turn.sources = turn.sources.map { source in
+                guard !source.isFolder, source.artwork == nil, queried.contains(source.path) else { return source }
+                var source = source
+                source.artwork = files[source.path] ?? ""
+                didChange = true
+                return source
+            }
+            if didChange { changed.append(turn.id) }
+            return turn
+        }
+        return (result, changed)
     }
 }

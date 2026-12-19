@@ -479,6 +479,22 @@ private struct MusicSongSection: View {
     }
 }
 
+/// Cover einer Musik-Quelle: sofort aus der gemerkten Cover-Datei, sonst aus dem geladenen Eintrag.
+private struct ChatMusicArtwork: View {
+    let source: ChatSource
+    let hit: MediaHit?
+
+    var body: some View {
+        if let artwork = source.artwork {
+            MediaArtwork(file: artwork.isEmpty ? nil : artwork, kind: .album, size: 28)
+        } else if let hit {
+            MediaArtwork(hit: hit, size: 28)
+        } else {
+            RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
+        }
+    }
+}
+
 private struct MusicSongRow: View {
     @Environment(ChatController.self) private var chat
     @Environment(MediaController.self) private var media
@@ -503,11 +519,7 @@ private struct MusicSongRow: View {
                         .font(.badge.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(Color.accentColor)
-                    if let hit {
-                        MediaArtwork(hit: hit, size: 28)
-                    } else {
-                        RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
-                    }
+                    ChatMusicArtwork(source: source, hit: hit)
                     (Text(verbatim: "♪ " + title).fontWeight(.medium)
                         + Text(verbatim: " · " + MusicSongSection.albumLine(of: source)).foregroundStyle(.secondary))
                         .font(.detail)
@@ -552,11 +564,7 @@ private struct MusicSourceRow: View {
                         .font(.badge.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(Color.accentColor)
-                    if let hit {
-                        MediaArtwork(hit: hit, size: 28)
-                    } else {
-                        RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
-                    }
+                    ChatMusicArtwork(source: source, hit: hit)
                     Text(MusicSongSection.albumLine(of: source))
                         .font(.detail)
                         .lineLimit(1)

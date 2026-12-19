@@ -9,6 +9,9 @@ struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     let score: Float
     /// Ordnerquelle [O1], [O2] … (Ordnerfragen) – nil für Fundstellen in Dateien.
     var folder: ChatFolderInfo? = nil
+    /// Musik: Cover-Datei des Albums (in MacCortex' Cover-Ordner) – damit der Chat das Cover ohne Index zeigt.
+    /// "" = Album ohne Cover; nil = noch nicht bekannt (ältere Chats, Dokumente).
+    var artwork: String? = nil
 
     var id: String { reference }
     var isFolder: Bool { folder != nil }

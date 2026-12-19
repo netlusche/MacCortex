@@ -653,7 +653,7 @@ extension IndexStore {
     /// Alle Alben mit Steckbrief – für Musikfragen im Chat (Kandidaten nach Genre, Künstler, Jahr).
     func musicAlbums() throws -> [MusicAlbum] {
         let statement = try database.prepare("""
-            SELECT i.id, i.title, i.artist, i.year, i.genre, f.path FROM media_items i
+            SELECT i.id, i.title, i.artist, i.year, i.genre, f.path, i.artwork_file FROM media_items i
             JOIN files f ON f.media_item_id = i.id WHERE i.kind = 'album'
             """)
         try statement.bind([])
@@ -662,8 +662,26 @@ extension IndexStore {
             guard let path = statement.text(5) else { continue }
             result.append(MusicAlbum(
                 itemID: statement.int64(0), title: statement.text(1) ?? "", artist: statement.text(2),
-                year: statement.optionalInt(3), genre: statement.text(4), path: path
+                year: statement.optionalInt(3), genre: statement.text(4), path: path, artworkFile: statement.text(6)
             ))
+        }
+        return result
+    }
+
+    /// Cover-Dateien zu Steckbrief-Pfaden („“ = Eintrag ohne Cover) – für ältere Chats, die sie noch nicht kennen.
+    func mediaArtworkFiles(paths: [String]) throws -> [String: String] {
+        var result: [String: String] = [:]
+        for start in stride(from: 0, to: paths.count, by: 400) {
+            let batch = Array(paths[start..<min(start + 400, paths.count)])
+            let statement = try database.prepare("""
+                SELECT f.path, i.artwork_file FROM files f JOIN media_items i ON i.id = f.media_item_id
+                WHERE f.path IN (\(Array(repeating: "?", count: batch.count).joined(separator: ",")))
+                """)
+            try statement.bind(batch.map { .text($0) })
+            while try statement.step() {
+                guard let path = statement.text(0) else { continue }
+                result[path] = statement.text(1) ?? ""
+            }
         }
         return result
     }
