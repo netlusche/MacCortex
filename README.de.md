@@ -24,7 +24,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.11.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
+> MacCortex ist in früher Entwicklung (**v0.12.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
 https://github.com/user-attachments/assets/65b47a20-3fa7-41e1-9ea3-c88fac68d7bb
 
@@ -229,10 +229,11 @@ scripts/build-app.sh --install --open
 - **Netzlaufwerke:** Ist eins nicht eingebunden, bleibt alles durchsuchbar und nichts wird gelöscht; die Mediathek zeigt *Nicht verbunden* mit **Verbinden** (über den Schlüsselbund bzw. die Anmeldung von macOS). Abgeglichen wird beim Einbinden, beim Start (wenn der letzte Abgleich über 12 Stunden her ist) und per **Jetzt abgleichen**. Läuft gerade ein Dokumentabgleich, wartet der Medienabgleich.
 - **Suche:** Passt die Suche genau auf einen Titel, Künstler oder Liedtitel, steht der Eintrag oben (Marke *Titel*). Trifft sie einen Liedtitel, zeigt die Zeile ihn mit ♪ – ein Klick spielt genau diesen Titel.
 - **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
-- 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer stehen in der Karte unter *Filme prüfen*; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr.
+- 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer und Filme, die TMDb nicht gefunden hat, stehen in der Karte unter *Filme prüfen* – Vorschlag bestätigen, den richtigen Film suchen oder ohne Angaben lassen; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr.
 - **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
 - Alben und Filme gehören nicht in Mappen – dafür gibt es die [Mediensammlungen](#mediensammlungen).
-- 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Was habe ich von Depeche Mode?“, „Welche Singles habe ich?“ oder „Welche Songs von The Smiths empfiehlst du mir?“ beantwortet der Chat aus deiner **ganzen** Sammlung – in der Sprache deiner Frage. Er sammelt passende Alben nach Genre, Künstler, Jahrzehnt oder Art (Sampler, Best-ofs, Singles), das Modell wählt daraus einige mit kurzer Begründung – nur, was du hast. Fragst du nach **Songs**, empfiehlt es einzelne Titel aus den Titellisten. Unter der Antwort stehen die Alben bzw. Songs mit Cover und ▶︎ (die ersten 8, der Rest über *Alle anzeigen*); ein Klick zeigt das Album in der Vorschau, den Song markiert. **Als Playlist speichern** legt sie in eine [Mediensammlung](#mediensammlungen). Folgefragen wie „Noch andere?“ oder „Kannst du alle auflisten?“ behalten den Wunsch. Filme folgen mit der TMDb-Anreicherung.
+- 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Was habe ich von Depeche Mode?“, „Welche Singles habe ich?“ oder „Welche Songs von The Smiths empfiehlst du mir?“ beantwortet der Chat aus deiner **ganzen** Sammlung – in der Sprache deiner Frage. Er sammelt passende Alben nach Genre, Künstler, Jahrzehnt oder Art (Sampler, Best-ofs, Singles), das Modell wählt daraus einige mit kurzer Begründung – nur, was du hast. Fragst du nach **Songs**, empfiehlt es einzelne Titel aus den Titellisten. Unter der Antwort stehen die Alben bzw. Songs mit Cover und ▶︎ (die ersten 8, der Rest über *Alle anzeigen*); ein Klick zeigt das Album in der Vorschau, den Song markiert. **Als Playlist speichern** legt sie in eine [Mediensammlung](#mediensammlungen). Folgefragen wie „Noch andere?“ oder „Kannst du alle auflisten?“ behalten den Wunsch.
+- 🎬 **Filme im Chat** (mit den Filmangaben von TMDb): Fragen wie „Welche Science-Fiction-Filme habe ich?“, „Filme von Kubrick“, „Empfiehl mir einen guten Kriegsfilm“ oder „Ich möchte heute Abend was Düsteres schauen“ beantwortet der Chat aus deiner **ganzen** Filmsammlung – nach Genre, Regie oder Besetzung, Jahrzehnt, Bewertung („die besten“, „klassisch“) oder Stimmung („lustig“, „düster“, „gemütlich“). Mit *schauen* oder *Film* in der Frage ist klar, dass Filme gemeint sind; eine Frage wie „Welche Krimis habe ich?“ beantwortet der Chat aus deinen Dokumenten (es könnten Bücher sein), darunter steht **Stattdessen in deinen Filmen suchen**. Die Filme erscheinen mit Poster und ▶︎; **Als Filmsammlung speichern** legt sie in eine [Mediensammlung](#mediensammlungen). Auch in anderen Antworten stehen Alben und Filme unter den Quellen mit Cover bzw. Poster und ▶︎.
 
 ### Vorschau
 
@@ -250,7 +251,7 @@ scripts/build-app.sh --install --open
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 - 💬 **Folgefragen** („Und 1900?“, „Fass das zusammen“, „Wann habe ich sie abgegeben?“) behalten den Bezug zur vorigen Frage: Gesucht wird mit der Vorfrage, und die in der vorigen Antwort zitierten Quellen stehen vorn – im Quellenkasten steht dann „mit Bezug auf die vorige Frage“. Bringt eine Frage ein neues Thema mit („Wo liegt die Sparrenburg?“ nach einer Frage zu Scrum), sucht MacCortex nur danach. Entschieden wird ohne zusätzlichen Modellaufruf: Steht das Neue in keinem Dokument zusammen mit dem vorigen Thema, ist es ein neues Thema.
-- 📤 **Chat exportieren:** Teilen-Symbol oben in der Chat-Leiste oder Rechtsklick auf einen Chat im Verlauf → *Als Markdown exportieren …* bzw. *Als PDF exportieren …*. Die Datei enthält Fragen und Antworten und je Antwort die zitierten Quellen mit Fundstelle und Ordner – Ordner wie in der App ab dem eingelesenen Ordner, ohne vollständige Pfade. Im PDF springen die Verweise [1] zur Quelle darunter.
+- 📤 **Chat exportieren:** Teilen-Symbol oben in der Chat-Leiste oder Rechtsklick auf einen Chat im Verlauf → *Als Markdown exportieren …* bzw. *Als PDF exportieren …*. Die Datei enthält Fragen und Antworten und je Antwort die zitierten Quellen mit Fundstelle und Ordner – Ordner wie in der App ab dem eingelesenen Ordner, ohne vollständige Pfade. Im PDF springen die Verweise [1] zur Quelle darunter. Alben und Filme erscheinen mit Titel – im PDF mit Cover bzw. Poster – statt mit Pfad.
 - 📂 **Ordnerfragen:** Jede Quelle zeigt den Ordner, in dem sie liegt. Fragst du, wo etwas liegt oder welche Ordner zu einem Thema gehören („Wo finde ich alles zu meiner Steuer?“, „Welche Ordner brauche ich für eine Notfallmappe?“), bekommt der Chat eine Übersicht passender Ordner: gezählt aus vielen Suchtreffern und abgeglichen mit den Ordnernamen, zusammengefasst auf den obersten Ordner, der das Thema trägt, Kopien in anderen Ordnern weggelassen. Die Antwort nennt nur diese Ordner, mit Verweisen wie `[O1]`; ein Klick öffnet den Ordner im Finder. „Wo liegt die Sparrenburg?“ bleibt eine normale Frage an deine Dokumente.
 - 💼 **Chat auf eine Mappe oder Ordner beschränken:** Der Bereich links im Eingabefeld zeigt, was der Chat durchsucht – anfangs *Alle Dokumente*. Wähle eine Mappe, *Ordner wählen …* (auch ein übergeordneter Ordner eingelesener Ordner) oder einen zuletzt benutzten Bereich; ✕ durchsucht wieder alles. Einen Ordnerbereich bearbeitest du im selben Menü: einzelne Ordner entfernen, nur einen behalten oder **Ordner hinzufügen …**. Der Bereich wird mit dem Chat gespeichert und gilt ab der nächsten Frage; eine dezente Zeile im Verlauf zeigt den Wechsel („Ab hier: nur …“). Abkürzungen: **Im Chat fragen** in einer Mappe öffnet einen neuen Chat nur mit ihren Dokumenten, **Nur hier weiterfragen** an einem Ordner in einer Antwort beschränkt den Chat auf diesen Ordner. Passt nichts, sagt die Antwort das für den Bereich („Dazu finde ich in … nichts.“). Ein neuer Chat beginnt immer mit allen Dokumenten.
 
@@ -556,9 +557,20 @@ _Mediensammlungen_ 🎵
 - [x] Musik-Playlists und Filmsammlungen – per Rechtsklick oder „Als Playlist speichern“ im Chat, frei ordnen, in VLC abspielen
 - [x] Export als M3U8, CSV und PDF
 
+**v0.12** ✅
+
+_Filme im Chat_ 🎬
+- [x] Film-Vorschläge aus deiner eigenen Sammlung – nach Genre, Regie, Besetzung, Jahrzehnt, Bewertung und Stimmung, auf Deutsch und Englisch; „… schauen“-Fragen auch ohne das Wort „Film“
+- [x] Poster und ▶︎ unter der Antwort, „Als Filmsammlung speichern“, „Stattdessen in deinen Filmen suchen“ bei Fragen, die auch Bücher meinen könnten
+
+_Medien überall_ 📀
+- [x] Alben und Filme unter den Quellen jeder Antwort mit Cover bzw. Poster und ▶︎
+- [x] Chat-Export mit Titeln und Covern bzw. Postern statt Pfaden
+- [x] TMDb findet mehr Filme (Titel mit Umlauten, Zusätze im Dateinamen); *Filme prüfen* zeigt auch Filme ohne Treffer
+- [x] Neue Screenshots und Demo-Video (16:9)
+
 **Mediatheken – als Nächstes** 🎬
 - [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer
-- [ ] Film-Vorschläge im Chat („SciFi-Film für heute Abend“) – nach der TMDb-Anreicherung
 - [ ] Gesamtübersicht als PDF und CSV
 - [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
 

@@ -24,7 +24,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.11.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
+> MacCortex is in early development (**v0.12.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
 https://github.com/user-attachments/assets/33ec591c-f380-47fa-8b95-6e99341594ba
 
@@ -229,10 +229,11 @@ scripts/build-app.sh --install --open
 - **Network drives:** if one is not connected, everything stays searchable and nothing is deleted; the library shows *Not Connected* with **Connect** (using the keychain or the macOS sign-in). Libraries are synced when the drive is mounted, at launch (if the last sync is more than 12 hours ago) and with **Sync Now**. While documents are being synced, the media sync waits.
 - **Search:** if the search exactly matches a title, artist or track title, the entry comes first (badge *Title*). If it matches a track, the row shows it with ♪ — a click plays exactly that track.
 - **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
-- 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches are listed in the card under *Check Films*; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb.
+- 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches and films TMDb couldn’t find are listed in the card under *Check Films* — confirm the suggestion, search for the right film or keep it without details; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb.
 - **Similar Documents** for an album shows only albums, for a film only films.
 - Albums and films don’t go into collections — they have their own [media collections](#media-collections).
-- 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “What do I have by Depeche Mode?”, “Which singles do I have?” or “Which Smiths songs do you recommend?” are answered from your **whole** collection — in the language of your question. The chat gathers matching albums by genre, artist, decade or kind (samplers, best-ofs, singles), and the model picks a few with a short reason — only what you own. Ask for **songs** and it recommends single tracks from the albums’ track lists. Below the answer the albums or songs appear with cover and ▶︎ (the first 8, the rest via *Show All*); a click shows the album in the preview with the song highlighted. **Save as Playlist** puts them into a [media collection](#media-collections). Follow-ups like “Any others?” or “Can you list them all?” keep the wish. Films follow with the TMDb enrichment.
+- 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “What do I have by Depeche Mode?”, “Which singles do I have?” or “Which Smiths songs do you recommend?” are answered from your **whole** collection — in the language of your question. The chat gathers matching albums by genre, artist, decade or kind (samplers, best-ofs, singles), and the model picks a few with a short reason — only what you own. Ask for **songs** and it recommends single tracks from the albums’ track lists. Below the answer the albums or songs appear with cover and ▶︎ (the first 8, the rest via *Show All*); a click shows the album in the preview with the song highlighted. **Save as Playlist** puts them into a [media collection](#media-collections). Follow-ups like “Any others?” or “Can you list them all?” keep the wish.
+- 🎬 **Films in the chat** (with the TMDb details): questions like “Which sci-fi films do I have?”, “Films by Kubrick”, “Recommend a good war movie” or “I’d like to watch something dark tonight” are answered from your **whole** film library — by genre, director or cast, decade, rating (“the best”, “classic”) or mood (“funny”, “dark”, “cozy”). With *watch* or *film* in the question it’s clear that films are meant; a question like “Which crime stories do I have?” is answered from your documents (they could be books), with **Search Your Films Instead** below. The films appear with poster and ▶︎; **Save as Film Collection** puts them into a [media collection](#media-collections). In other answers, too, albums and films among the sources show cover or poster and ▶︎.
 
 ### Preview
 
@@ -250,7 +251,7 @@ scripts/build-app.sh --install --open
 - Sources are grouped by file, cited passages are highlighted.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 - 💬 **Follow-up questions** (“And 1900?”, “Summarize that”, “When did I hand it in?”) keep the context of the previous question: the search includes the previous question, and the sources cited in the previous answer come first — the sources box then says “with reference to the previous question”. If a question brings up a new topic (“Where is the Sparrenburg?” after a question about Scrum), MacCortex searches for that alone. This is decided without an extra model call: if the new thing doesn’t appear in any document together with the previous topic, it’s a new topic.
-- 📤 **Export a chat:** the share button at the top of the chat or a right-click on a chat in the history → *Export as Markdown …* or *Export as PDF …*. The file contains the questions and answers and, for each answer, the cited sources with location and folder — folders as shown in the app, starting at the indexed folder, without full paths. In the PDF, references like [1] jump to the source below.
+- 📤 **Export a chat:** the share button at the top of the chat or a right-click on a chat in the history → *Export as Markdown …* or *Export as PDF …*. The file contains the questions and answers and, for each answer, the cited sources with location and folder — folders as shown in the app, starting at the indexed folder, without full paths. In the PDF, references like [1] jump to the source below. Albums and films appear with their title — in the PDF with cover or poster — instead of a path.
 - 📂 **Folder questions:** every source shows the folder it is stored in. Ask where something is or which folders belong to a topic (“Where do I find everything about my taxes?”, “Which folders do I need for an emergency folder?”) and MacCortex adds an overview of matching folders: counted from many search hits and matched by folder name, condensed to the topmost folder that carries the topic, copies in other folders left out. The answer only names these folders, cited as `[O1]`; a click opens the folder in Finder. “Where is the Sparrenburg?” stays an ordinary question about your documents.
 - 💼 **Limit the chat to a collection or folders:** the scope chip on the left of the input field shows what the chat searches — *All Documents* by default. Choose a collection, *Choose Folders …* (a parent folder of indexed folders works too) or a recently used scope; ✕ searches everything again. A folder scope can be edited in the same menu: remove single folders, keep only one, or **Add Folders …**. The scope is saved with the chat and applies from the next question on; a quiet line in the conversation marks the change (“From here: only …”). Shortcuts: **Ask in Chat** in a collection opens a new chat limited to its documents, and **Ask Only Here** on a folder in an answer limits the chat to that folder. If nothing matches, the answer says so for the scope (“I can’t find anything about this in …”). A new chat always starts with all documents.
 
@@ -556,9 +557,20 @@ _Media collections_ 🎵
 - [x] Music playlists and film collections — add by right-click or “Save as Playlist” in the chat, arrange freely, play in VLC
 - [x] Export as M3U8, CSV and PDF
 
+**v0.12** ✅
+
+_Films in the chat_ 🎬
+- [x] Film suggestions from your own library — by genre, director, cast, decade, rating and mood, in English and German; “watch …” questions work without the word “film”
+- [x] Posters and ▶︎ below the answer, “Save as Film Collection”, “Search Your Films Instead” for questions that could also mean books
+
+_Media everywhere_ 📀
+- [x] Albums and films among the sources of any answer with cover or poster and ▶︎
+- [x] Chat export with titles and covers or posters instead of paths
+- [x] TMDb finds more films (titles with umlauts, extras in file names); *Check Films* also lists films without a match
+- [x] New screenshots and demo video (16:9)
+
 **Media libraries — next** 🎬
 - [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
-- [ ] Film suggestions in the chat (“a sci-fi film for tonight”) — after the TMDb enrichment
 - [ ] Complete overview as PDF and CSV
 - [ ] Apple Music library as a source (play counts, ratings)
 
