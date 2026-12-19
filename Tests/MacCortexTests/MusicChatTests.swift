@@ -274,3 +274,194 @@ struct MusicChatTests {
         #expect(loaded.first?.music == info)
     }
 }
+
+/// Erkennung auf Deutsch und Englisch: Suchen/Bestand, Sampler, Künstler ohne Artikel.
+@Suite("Musik im Chat – Erkennung DE/EN")
+struct MusicQuestionLanguageTests {
+    private static func album(
+        _ id: Int64, _ artist: String?, _ title: String, year: Int? = nil, genre: String? = nil
+    ) -> MusicAlbum {
+        MusicAlbum(itemID: id, title: title, artist: artist, year: year, genre: genre, path: "/m/\(id)")
+    }
+
+    private static let albums = MusicCandidates.prepared([
+        album(1, "The Smiths", "The Queen Is Dead", year: 1986, genre: "Indie Rock, Post-Punk"),
+        album(2, "The Smiths", "Meat Is Murder", year: 1985),
+        album(3, "Die Ärzte", "Planet Punk", year: 1995, genre: "Deutschrock, Punk"),
+        album(4, "The Police", "Synchronicity", year: 1983, genre: "Rock, New Wave"),
+        album(5, "The Clash", "London Calling", year: 1979, genre: "Punk"),
+        album(6, "Various Artists", "Riot City Records", year: 1982, genre: "Punk, Indie"),
+        album(7, "Various Artists", "No Thanks! The '70s Punk Rebellion", year: 2003),
+        album(8, "Various Artists", "Kuschelrock 5", year: 1991),
+        album(9, "Various Artists", "Ambient Dreams", year: 1995, genre: "Meditation"),
+        album(10, "Compilations", "Party Hits 2000", year: 2000),
+        album(11, "The Who", "Tommy", year: 1969, genre: "Rock"),
+        album(12, "Saxon", "Wheels Of Steel", year: 1980, genre: "Heavy Metal"),
+        album(13, "Ideal", "Bi Nuu", year: 1982, genre: "Other"),
+        album(14, "Editors", "Papillon (Single)", year: 2009, genre: "Post-Punk"),
+        album(15, "The Smiths", "Singles", year: 1995, genre: "Indie Rock"),
+        album(16, "Iggy Pop", "Lust For Life - The Best Of", year: 2005, genre: "Punk"),
+        album(17, "Alien Sex Fiend", "The Single Collection 1983-1987", year: 1988, genre: "Gothic Punk")
+    ])
+    private static let vocabulary = MusicCandidates.vocabulary(albums)
+
+    private func analyze(_ question: String) -> MusicRequest? {
+        MusicQuestion.analyze(question, vocabulary: Self.vocabulary)
+    }
+
+    // MARK: Suchen und Bestand
+
+    @Test func lookupQuestionsWithGenreAreMusic() throws {
+        let german = try #require(analyze("Welche Punk Compilations findest du in meiner Sammlung?"))
+        #expect(german.genres == ["punk"])
+        #expect(german.onlyCompilations == [.samplers] && german.includesCompilations)
+        #expect(german.wantsOverview == true)
+        #expect(german.wish.isEmpty)
+
+        let english = try #require(analyze("What punk compilations can you find in my collection?"))
+        #expect(english.genres == ["punk"] && english.onlyCompilations == [.samplers])
+        #expect(english.wish.isEmpty)
+
+        let withoutMusicWord = try #require(analyze("What punk do you find in my collection?"))
+        #expect(withoutMusicWord.genres == ["punk"] && withoutMusicWord.onlyCompilations == nil)
+        #expect(withoutMusicWord.wish.isEmpty)
+
+        let germanThere = try #require(analyze("Gibt es Heavy Metal in meiner Sammlung?"))
+        #expect(germanThere.genres == ["heavy metal"])
+        let englishThere = try #require(analyze("Is there any heavy metal?"))
+        #expect(englishThere.genres == ["heavy metal"])
+        #expect(try #require(analyze("Such mir Punk raus")).genres == ["punk"])
+    }
+
+    @Test func samplerWordsAreMusic() throws {
+        #expect(try #require(analyze("Welche Sampler habe ich?")).onlyCompilations == [.samplers])
+        #expect(try #require(analyze("Show me some samplers from the 90s")).firstYear == 1990)
+    }
+
+    @Test func lookupQuestionsWithoutClearMusicStayDocuments() {
+        // Genres, die auch Dokumentthemen sind, reichen beim Suchen nicht.
+        #expect(analyze("Was findest du zu Meditation?") == nil)
+        #expect(analyze("What do you find about meditation?") == nil)
+        #expect(analyze("Gibt es was zur Party?") == nil)
+        // Jahr allein ist kein Hinweis auf Musik.
+        #expect(analyze("Was findest du von 2023?") == nil)
+        #expect(analyze("What can you find from 2023?") == nil)
+        // Dokumentwörter, auch englische Mehrzahl.
+        #expect(analyze("Find documents about punk") == nil)
+        #expect(analyze("Can you find the police report?") == nil)
+        #expect(analyze("Welche Berichte findest du über Punk?") == nil)
+        // „Other“ ist kein Genre.
+        #expect(analyze("Can you suggest other options?") == nil)
+    }
+
+    // MARK: Vorschlagswörter
+
+    @Test func suggestWordFormsAreRecognized() throws {
+        #expect(try #require(analyze("Welchen Punk empfiehlst du mir?")).genres == ["punk"])
+        #expect(try #require(analyze("Was schlägst du an Heavy Metal vor?")).genres == ["heavy metal"])
+        #expect(try #require(analyze("Welchen Punk empfiehlt MacCortex?")).genres == ["punk"])
+        #expect(try #require(analyze("Which punk would you recommend?")).genres == ["punk"])
+    }
+
+    // MARK: Künstler ohne Artikel
+
+    @Test func artistsWithoutArticle() throws {
+        let songs = try #require(analyze("Welche Songs von The Smiths empfiehlst du mir?"))
+        #expect(songs.artists == ["The Smiths"])
+        let english = try #require(analyze("Which Smiths songs do you recommend?"))
+        #expect(english.artists == ["The Smiths"])
+        #expect(english.wish.isEmpty)
+        let dative = try #require(analyze("Was habe ich von den Smiths?"))
+        #expect(dative.artists == ["The Smiths"])
+        let aerzte = try #require(analyze("Empfiehl mir ein Album der Ärzte"))
+        #expect(aerzte.artists == ["Die Ärzte"])
+        let english2 = try #require(analyze("Do I have anything by The Clash?"))
+        #expect(english2.artists == ["The Clash"])
+        #expect(english2.wish.isEmpty)
+        // Zu kurz ohne Artikel („The Who“ → „who“).
+        #expect(analyze("Who recommended this?")?.artists.contains("The Who") != true)
+        // Ohne Musikbezug bleibt „Police“ ein Wort.
+        #expect(analyze("Gibt es was zur Police?") == nil)
+    }
+
+    // MARK: Jahrzehnte
+
+    @Test func englishDecadesWithApostrophe() throws {
+        let request = try #require(analyze("Recommend some albums from the 80's"))
+        #expect(request.firstYear == 1980 && request.lastYear == 1989)
+        #expect(request.wish.isEmpty)
+        let calm = try #require(analyze("Can you recommend something calm from the eighties?"))
+        #expect(calm.firstYear == 1980 && calm.wish == "calm")
+    }
+
+    // MARK: Sampler
+
+    @Test func compilationArtistsDoNotInheritAllGenres() throws {
+        let rebellion = try #require(Self.albums.first { $0.itemID == 7 })
+        #expect(rebellion.terms == ["punk"])                     // aus dem Titel
+        let kuschelrock = try #require(Self.albums.first { $0.itemID == 8 })
+        #expect(kuschelrock.terms.isEmpty)                       // „kuschelrock“ ist kein ganzes Wort „rock“
+        let party = try #require(Self.albums.first { $0.itemID == 10 })
+        #expect(party.terms.isEmpty)
+        // Normale Künstler erben weiter.
+        let meat = try #require(Self.albums.first { $0.itemID == 2 })
+        #expect(meat.terms == ["indie rock", "post punk"])
+    }
+
+    @Test func onlyCompilationsWhenAskedForCompilations() throws {
+        let request = try #require(analyze("Welche Punk Compilations findest du in meiner Sammlung?"))
+        let matches = MusicCandidates.matching(Self.albums, request: request, genreTerms: Set(request.genres))
+        #expect(Set(matches.map(\.itemID)) == [6, 7])
+        // Ohne Sampler-Wort: keine Sampler, dafür alle Punk-Alben.
+        let plain = try #require(analyze("Welche Punk-Alben habe ich?"))
+        let albums = MusicCandidates.matching(Self.albums, request: plain, genreTerms: Set(plain.genres))
+        #expect(Set(albums.map(\.itemID)) == [1, 2, 3, 5])
+    }
+
+    @Test func followUpKeepsCompilationWish() throws {
+        let previous = try #require(analyze("Welche Punk Compilations findest du?"))
+        let more = try #require(MusicQuestion.analyze(
+            "Noch andere?", vocabulary: Self.vocabulary, previous: previous, isFollowUp: true
+        ))
+        #expect(more.onlyCompilations == [.samplers] && more.genres == ["punk"])
+    }
+}
+
+extension MusicQuestionLanguageTests {
+    private func ids(_ question: String) throws -> Set<Int64> {
+        let request = try #require(analyze(question))
+        return Set(MusicCandidates.matching(Self.albums, request: request, genreTerms: Set(request.genres)).map(\.itemID))
+    }
+
+    @Test func compilationKindsFromQuestion() throws {
+        #expect(try #require(analyze("Welche Greatest Hits habe ich?")).onlyCompilations == [.bestOfs])
+        #expect(try #require(analyze("Zeig mir Best-of-Alben mit Punk")).onlyCompilations == [.bestOfs])
+        #expect(try #require(analyze("Show me some punk best ofs")).onlyCompilations == [.bestOfs])
+        #expect(try #require(analyze("Welche Singles von Editors habe ich?")).onlyCompilations == [.bestOfs, .singles])
+        #expect(try #require(analyze("Which singles do I have?")).onlyCompilations == [.bestOfs, .singles])
+        // „the best of Saxon“ meint die besten Alben, nicht nur Best-ofs.
+        let best = try #require(analyze("Recommend the best of Saxon"))
+        #expect(best.onlyCompilations == nil && best.wantsBest == true)
+        // „best“ allein lässt keine Best-ofs zu („the best punk albums“).
+        let bestAlbums = try #require(analyze("What are the best punk albums?"))
+        #expect(!bestAlbums.includesCompilations && bestAlbums.onlyCompilations == nil)
+        #expect(bestAlbums.wish.isEmpty)
+        // „a single album“ ist keine Frage nach Singles.
+        #expect(try #require(analyze("Recommend a single punk album")).onlyCompilations == nil)
+    }
+
+    @Test func compilationKindsFilterAlbums() throws {
+        // Sampler: nur Various Artists – keine Best-ofs, keine Singles.
+        #expect(try ids("Welche Punk Compilations findest du in meiner Sammlung?") == [6, 7])
+        // Best-ofs samt Singles-Sammlungen, keine einzelnen Singles, keine Sampler.
+        #expect(try ids("Which punk greatest hits do I have?") == [16, 17])
+        // Singles: Sammlungen und einzelne Singles.
+        #expect(try ids("Welche Punk Singles habe ich?") == [14, 16, 17])
+        #expect(try ids("Which singles by The Smiths do I have?") == [15])
+        #expect(MusicCandidates.isSingle(Self.albums.first { $0.itemID == 14 }!))
+        #expect(!MusicCandidates.isSingle(Self.albums.first { $0.itemID == 15 }!))
+        #expect(!MusicCandidates.isSingle(Self.albums.first { $0.itemID == 17 }!))
+        // Ohne solche Wörter: weder Best-ofs noch Singles noch Sampler.
+        #expect(try ids("Welche Punk-Alben habe ich?") == [1, 2, 3, 5])
+    }
+}

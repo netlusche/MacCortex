@@ -16,12 +16,25 @@ struct MusicRequest: Codable, Sendable, Equatable {
     var count: Int?
     var includesLive = false
     var includesCompilations = false
+    /// Nur bestimmte Zusammenstellungen: „Punk Compilations“ → Sampler, „Greatest Hits“ → Best-ofs,
+    /// „Singles“ → Best-ofs und einzelne Singles.
+    var onlyCompilations: [CompilationKind]?
     /// „die besten“, „empfehlenswert“, „Klassiker“: alle passenden Alben vorlegen, nicht nur eine Auswahl.
     var wantsBest: Bool?
     /// Bestandsfrage („Welche Alben aus den 80ern habe ich?“): alle bzw. eine Übersicht.
     var wantsOverview: Bool?
 
     var hasCriteria: Bool { !genres.isEmpty || !artists.isEmpty || firstYear != nil || !wish.isEmpty }
+}
+
+/// Arten von Zusammenstellungen, nach denen gefragt werden kann.
+enum CompilationKind: String, Codable, Sendable {
+    /// Sampler mehrerer Künstler („Various Artists“).
+    case samplers
+    /// Best-ofs, Greatest Hits und Singles-Sammlungen eines Künstlers.
+    case bestOfs
+    /// Einzelne Singles („Papillon (Single)“).
+    case singles
 }
 
 /// Mit einer Musik-Antwort gespeichert: der Wunsch und wie viele Alben dazu passten.
@@ -36,6 +49,8 @@ struct MusicVocabulary: Sendable {
     var genreTerms: Set<String> = []
     /// Normalisierter Name → Name wie gespeichert.
     var artists: [String: String] = [:]
+    /// Name ohne Artikel („smiths“ für „The Smiths“, „aerzte“ für „Die Ärzte“) → Name wie gespeichert.
+    var artistsWithoutArticle: [String: String] = [:]
 }
 
 /// Erkennt Musikfragen („Schlag mir Heavy-Metal-Alben vor“, „Ich würde gern New Wave hören“) – nach festen
@@ -44,18 +59,45 @@ enum MusicQuestion {
     static let musicWords: Set<String> = [
         "musik", "music", "album", "alben", "albums", "platte", "platten", "lp", "lps", "band", "bands", "song",
         "songs", "lied", "lieder", "playlist", "kuenstler", "kunstler", "interpret", "interpreten", "musiksammlung",
-        "hoeren", "horen", "anhoeren", "anhoren", "listen", "listening", "scheibe", "scheiben", "musikgeschmack"
+        "hoeren", "horen", "anhoeren", "anhoren", "listen", "listening", "scheibe", "scheiben", "musikgeschmack",
+        "compilation", "compilations", "kompilation", "kompilationen", "sampler", "samplers", "track", "tracks",
+        "tune", "tunes"
     ]
     static let suggestWords: Set<String> = [
         "vorschlagen", "vorschlaege", "vorschlage", "vorschlag", "empfehlen", "empfehlung", "empfehlungen", "empfiehl",
         "recommend", "recommendation", "recommendations", "suggest", "suggestion", "suggestions", "tipp", "tipps",
-        "lust", "auflegen", "schlag", "schlage", "nenn", "nenne", "zeig", "zeige"
+        "lust", "auflegen", "schlag", "schlage", "nenn", "nenne", "zeig", "zeige", "empfiehlst", "empfiehlt",
+        "empfehle", "empfehlt", "schlaegst", "schlagst", "recommended", "show"
     ]
+    /// Suchen und Bestand („Welche Punk-Platten findest du?“, „Gibt es …“, „in meiner Sammlung“, „Is there any …“) –
+    /// Musik nur zusammen mit einem eindeutigen Genre oder einem Künstler der Sammlung.
+    static let lookupWords: Set<String> = [
+        "finde", "finden", "findest", "findet", "such", "suche", "suchen", "gibt", "sammlung", "find", "finds",
+        "found", "search", "there", "collection"
+    ]
+    /// Genre-Begriffe, die auch in Dokumentfragen vorkommen („Was findest du zu Meditation?“) – zählen beim Suchen
+    /// nicht als Hinweis auf Musik, nur zusammen mit einem Musik- oder Vorschlagswort.
+    static let ambiguousGenreTerms: Set<String> = [
+        "deutsch", "international", "holiday", "party", "meditation", "traditional", "acoustic", "classic",
+        "independent", "singer", "songwriter", "world", "experimental", "garage", "house", "country", "latin",
+        "irish", "charts", "mystic", "wave", "swing", "industrial", "alternative", "soul", "dance", "celtic",
+        "cuban", "armenian", "kabarett", "christmas", "trance"
+    ]
+    /// Tags ohne Aussage („Other“) – werden in Fragen nicht als Genre erkannt.
+    static let meaninglessGenreTerms: Set<String> = ["other", "others", "unknown", "misc", "miscellaneous", "sonstige", "various"]
+    /// Wörter für Sampler – mit ihnen nur Sampler.
+    static let samplerWords: Set<String> = [
+        "compilation", "compilations", "kompilation", "kompilationen", "sampler", "samplers"
+    ]
+    /// Artikel vor einem Künstlernamen ohne Artikel („von den Smiths“).
+    static let articleWords: Set<String> = ["den", "der", "dem"]
     /// Dokumentfragen, die Musikwörter enthalten können („Rechnung für die Musikanlage“).
     static let documentWords: Set<String> = [
         "rechnung", "rechnungen", "vertrag", "vertraege", "vertrage", "datei", "dateien", "dokument", "dokumente",
         "pdf", "quittung", "garantie", "anleitung", "bedienungsanleitung", "versicherung", "kaufvertrag", "beleg",
-        "steuer", "invoice", "contract", "document", "file", "ordner", "folder"
+        "steuer", "invoice", "contract", "document", "file", "ordner", "folder", "invoices", "contracts",
+        "documents", "files", "folders", "receipt", "receipts", "manual", "manuals", "warranty", "insurance", "tax",
+        "taxes", "pdfs", "report", "reports", "bericht", "berichte", "statement", "statements"
     ]
     /// Wortanfänge für „die besten“: empfehlenswert(este), beste(n), Klassiker, wichtigste, bedeutendste …
     static let bestWords: [String] = [
@@ -63,7 +105,9 @@ enum MusicQuestion {
         "essential", "must"
     ]
     /// Bestandsfragen: „Welche … habe ich?“, „Was besitze ich …?“
-    static let inventoryWords: Set<String> = ["habe", "hab", "besitze", "have", "own"]
+    static let inventoryWords: Set<String> = [
+        "habe", "hab", "besitze", "have", "own", "finde", "finden", "findest", "findet", "gibt", "find", "found", "got"
+    ]
     /// Deutsche Wörter → englische Genre-Begriffe der Tags (nur, wenn es den Begriff in der Sammlung gibt).
     static let genreAliases: [String: [String]] = [
         "klassik": ["classical", "classic"], "klassische": ["classical", "classic"], "klassischer": ["classical", "classic"],
@@ -75,7 +119,10 @@ enum MusicQuestion {
     ]
     static let possessionWords: Set<String> = ["habe", "hab", "besitze", "gibt", "von", "have", "own", "by"]
     static let liveWords: Set<String> = ["live", "konzert", "konzerte", "konzertmitschnitt", "concert", "unplugged"]
-    static let compilationWords: Set<String> = ["best", "greatest", "hits", "compilation", "compilations", "sampler", "singles"]
+    static let compilationWords: Set<String> = [
+        "hits", "compilation", "compilations", "kompilation", "kompilationen", "sampler",
+        "samplers", "singles"
+    ]
     static let stopWords: Set<String> = [
         "ich", "du", "mir", "mich", "mein", "meine", "meiner", "meinen", "meinem", "dir", "dich", "wir", "uns", "man",
         "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "und", "oder", "aber",
@@ -88,7 +135,12 @@ enum MusicQuestion {
         "gute", "guten", "gutes", "schoene", "schone", "a", "an", "the", "some", "me", "my", "i", "you", "can",
         "could", "would", "like", "want", "to", "of", "for", "from", "with", "please", "any", "what", "which",
         "something", "genre", "genres", "richtung", "stil", "art", "so", "sowas", "aehnliches", "ahnliches",
-        "vor", "gib", "such", "suche", "finde", "spiel", "spiele", "fuer", "dafuer", "hier"
+        "vor", "gib", "such", "suche", "finde", "spiel", "spiele", "fuer", "dafuer", "hier",
+        "does", "did", "are", "there", "have", "has", "got", "anything", "good", "great", "nice", "this", "that",
+        "these", "those", "and", "but", "about", "tonight", "today", "now", "should", "will", "all", "how", "many",
+        "much", "who", "where", "when", "out", "just", "really", "maybe", "them", "they", "their", "your", "our",
+        "get", "give", "show", "tell", "let", "lets", "list", "play", "put", "need", "own", "collection",
+        "best", "greatest", "ofs"
     ]
     static let numberWords: [String: Int] = [
         "eins": 1, "einen": 1, "zwei": 2, "drei": 3, "vier": 4, "fuenf": 5, "funf": 5, "sechs": 6, "sieben": 7,
@@ -117,7 +169,7 @@ enum MusicQuestion {
         // Genres: ganze Wörter („post punk“, auch zusammengeschrieben „postpunk“). Ein Begriff, der in einem
         // längeren gefundenen steckt („punk“ in „post punk“), fällt weg – er würde die Auswahl verwässern.
         var found = vocabulary.genreTerms.filter { term in
-            padded.contains(" \(term) ") || (term.contains(" ") && tokens.contains(term.replacingOccurrences(of: " ", with: "")))
+            !meaninglessGenreTerms.contains(term) && (padded.contains(" \(term) ") || (term.contains(" ") && tokens.contains(term.replacingOccurrences(of: " ", with: ""))))
         }
         // Deutsche Wörter für Genres, die in den Tags englisch stehen („Klassik“ → „classical“).
         for token in tokens {
@@ -127,15 +179,27 @@ enum MusicQuestion {
             !found.contains { other in other != term && (" " + other + " ").contains(" " + term + " ") }
         }.sorted()
         // Künstler: ganzer Name, mindestens 3 Zeichen, kein Genre und kein Füllwort.
-        request.artists = vocabulary.artists.compactMap { key, name in
-            guard key.count >= 3, !vocabulary.genreTerms.contains(key), !stopWords.contains(key),
-                  !musicWords.contains(key), padded.contains(" \(key) ") else { return nil }
-            return name
-        }.sorted()
+        let hasMusicWord = tokens.contains(where: musicWords.contains)
+        let hasSuggestWord = tokens.contains(where: suggestWords.contains)
+        func isArtistKey(_ key: String) -> Bool {
+            key.count >= 3 && !vocabulary.genreTerms.contains(key) && !stopWords.contains(key)
+                && !musicWords.contains(key) && padded.contains(" \(key) ")
+        }
+        var artists = Set(vocabulary.artists.compactMap { key, name in isArtistKey(key) ? name : nil })
+        // Ohne Artikel („Smiths-Songs“, „von den Smiths“): nur mit Musik- oder Vorschlagswort oder nach „den/der/dem“ –
+        // sonst wäre „Police“ in „find the police report“ ein Künstler.
+        for (key, name) in vocabulary.artistsWithoutArticle where !artists.contains(name) && isArtistKey(key) {
+            let afterArticle = articleWords.contains { padded.contains(" \($0) \(key) ") }
+            if hasMusicWord || hasSuggestWord || afterArticle { artists.insert(name) }
+        }
+        request.artists = artists.sorted()
         (request.firstYear, request.lastYear) = years(in: tokens)
         request.count = count(in: tokens)
         request.includesLive = tokens.contains(where: liveWords.contains)
         request.includesCompilations = tokens.contains(where: compilationWords.contains) || normalized.contains("best of")
+            || normalized.contains("greatest hits")
+        let kinds = compilationKinds(normalized: normalized, tokens: tokens)
+        if !kinds.isEmpty { request.onlyCompilations = kinds }
         if tokens.contains(where: { token in bestWords.contains { token.hasPrefix($0) } }) { request.wantsBest = true }
         if tokens.contains(where: inventoryWords.contains) { request.wantsOverview = true }
 
@@ -146,15 +210,19 @@ enum MusicQuestion {
         request.wish = tokens.filter { token in
             token.count > 2 && !stopWords.contains(token) && !musicWords.contains(token) && !suggestWords.contains(token)
                 && !known.contains(token) && numberWords[token] == nil && !isYearToken(token)
-                && !liveWords.contains(token) && !compilationWords.contains(token)
+                && !liveWords.contains(token) && !compilationWords.contains(token) && !lookupWords.contains(token)
         }.joined(separator: " ")
 
-        let hasMusicWord = tokens.contains(where: musicWords.contains)
-        let hasSuggestWord = tokens.contains(where: suggestWords.contains)
         // „Was habe ich von Depeche Mode?“ – Künstler aus der Sammlung und eine Frage nach dem Bestand.
         let asksForArtist = !request.artists.isEmpty && tokens.contains(where: possessionWords.contains)
         let hasCriteria = !request.genres.isEmpty || !request.artists.isEmpty || request.firstYear != nil
-        let isMusic = hasMusicWord || asksForArtist || (hasSuggestWord && hasCriteria)
+        // „Welche Punk-Platten findest du?“, „Is there any punk in my collection?“ – eindeutiges Genre oder Künstler.
+        let looksUp = tokens.contains(where: lookupWords.contains)
+            && (!request.artists.isEmpty || request.genres.contains { !ambiguousGenreTerms.contains($0) })
+        // „Welche Greatest Hits habe ich?“, „Show me some singles“ – Art der Zusammenstellung samt Frage oder Wunsch.
+        let asksForCompilations = request.onlyCompilations != nil
+            && (hasSuggestWord || tokens.contains(where: lookupWords.contains) || tokens.contains(where: inventoryWords.contains))
+        let isMusic = hasMusicWord || asksForArtist || (hasSuggestWord && hasCriteria) || looksUp || asksForCompilations
 
         if isMusic, previous == nil || !isFollowUp { return request }
         // Im Musik-Gespräch bleibt es bei Musik, wenn die Frage etwas Musikalisches enthält oder sich auf die
@@ -172,9 +240,24 @@ enum MusicQuestion {
         if request.count != nil { merged.count = request.count }
         merged.includesLive = merged.includesLive || request.includesLive
         merged.includesCompilations = merged.includesCompilations || request.includesCompilations
+        if let kinds = request.onlyCompilations { merged.onlyCompilations = kinds }
         if request.wantsBest == true { merged.wantsBest = true }
         if request.wantsOverview == true { merged.wantsOverview = true }
         return merged
+    }
+
+    /// Nach welchen Zusammenstellungen gefragt wird. „Best of“ allein bleibt offen („the best of Saxon“ meint
+    /// die besten Alben) – nur „Best-of-Alben“, „Best ofs“ und „Greatest Hits“ meinen Best-ofs.
+    static func compilationKinds(normalized: String, tokens: [String]) -> [CompilationKind] {
+        var kinds: [CompilationKind] = []
+        if tokens.contains(where: samplerWords.contains) { kinds.append(.samplers) }
+        let padded = " " + normalized + " "
+        let bestOfs = ["best ofs", "greatest hits", "best of alben", "best of album", "best of albums", "best of cds",
+                       "best of platten"].contains { padded.contains(" \($0) ") }
+        let singles = tokens.contains("singles")
+        if bestOfs || singles { kinds.append(.bestOfs) }
+        if singles { kinds.append(.singles) }
+        return kinds
     }
 
     /// Bezieht sich die Frage auf die vorige Musik-Antwort („Noch andere?“, „Etwas Ruhigeres?“)?
@@ -193,6 +276,8 @@ enum MusicQuestion {
         let replaced = text.lowercased()
             .replacingOccurrences(of: "ä", with: "ae").replacingOccurrences(of: "ö", with: "oe")
             .replacingOccurrences(of: "ü", with: "ue").replacingOccurrences(of: "ß", with: "ss")
+            // „80's“ → „80s“ (sonst „80 s“).
+            .replacing(/(\d)['’`´]s\b/) { "\($0.output.1)s" }
         return MediaNaming.normalized(replaced)
     }
 

@@ -20,7 +20,22 @@ struct RealIndexMusicTests {
             "Wo ist meine Diplomarbeit?",
             "Was findest du zu Scrum und Kanban?",
             "Wie hoch war meine Steuererstattung 2023?",
-            "Welche Rolle spielt der Retter und Beschützer?"
+            "Welche Rolle spielt der Retter und Beschützer?",
+            "Welche Punk Compilations findest du in meiner Sammlung?",
+            "What punk compilations can you find in my collection?",
+            "Welche Songs von The Smiths empfiehlst du mir?",
+            "Which Smiths songs do you recommend?",
+            "Was habe ich von den Toten Hosen?",
+            "Do I have anything by The Cure?",
+            "Is there any post punk from the 80's?",
+            "Can you recommend something calm for tonight?",
+            "Was findest du zu Meditation?",
+            "What can you find about my tax return 2023?",
+            "Gibt es was zur Police?",
+            "Find the alarm system manual",
+            "Welche Greatest Hits habe ich aus dem Punk?",
+            "Which punk singles do I have?",
+            "What are the best punk albums?"
         ]
         for question in questions {
             guard let request = MusicQuestion.analyze(question, vocabulary: vocabulary) else {

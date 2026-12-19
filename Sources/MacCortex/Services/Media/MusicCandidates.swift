@@ -53,17 +53,30 @@ enum MusicCandidates {
             .filter { !$0.isEmpty })
     }
 
-    /// Begriffe je Album; Alben ohne Genre übernehmen die ihres Künstlers aus anderen Alben.
+    /// Begriffe je Album; Alben ohne Genre übernehmen die ihres Künstlers aus anderen Alben. Sampler
+    /// („Various Artists“) nicht – deren „Künstler“ hat alle Genres –, bei ihnen zählen Genres aus dem Titel
+    /// („No Thanks! The '70s Punk Rebellion“ → punk).
     static func prepared(_ albums: [MusicAlbum]) -> [MusicAlbum] {
         var byArtist: [String: Set<String>] = [:]
+        var allTerms = Set<String>()
         for album in albums {
             let own = terms(of: album.genre)
-            if let artist = album.artist, !own.isEmpty { byArtist[artistKey(artist), default: []].formUnion(own) }
+            allTerms.formUnion(own)
+            if let artist = album.artist, !own.isEmpty, !isCompilationArtist(artist) {
+                byArtist[artistKey(artist), default: []].formUnion(own)
+            }
         }
         return albums.map { album in
             var prepared = album
             prepared.terms = terms(of: album.genre)
-            if prepared.terms.isEmpty, let artist = album.artist { prepared.terms = byArtist[artistKey(artist)] ?? [] }
+            if prepared.terms.isEmpty, let artist = album.artist {
+                if isCompilationArtist(artist) {
+                    let title = " " + MusicQuestion.transliterated(album.title) + " "
+                    prepared.terms = allTerms.filter { !MusicQuestion.meaninglessGenreTerms.contains($0) && title.contains(" \($0) ") }
+                } else {
+                    prepared.terms = byArtist[artistKey(artist)] ?? []
+                }
+            }
             return prepared
         }
     }
@@ -73,7 +86,14 @@ enum MusicCandidates {
         for album in albums {
             vocabulary.genreTerms.formUnion(album.terms)
             if let artist = album.artist, !isCompilationArtist(artist) {
-                for key in MusicQuestion.keys(artist) { vocabulary.artists[key] = artist }
+                for key in MusicQuestion.keys(artist) {
+                    vocabulary.artists[key] = artist
+                    // „The Smiths“ → „smiths“, „Die Ärzte“ → „aerzte“ – nicht bei zu kurzen Resten („The Who“, „The The“).
+                    for article in ["the ", "die "] where key.hasPrefix(article) {
+                        let rest = String(key.dropFirst(article.count))
+                        if rest.count >= 4 { vocabulary.artistsWithoutArticle[rest] = artist }
+                    }
+                }
             }
         }
         return vocabulary
@@ -101,6 +121,21 @@ enum MusicCandidates {
         return markers.contains { title.contains($0) }
     }
 
+    /// Eine einzelne Single („Papillon (Single)“) – keine Singles-Sammlung („Singles“, „The Singles Collection“).
+    static func isSingle(_ album: MusicAlbum) -> Bool {
+        let title = " " + MusicQuestion.transliterated(album.title) + " "
+        guard title.contains(" single "), !title.contains(" singles ") else { return false }
+        let collections = [" best of ", " greatest ", " hits ", " collection ", " anthology ", " essential "]
+        return !collections.contains { title.contains($0) }
+    }
+
+    /// Gehört das Album zu einer der gefragten Arten von Zusammenstellungen?
+    static func isCompilation(_ album: MusicAlbum, of kinds: [CompilationKind]) -> Bool {
+        guard isCompilation(album) else { return false }
+        if let artist = album.artist, isCompilationArtist(artist) { return kinds.contains(.samplers) }
+        return isSingle(album) ? kinds.contains(.singles) : kinds.contains(.bestOfs)
+    }
+
     // MARK: Auswählen
 
     /// Genre-Begriffe zum Wunsch nach Bedeutung: ab `strongSimilarity` oder knapp hinter dem besten.
@@ -124,6 +159,7 @@ enum MusicCandidates {
             if excluded.contains(album.itemID) { return false }
             if !request.includesLive, isLive(album) { return false }
             if !request.includesCompilations, isCompilation(album) { return false }
+            if let kinds = request.onlyCompilations, !kinds.isEmpty, !isCompilation(album, of: kinds) { return false }
             if !artistKeys.isEmpty, !artistKeys.contains(album.artist.map(artistKey) ?? "") { return false }
             if let first = request.firstYear, let last = request.lastYear {
                 guard let year = album.year, (first...last).contains(year) else { return false }
