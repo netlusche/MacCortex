@@ -299,3 +299,40 @@ enum ChatArtwork {
         return (result, changed)
     }
 }
+
+/// „Als Playlist speichern“ unter einer Musik-Antwort – reine Logik, gut testbar.
+enum MusicPlaylistBuilder {
+    /// Bei Album-Antworten höchstens so viele Alben (keine Bestandslisten mit Hunderten).
+    static let maxAlbums = 20
+
+    /// Song-Antwort: die erkannten Songs in der Reihenfolge der Antwort – aus dem geladenen Album gebaut (mit
+    /// derselben CD-Angabe wie in Suche und Vorschau), ohne Doppelte.
+    static func candidates(songs: [MusicSongMatcher.Song], hits: [Int: MediaHit]) -> [MediaCollectionCandidate] {
+        unique(songs.compactMap { song in
+            guard let hit = hits[song.number],
+                  let track = MediaCollectionPlayback.track(titled: song.title, disc: nil, in: hit.tracks) else { return nil }
+            return .song(track, of: hit)
+        })
+    }
+
+    /// Album-Antwort: alle Songs der genannten Alben, Album für Album, ohne Doppelte.
+    static func candidates(albums numbers: [Int], hits: [Int: MediaHit]) -> [MediaCollectionCandidate] {
+        unique(numbers.prefix(maxAlbums).flatMap { number in hits[number].map(MediaCollectionCandidate.songs(of:)) ?? [] })
+    }
+
+    /// Namensvorschlag: die Frage selbst, ohne Satzzeichen am Ende, höchstens 60 Zeichen (an einer Wortgrenze).
+    static func playlistName(for question: String) -> String {
+        var name = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        while let last = name.last, "?!.:;,".contains(last) { name.removeLast() }
+        name = name.trimmingCharacters(in: .whitespaces)
+        guard name.count > 60 else { return name }
+        let cut = name.prefix(60)
+        let atWord = cut.lastIndex(of: " ").map { String(cut[..<$0]) } ?? String(cut)
+        return atWord.trimmingCharacters(in: .whitespaces) + " …"
+    }
+
+    private static func unique(_ candidates: [MediaCollectionCandidate]) -> [MediaCollectionCandidate] {
+        var seen = Set<String>()
+        return candidates.filter { seen.insert($0.membershipKey).inserted }
+    }
+}

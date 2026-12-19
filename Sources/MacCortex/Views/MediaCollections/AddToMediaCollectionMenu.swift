@@ -12,6 +12,8 @@ struct AddToMediaCollectionMenu: View {
         case icon
         /// Knopf mit Text – in der großen Vorschau.
         case labeled
+        /// Kleiner Knopf mit Text in einer Kopfzeile (Song- und Albenliste im Chat).
+        case header
     }
 
     @Environment(MediaCollectionsController.self) private var mediaCollections
@@ -21,6 +23,8 @@ struct AddToMediaCollectionMenu: View {
     /// Name für den Hinweis im Dialog einer neuen Sammlung.
     let itemTitle: String?
     var style: Style = .menuItem
+    /// Vorschlag für den Namen einer neuen Sammlung.
+    var suggestedName: String? = nil
 
     var body: some View {
         switch style {
@@ -46,6 +50,16 @@ struct AddToMediaCollectionMenu: View {
             }
             .fixedSize()
             .disabled(candidates?.isEmpty ?? true)
+        case .header:
+            Menu {
+                items
+            } label: {
+                Label(title, systemImage: "rectangle.stack.badge.plus")
+                    .font(.detail)
+            }
+            .menuStyle(.borderlessButton)
+            .fixedSize()
+            .disabled(candidates?.isEmpty ?? true)
         }
     }
 
@@ -53,7 +67,7 @@ struct AddToMediaCollectionMenu: View {
     private var items: some View {
         if let candidates, let kind = candidates.first?.kind {
             Button(kind == .music ? String(localized: "New Playlist …") : String(localized: "New Film Collection …")) {
-                mediaCollections.promptNew(kind, adding: candidates, title: itemTitle)
+                mediaCollections.promptNew(kind, adding: candidates, title: itemTitle, suggestedName: suggestedName)
             }
             let summaries = mediaCollections.summaries(of: kind)
             if !summaries.isEmpty {

@@ -484,7 +484,7 @@ final class ChatController {
         })
     }
 
-    private func question(answeredBy turnID: ChatTurn.ID) -> String? {
+    func question(answeredBy turnID: ChatTurn.ID) -> String? {
         guard let index = turns.firstIndex(where: { $0.id == turnID }) else { return nil }
         return turns[..<index].last(where: { $0.role == .user })?.text
     }

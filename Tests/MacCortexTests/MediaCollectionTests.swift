@@ -157,3 +157,54 @@ struct MediaCollectionTests {
         #expect(result.urls.isEmpty && result.skipped == 2)
     }
 }
+
+/// „Als Playlist speichern“ unter Musik-Antworten.
+@Suite("Mediensammlungen – Playlist aus dem Chat")
+struct MusicPlaylistBuilderTests {
+    private static func hit(_ key: String, album: String, tracks: [String]) -> MediaHit {
+        let location = MediaLocationRecord(
+            id: 1, libraryID: 1, libraryName: "Music", language: nil, path: "/m/\(album)", mtime: 0, size: 0,
+            title: album, artist: "Patti Smith", year: 1976, genre: nil, format: "ALAC", isLossless: true,
+            duration: nil, width: nil, height: nil, subtitles: [],
+            // Viele Alben tragen „CD 1“, auch mit nur einer CD.
+            tracks: tracks.enumerated().map { MediaTrack(disc: 1, number: $0 + 1, title: $1, fileName: "\($0).m4a") }
+        )
+        return MediaHit(
+            details: MediaItemDetails(id: 1, kind: .album, groupKey: key, artworkFile: "a.jpg", locations: [location]),
+            versions: [MediaVersion(parts: [location])],
+            summary: MediaProfile.Summary(title: album, artist: "Patti Smith", year: 1976, genre: nil, duration: nil)
+        )
+    }
+
+    private static let hits = [
+        1: hit("album|patti smith|horses", album: "Horses", tracks: ["Gloria", "Redondo Beach", "Birdland"]),
+        2: hit("album|patti smith|radio ethiopia", album: "Radio Ethiopia", tracks: ["Ask the Angels", "Poppies"])
+    ]
+
+    @Test func songAnswerKeepsOrderAndDiscOfTheAlbum() {
+        let songs: [MusicSongMatcher.Song] = [
+            .init(number: 2, title: "Poppies"), .init(number: 1, title: "Birdland"),
+            .init(number: 2, title: "Poppies"), .init(number: 3, title: "Fehlt")
+        ]
+        let candidates = MusicPlaylistBuilder.candidates(songs: songs, hits: Self.hits)
+        #expect(candidates.map(\.title) == ["Poppies", "Birdland"])
+        // Gleicher Schlüssel wie beim Hinzufügen aus Suche oder Vorschau – sonst kämen Songs doppelt.
+        #expect(candidates.map(\.trackDisc) == [1, 1])
+        #expect(candidates.first?.membershipKey == MediaCollectionCandidate.song(Self.hits[2]!.tracks[1], of: Self.hits[2]!).membershipKey)
+    }
+
+    @Test func albumAnswerAddsAllSongsAlbumByAlbum() {
+        let candidates = MusicPlaylistBuilder.candidates(albums: [2, 1, 2], hits: Self.hits)
+        #expect(candidates.map(\.title) == ["Ask the Angels", "Poppies", "Gloria", "Redondo Beach", "Birdland"])
+        let many = Array(repeating: 1, count: 30) + [2]
+        #expect(MusicPlaylistBuilder.candidates(albums: many, hits: Self.hits).count == 3)
+    }
+
+    @Test func suggestsTheQuestionAsName() {
+        #expect(MusicPlaylistBuilder.playlistName(for: "  Welche Songs von The Smiths empfiehlst du mir?  ")
+            == "Welche Songs von The Smiths empfiehlst du mir")
+        let long = MusicPlaylistBuilder.playlistName(for: "Can you recommend me some of the most underrated Depeche Mode songs from the nineties?")
+        #expect(long == "Can you recommend me some of the most underrated Depeche …")
+        #expect(long.count <= 62)
+    }
+}

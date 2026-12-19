@@ -228,10 +228,8 @@ struct MediaCollectionNameSheet: View {
             TextField("Name", text: $name)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(submit)
-            if let title = prompt.pendingTitle, !prompt.pending.isEmpty {
-                Text(prompt.pending.count == 1
-                     ? String(localized: "“\(title)” will be added.")
-                     : String(localized: "“\(title)” will be added – \(prompt.pending.count) songs."))
+            if let hint = pendingHint {
+                Text(hint)
                     .font(.hint)
                     .foregroundStyle(.secondary)
             }
@@ -246,7 +244,17 @@ struct MediaCollectionNameSheet: View {
         }
         .padding(20)
         .frame(width: 380)
-        .onAppear { name = prompt.renaming?.name ?? "" }
+        .onAppear { name = prompt.renaming?.name ?? prompt.suggestedName ?? "" }
+    }
+
+    /// Was hinzukommt: „„Paranoid“ wird hinzugefügt – 8 Songs.“ bzw. „8 Songs werden hinzugefügt.“
+    private var pendingHint: String? {
+        let count = prompt.pending.count
+        guard count > 0 else { return nil }
+        if let title = prompt.pendingTitle {
+            return count == 1 ? String(localized: "“\(title)” will be added.") : String(localized: "“\(title)” will be added – \(count) songs.")
+        }
+        return count == 1 ? String(localized: "1 song will be added.") : String(localized: "\(count) songs will be added.")
     }
 
     private var title: String {

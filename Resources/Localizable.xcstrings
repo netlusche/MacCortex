@@ -538,6 +538,16 @@
         }
       }
     },
+    "%lld songs will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Songs werden hinzugefügt."
+          }
+        }
+      }
+    },
     "%lld subcategories" : {
       "localizations" : {
         "de" : {
@@ -850,6 +860,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Song"
+          }
+        }
+      }
+    },
+    "1 song will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Song wird hinzugefügt."
           }
         }
       }
@@ -6768,6 +6788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Speichern und prüfen"
+          }
+        }
+      }
+    },
+    "Save as Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Playlist speichern"
           }
         }
       }

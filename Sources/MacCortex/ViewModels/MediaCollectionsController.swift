@@ -38,6 +38,8 @@ final class MediaCollectionsController {
         var pending: [MediaCollectionCandidate] = []
         /// Name dessen, was hinzukommt (Song, Album oder Film) – für den Hinweis im Dialog.
         var pendingTitle: String?
+        /// Vorschlag für den Namen (z. B. die Frage im Chat).
+        var suggestedName: String?
     }
 
     @ObservationIgnored private let store: CollectionStore?
@@ -160,8 +162,11 @@ final class MediaCollectionsController {
 
     // MARK: Sammlungen anlegen, umbenennen, löschen
 
-    func promptNew(_ kind: MediaCollectionKind, adding candidates: [MediaCollectionCandidate] = [], title: String? = nil) {
-        namePrompt = NamePrompt(kind: kind, pending: candidates, pendingTitle: title)
+    func promptNew(
+        _ kind: MediaCollectionKind, adding candidates: [MediaCollectionCandidate] = [], title: String? = nil,
+        suggestedName: String? = nil
+    ) {
+        namePrompt = NamePrompt(kind: kind, pending: candidates, pendingTitle: title, suggestedName: suggestedName)
     }
 
     func promptRename(_ collection: MediaCollection) {

@@ -71,7 +71,8 @@ struct ChatTurnView: View {
                                 sources: files, cited: ChatPrompt.citedNumbersInOrder(in: turn.text),
                                 isFinal: !turn.isInProgress
                             ),
-                            offeredCount: files.count, matchCount: music.matchCount
+                            offeredCount: files.count, matchCount: music.matchCount,
+                            canSave: !turn.isInProgress
                         )
                     } else if !files.isEmpty {
                         SourceList(
@@ -364,19 +365,30 @@ private struct MusicSourceList: View {
     /// So viele passende Alben lagen dem Modell vor (höchstens 250).
     let offeredCount: Int
     let matchCount: Int
+    /// „Als Playlist speichern“ anbieten – erst, wenn die Antwort fertig ist.
+    let canSave: Bool
     @State private var expanded = false
 
     var body: some View {
         if !selection.albums.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
-                    Text("From Your Collection")
-                        .font(.detail.weight(.semibold))
-                    Text(summary)
-                        .font(.detail)
-                        .help("These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question.")
+                    HStack(spacing: 6) {
+                        Text("From Your Collection")
+                            .font(.detail.weight(.semibold))
+                        Text(summary)
+                            .font(.detail)
+                            .help("These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question.")
+                    }
+                    .foregroundStyle(.secondary)
+                    // Nur genannte Alben, nicht ganze Bestandslisten.
+                    if canSave, selection.isCited, selection.albums.count <= MusicPlaylistBuilder.maxAlbums {
+                        Spacer(minLength: 8)
+                        SaveAsPlaylistButton(
+                            turnID: turnID, content: .albums(selection.albums.map(\.number)), sources: selection.albums
+                        )
+                    }
                 }
-                .foregroundStyle(.secondary)
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(selection.shown(expanded: expanded)) { source in
                         MusicSourceRow(turnID: turnID, source: source)
@@ -442,7 +454,7 @@ private struct MusicSongSection: View {
                 selection: MusicSourceSelection(
                     sources: sources, cited: ChatPrompt.citedNumbersInOrder(in: text), isFinal: true
                 ),
-                offeredCount: sources.count, matchCount: matchCount
+                offeredCount: sources.count, matchCount: matchCount, canSave: true
             )
         }
     }
@@ -450,12 +462,16 @@ private struct MusicSongSection: View {
     private func songList(_ songs: [MusicSongMatcher.Song]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                Text("Songs From Your Collection")
-                    .font(.detail.weight(.semibold))
-                Text(songs.count == 1 ? "· 1 song" : "· \(songs.count) songs")
-                    .font(.detail)
+                HStack(spacing: 6) {
+                    Text("Songs From Your Collection")
+                        .font(.detail.weight(.semibold))
+                    Text(songs.count == 1 ? "· 1 song" : "· \(songs.count) songs")
+                        .font(.detail)
+                }
+                .foregroundStyle(.secondary)
+                Spacer(minLength: 8)
+                SaveAsPlaylistButton(turnID: turnID, content: .songs(songs), sources: sources)
             }
-            .foregroundStyle(.secondary)
             LazyVStack(alignment: .leading, spacing: 6) {
                 ForEach(expanded ? songs : Array(songs.prefix(MusicSourceSelection.visibleCount)), id: \.self) { song in
                     if let source = sources.first(where: { $0.number == song.number }) {
@@ -480,6 +496,63 @@ private struct MusicSongSection: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+/// „Als Playlist speichern“ über der Song- bzw. Albenliste einer Musik-Antwort: dasselbe Menü wie überall
+/// (neue Playlist oder bestehende, mit Häkchen bzw. „3 von 8“). Die Alben werden dafür einmal geladen.
+private struct SaveAsPlaylistButton: View {
+    enum Content: Hashable {
+        /// Erkannte Songs in der Reihenfolge der Antwort.
+        case songs([MusicSongMatcher.Song])
+        /// Nummern der genannten Alben.
+        case albums([Int])
+    }
+
+    @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
+    let turnID: ChatTurn.ID
+    let content: Content
+    let sources: [ChatSource]
+    @State private var candidates: [MediaCollectionCandidate]?
+
+    var body: some View {
+        AddToMediaCollectionMenu(
+            candidates: candidates, title: String(localized: "Save as Playlist"), itemTitle: nil, style: .header,
+            suggestedName: chat.question(answeredBy: turnID).map(MusicPlaylistBuilder.playlistName(for:))
+        )
+        .task(id: content) {
+            candidates = nil
+            candidates = await load()
+        }
+    }
+
+    private var numbers: [Int] {
+        switch content {
+        case .songs(let songs):
+            var seen = Set<Int>()
+            return songs.map(\.number).filter { seen.insert($0).inserted }
+        case .albums(let numbers):
+            return Array(numbers.prefix(MusicPlaylistBuilder.maxAlbums))
+        }
+    }
+
+    /// Alben zugleich laden – jedes prüft die Erreichbarkeit seiner Fundorte.
+    private func load() async -> [MediaCollectionCandidate] {
+        let paths = numbers.compactMap { number in sources.first { $0.number == number }.map { (number, $0.path) } }
+        let media = media
+        let hits = await withTaskGroup(of: (Int, MediaHit?).self) { group in
+            for (number, path) in paths {
+                group.addTask { (number, await media.hit(forPath: path)) }
+            }
+            var result: [Int: MediaHit] = [:]
+            for await (number, hit) in group { result[number] = hit }
+            return result
+        }
+        switch content {
+        case .songs(let songs): return MusicPlaylistBuilder.candidates(songs: songs, hits: hits)
+        case .albums(let numbers): return MusicPlaylistBuilder.candidates(albums: numbers, hits: hits)
+        }
     }
 }
 
