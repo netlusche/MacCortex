@@ -332,6 +332,16 @@
         }
       }
     },
+    "%lld films will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Filme werden hinzugefügt."
+          }
+        }
+      }
+    },
     "%lld folders" : {
       "localizations" : {
         "de" : {
@@ -830,6 +840,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Film"
+          }
+        }
+      }
+    },
+    "1 film will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Film wird hinzugefügt."
           }
         }
       }

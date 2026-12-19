@@ -262,6 +262,9 @@ struct MediaCollectionNameSheet: View {
         if let title = prompt.pendingTitle {
             return count == 1 ? String(localized: "“\(title)” will be added.") : String(localized: "“\(title)” will be added – \(count) songs.")
         }
+        if prompt.kind == .films {
+            return count == 1 ? String(localized: "1 film will be added.") : String(localized: "\(count) films will be added.")
+        }
         return count == 1 ? String(localized: "1 song will be added.") : String(localized: "\(count) songs will be added.")
     }
 
