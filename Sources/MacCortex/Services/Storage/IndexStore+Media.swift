@@ -312,7 +312,8 @@ extension IndexStore {
 
     /// Filme (Name aus Datei- bzw. Ordnername), für die noch nicht bei TMDb gesucht wurde.
     /// Stand der TMDb-Suche – steigt er, werden „nicht gefundene“ Filme einmal neu gesucht.
-    static let filmSearchVersion = 2
+    /// 2: Umlaute in üblicher Form · 3: Zusätze im Titel entfernt, genauer Titel mit anderem Jahr → Vorschlag.
+    static let filmSearchVersion = 3
 
     /// Einmal je neuem Suchstand: „nicht gefundene“ Filme vergessen, damit der nächste Abgleich sie neu sucht.
     /// Von Hand gesetzte, abgelehnte und gefundene Zuordnungen bleiben. Gibt die Zahl zurück.
@@ -394,7 +395,8 @@ extension IndexStore {
 
     /// Einträge mit unsicherer Zuordnung („Filme prüfen“) samt vermuteter TMDb-Nummer.
     func filmsToReview() throws -> [(itemID: Int64, guess: Int?)] {
-        let review = try filmLinks().filter { $0.value.status == "review" }
+        // Unsichere Vorschläge und nicht gefundene Filme (ohne Vorschlag – zum Suchen oder „ohne Angaben“).
+        let review = try filmLinks().filter { $0.value.status == "review" || $0.value.status == "notFound" }
         guard !review.isEmpty else { return [] }
         let statement = try database.prepare("""
             SELECT l.item_id, l.path FROM media_locations l JOIN media_libraries b ON b.id = l.library_id

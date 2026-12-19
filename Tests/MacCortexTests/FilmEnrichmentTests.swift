@@ -70,8 +70,11 @@ struct FilmEnrichmentTests {
         #expect(FilmMatcher.decide(title: "Alien", year: 1979, results: results) == .matched(348))
         #expect(FilmMatcher.decide(title: "Alien", year: 1980, results: results) == .matched(348))   // Jahr ±1
         // Titel passt nicht genau, Jahr schon → prüfen.
-        #expect(FilmMatcher.decide(title: "Alien Director's Cut", year: 1979, results: results) == .review(348))
-        #expect(FilmMatcher.decide(title: "Alien", year: 2005, results: results) == .notFound)
+        #expect(FilmMatcher.decide(title: "Das Alien", year: 1979, results: results) == .review(348))
+        // Fassung im Namen fällt weg → eindeutig.
+        #expect(FilmMatcher.decide(title: "Alien Director's Cut", year: 1979, results: results) == .matched(348))
+        // Genauer Titel, anderes Jahr → prüfen statt „nicht gefunden“.
+        #expect(FilmMatcher.decide(title: "Alien", year: 2005, results: results) == .review(348))
         #expect(FilmMatcher.decide(title: "Gibt es nicht", year: 1999, results: []) == .notFound)
 
         // Remakes: gleicher Titel, verschiedene Jahre → das Jahr entscheidet.
@@ -84,6 +87,22 @@ struct FilmEnrichmentTests {
     }
 
     // MARK: Client
+
+    @Test func searchTitlesDropFileNameExtras() {
+        #expect(FilmMatcher.searchTitle("Bohemian Rhapsody (1080p HD)") == ("Bohemian Rhapsody", nil))
+        #expect(FilmMatcher.searchTitle("Ferris macht blau (Teenagerkomödie, USA 1986)") == ("Ferris macht blau", 1986))
+        #expect(FilmMatcher.searchTitle("The Tourist (USA 2010)") == ("The Tourist", 2010))
+        #expect(FilmMatcher.searchTitle("Harry Potter -5- und der Orden des Phönix").title == "Harry Potter und der Orden des Phönix")
+        #expect(FilmMatcher.searchTitle("Harry Potter -7.2- und die Heiligtümer des Todes - Teil 2").title
+            == "Harry Potter und die Heiligtümer des Todes - Teil 2")
+        #expect(FilmMatcher.searchTitle("Charlotte Link - Das andere Kind -1-").title == "Charlotte Link - Das andere Kind")
+        #expect(FilmMatcher.searchTitle("Robin Hood - Directors Cut").title == "Robin Hood")
+        #expect(FilmMatcher.searchTitle("Alien").title == "Alien")
+        #expect(FilmMatcher.searchTitle("2032 - Eine deutsche Dystopie").title == "2032 - Eine deutsche Dystopie")
+        // Genauer Titel nach dem Entfernen → eindeutig.
+        let results = try! TMDbClient.decodeSearch(Data(Fixtures.alienSearch.utf8))
+        #expect(FilmMatcher.decide(title: "Alien (1080p HD)", year: 1979, results: results) == .matched(348))
+    }
 
     /// Dateinamen vom NAS: „Zuru\u{0308}ck“ (zerlegt) – gesucht wird „Zurück“ in üblicher Form.
     @Test func clientSearchesPrecomposedTitles() async throws {

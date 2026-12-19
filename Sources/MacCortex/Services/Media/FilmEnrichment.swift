@@ -11,7 +11,10 @@ enum FilmMatcher {
     }
 
     static func decide(title: String, year: Int?, results: [TMDbSearchResult]) -> Decision {
-        let wanted = Set([title, shortTitle(title)].compactMap { $0 }.map(MediaNaming.normalized))
+        let search = searchTitle(title)
+        let wanted = Set([title, shortTitle(title), search.title, shortTitle(search.title)].compactMap { $0 }
+            .map(MediaNaming.normalized))
+        let year = year ?? search.year
         func titleMatches(_ result: TMDbSearchResult) -> Bool {
             [result.title, result.originalTitle].contains { wanted.contains(MediaNaming.normalized($0)) }
         }
@@ -26,8 +29,30 @@ enum FilmMatcher {
             let sameYear = exact.filter { $0.year == year }
             return sameYear.count == 1 ? .matched(sameYear[0].id) : .review(exact[0].id)
         }
+        // Genauer Titel, aber anderes Jahr („Das Boot (1985)“ – bei TMDb 1981): zum Prüfen statt „nicht gefunden“.
+        if let titled = results.first(where: titleMatches) { return .review(titled.id) }
         if let first = results.first, yearFits(first) { return .review(first.id) }
         return .notFound
+    }
+
+    /// Titel für die Suche ohne Zusätze aus dem Dateinamen: „Bohemian Rhapsody (1080p HD)“ → „Bohemian Rhapsody“,
+    /// „Ferris macht blau (Teenagerkomödie, USA 1986)“ → „Ferris macht blau“ (und 1986), „Harry Potter -5- und der
+    /// Orden des Phönix“ → „Harry Potter und der Orden des Phönix“, „Robin Hood - Directors Cut“ → „Robin Hood“.
+    static func searchTitle(_ title: String) -> (title: String, year: Int?) {
+        var text = title
+        var year: Int?
+        // Klammern: Jahr merken, Inhalt entfernen.
+        while let open = text.firstIndex(of: "("), let close = text[open...].firstIndex(of: ")") {
+            let inside = String(text[text.index(after: open)..<close])
+            if year == nil, let match = inside.firstMatch(of: /(19|20)\d\d/), let found = Int(match.output.0) { year = found }
+            text.removeSubrange(open...close)
+        }
+        // Teilnummern zwischen Bindestrichen („-5-“, „-7.2-“).
+        text = text.replacing(/\s-\d+(\.\d+)?-(\s|$)/, with: " ")
+        // Fassungen.
+        text = text.replacing(/(?i)[\s\-–]*(director'?s cut|extended( edition)?|uncut|kinofassung)\s*$/, with: "")
+        text = text.replacing(/\s{2,}/, with: " ").trimmingCharacters(in: CharacterSet(charactersIn: " -–"))
+        return (text.isEmpty ? title : text, year)
     }
 
     /// „Alien - Das unheimliche Wesen aus einer fremden Welt“ → „Alien“ (deutsche Untertitel im Dateinamen).
@@ -63,7 +88,8 @@ struct FilmEnrichment: Sendable {
             try Task.checkCancellation()
             await progress(index, pending.count)
             do {
-                let results = try await client.search(title: film.title, year: film.year)
+                let search = FilmMatcher.searchTitle(film.title)
+                let results = try await client.search(title: search.title, year: film.year ?? search.year)
                 switch FilmMatcher.decide(title: film.title, year: film.year, results: results) {
                 case .matched(let id):
                     try await ensureMovie(id)
