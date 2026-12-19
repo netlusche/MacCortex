@@ -38,6 +38,10 @@ struct RealIndexMusicTests {
             "Welche Singles habe ich?",
             "Which singles do I have?",
             "Welche Greatest Hits habe ich?",
+            "Mach mir eine Playlist zum Autofahren",
+            "Welche Songs von Depeche Mode habe ich?",
+            "Recommend some punk tracks",
+            "Whic New Ordersongs do you recommend?",
             "What are the best punk albums?"
         ]
         for question in questions {
@@ -56,7 +60,16 @@ struct RealIndexMusicTests {
             let chosen = MusicCandidates.diversified(matches, request: request, using: &generator)
             print("MUSIK ·", question, "→ genres", request.genres, "artists", request.artists,
                   "years", request.firstYear ?? 0, "wish", request.wish, "| passend", matches.count, "| Auswahl", chosen.count)
-            for album in chosen.prefix(6) { print("   ", album.line) }
+            if request.wantsSongs == true {
+                // Songs: Titellisten innerhalb des Budgets (wie im Chat).
+                let tracks = try await store.musicTracks(itemIDs: chosen.map(\.itemID))
+                let lines = chosen.map { MusicCandidates.songLine($0, tracks: tracks[$0.itemID] ?? []) }
+                let characters = lines.reduce(0) { $0 + $1.count }
+                print("   Songs: \(chosen.count) Alben, \(characters) Zeichen, ohne Titel: \(chosen.filter { tracks[$0.itemID] == nil }.count)")
+                for line in lines.prefix(2) { print("   ", line) }
+            } else {
+                for album in chosen.prefix(6) { print("   ", album.line) }
+            }
             if matches.count > chosen.count { print(MusicCandidates.overview(of: matches, request: request)) }
         }
     }

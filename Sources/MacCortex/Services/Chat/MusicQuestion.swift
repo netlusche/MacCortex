@@ -17,7 +17,7 @@ struct MusicRequest: Codable, Sendable, Equatable {
     var includesLive = false
     var includesCompilations = false
     /// Nur bestimmte Zusammenstellungen: „Punk Compilations“ → Sampler, „Greatest Hits“ → Best-ofs,
-    /// „Singles“ → Best-ofs und einzelne Singles.
+    /// „Singles“ → Singles, Maxis und Singles-Sammlungen.
     var onlyCompilations: [CompilationKind]?
     /// „die besten“, „empfehlenswert“, „Klassiker“: alle passenden Alben vorlegen, nicht nur eine Auswahl.
     var wantsBest: Bool?
@@ -26,6 +26,9 @@ struct MusicRequest: Codable, Sendable, Equatable {
     /// „Kannst du mir alle auflisten?“: alle passenden Alben, auch schon genannte. Gilt nur für diese Frage
     /// (wird bei Folgefragen nicht geerbt).
     var listsAll: Bool?
+    /// „Welche Songs von The Smiths empfiehlst du?“, „Mach mir eine Playlist“: einzelne Songs statt Alben –
+    /// das Modell bekommt die Titellisten.
+    var wantsSongs: Bool?
 
     var hasCriteria: Bool { !genres.isEmpty || !artists.isEmpty || firstYear != nil || !wish.isEmpty }
 }
@@ -66,6 +69,14 @@ enum MusicQuestion {
         "compilation", "compilations", "kompilation", "kompilationen", "sampler", "samplers", "track", "tracks",
         "tune", "tunes"
     ]
+    /// Fragen nach einzelnen Songs. „titel“ und „stueck“ nur in Musikfragen – allein sind sie keine
+    /// („Welchen Titel hat meine Diplomarbeit?“).
+    static let songWords: Set<String> = [
+        "song", "songs", "lied", "lieder", "liedern", "playlist", "playlists", "track", "tracks", "tune", "tunes",
+        "titel", "stueck", "stuecke", "stuecken", "stuck", "stucke"
+    ]
+    /// Fragen nach Alben – schalten in einer Folgefrage den Song-Modus wieder aus.
+    static let albumWords: Set<String> = ["album", "alben", "albums", "platte", "platten", "lp", "lps", "scheibe", "scheiben"]
     static let suggestWords: Set<String> = [
         "vorschlagen", "vorschlaege", "vorschlage", "vorschlag", "empfehlen", "empfehlung", "empfehlungen", "empfiehl",
         "recommend", "recommendation", "recommendations", "suggest", "suggestion", "suggestions", "tipp", "tipps",
@@ -132,7 +143,7 @@ enum MusicQuestion {
         "samplers", "singles"
     ]
     static let stopWords: Set<String> = [
-        "ich", "du", "mir", "mich", "mein", "meine", "meiner", "meinen", "meinem", "dir", "dich", "wir", "uns", "man",
+        "mach", "mache", "machen", "machst", "make", "ich", "du", "mir", "mich", "mein", "meine", "meiner", "meinen", "meinem", "dir", "dich", "wir", "uns", "man",
         "der", "die", "das", "den", "dem", "des", "ein", "eine", "einen", "einem", "einer", "und", "oder", "aber",
         "zu", "zum", "zur", "fuer", "fur", "von", "vom", "mit", "aus", "in", "im", "auf", "an", "am", "bei", "nach",
         "kannst", "koenntest", "konntest", "kann", "koennte", "konnte", "wuerde", "wurde", "moechte", "mochte",
@@ -168,7 +179,7 @@ enum MusicQuestion {
     static func analyze(
         _ question: String, vocabulary: MusicVocabulary, previous: MusicRequest? = nil, isFollowUp: Bool = false
     ) -> MusicRequest? {
-        let normalized = transliterated(question)
+        let normalized = splittingCompounds(transliterated(question))
         let tokens = normalized.split(separator: " ").map(String.init)
         guard !tokens.isEmpty, tokens.allSatisfy({ !documentWords.contains($0) }) else { return nil }
         let padded = " " + normalized + " "
@@ -214,6 +225,8 @@ enum MusicQuestion {
             request.listsAll = true
             request.wantsOverview = true
         }
+        let asksForSongs = tokens.contains(where: songWords.contains)
+        if asksForSongs { request.wantsSongs = true }
 
         // Übrige Wörter: Wunsch für die Suche nach Bedeutung.
         let known = Set(request.genres.flatMap { $0.split(separator: " ").map(String.init) })
@@ -223,7 +236,7 @@ enum MusicQuestion {
             token.count > 2 && !stopWords.contains(token) && !musicWords.contains(token) && !suggestWords.contains(token)
                 && !known.contains(token) && numberWords[token] == nil && !isYearToken(token)
                 && !liveWords.contains(token) && !compilationWords.contains(token) && !lookupWords.contains(token)
-                && !listAllWords.contains(token)
+                && !listAllWords.contains(token) && !songWords.contains(token)
         }.joined(separator: " ")
 
         // „Was habe ich von Depeche Mode?“ – Künstler aus der Sammlung und eine Frage nach dem Bestand.
@@ -257,6 +270,12 @@ enum MusicQuestion {
         if request.wantsBest == true { merged.wantsBest = true }
         if request.wantsOverview == true { merged.wantsOverview = true }
         merged.listsAll = request.listsAll
+        // „Und welche Alben?“ nach Songs: zurück zu Alben; sonst bleibt es bei Songs.
+        if asksForSongs {
+            merged.wantsSongs = true
+        } else if tokens.contains(where: albumWords.contains) {
+            merged.wantsSongs = nil
+        }
         return merged
     }
 
@@ -276,7 +295,7 @@ enum MusicQuestion {
     /// Bezieht sich die Frage auf die vorige Musik-Antwort („Noch andere?“, „Etwas Ruhigeres?“)?
     static func isFollowUp(_ question: String) -> Bool {
         if ChatPrompt.dependsOnPrevious(question) { return true }
-        let words = Set(transliterated(question).split(separator: " ").map(String.init))
+        let words = Set(splittingCompounds(transliterated(question)).split(separator: " ").map(String.init))
         let markers: Set<String> = [
             "noch", "andere", "anderes", "anderen", "weitere", "weiteres", "mehr", "aehnlich", "aehnliches",
             "stattdessen", "sonst", "other", "another", "more", "similar", "else", "instead"
@@ -287,8 +306,24 @@ enum MusicQuestion {
         guard !words.isDisjoint(with: listAllWords) else { return false }
         return words.allSatisfy { word in
             word.count <= 2 || listAllWords.contains(word) || stopWords.contains(word) || musicWords.contains(word)
-                || suggestWords.contains(word) || lookupWords.contains(word) || numberWords[word] != nil
+                || suggestWords.contains(word) || lookupWords.contains(word) || songWords.contains(word)
+                || numberWords[word] != nil
         }
+    }
+
+    /// Wortenden, die abgetrennt werden („ordersongs“ → „order songs“, „hintergrundmusik“ → „hintergrund musik“).
+    /// Nicht „lied“, „album“, „platte“: „Mitglied“, „Fotoalbum“, „Festplatte“.
+    static let compoundEndings = ["songs", "tracks", "musik"]
+
+    /// Zusammengeschriebene Song- und Musikwörter trennen – mindestens 3 Buchstaben davor.
+    static func splittingCompounds(_ normalized: String) -> String {
+        normalized.split(separator: " ").map { token -> String in
+            let word = String(token)
+            for ending in compoundEndings where word.hasSuffix(ending) && word.count >= ending.count + 3 {
+                return String(word.dropLast(ending.count)) + " " + ending
+            }
+            return word
+        }.joined(separator: " ")
     }
 
     /// Klein, ohne Akzente, Umlaute als ae/oe/ue, nur Buchstaben und Ziffern.

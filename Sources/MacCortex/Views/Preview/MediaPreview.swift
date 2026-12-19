@@ -11,7 +11,11 @@ struct MediaPreview: View {
     /// Große Vorschau: Cover neben den Angaben, mehr Platz.
     var wide = false
 
+    /// Kennung der Zeile des markierten Titels – zum Hinscrollen.
+    private static let matchedTrackID = "matched-track"
+
     var body: some View {
+        ScrollViewReader { proxy in
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
@@ -37,6 +41,7 @@ struct MediaPreview: View {
                                     .padding(.bottom, 2)
                             }
                             TrackRow(hit: hit, track: track, number: track.number ?? index + 1)
+                                .id(hit.matchedTrack == track ? Self.matchedTrackID : "track-\(index)")
                         }
                     }
                 } else if hit.kind == .film, hit.tracks.count > 1 {
@@ -50,6 +55,12 @@ struct MediaPreview: View {
             .padding(wide ? 28 : 16)
             .frame(maxWidth: wide ? 760 : .infinity, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+        // Markierter Titel (Suche nach einem Lied, Song aus dem Chat): in die Mitte holen.
+        .task(id: hit.matchedTrack?.title) {
+            guard hit.matchedTrack != nil else { return }
+            proxy.scrollTo(Self.matchedTrackID, anchor: .center)
+        }
         }
         .sheet(isPresented: $isMatching) { FilmMatchSheet(hit: hit) }
     }

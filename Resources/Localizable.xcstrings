@@ -5618,6 +5618,16 @@
         }
       }
     },
+    "Play Song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song abspielen"
+          }
+        }
+      }
+    },
     "Play This Track" : {
       "localizations" : {
         "de" : {
@@ -6980,6 +6990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angaben wurden teilweise von einem lokalen Sprachmodell aus den Dokumenten übernommen."
+          }
+        }
+      }
+    },
+    "Songs From Your Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Songs aus deiner Sammlung"
           }
         }
       }
@@ -8981,12 +9001,32 @@
         }
       }
     },
+    "· %lld songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld Songs"
+          }
+        }
+      }
+    },
     "· 1 matching album" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "· 1 passendes Album"
+          }
+        }
+      }
+    },
+    "· 1 song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 1 Song"
           }
         }
       }

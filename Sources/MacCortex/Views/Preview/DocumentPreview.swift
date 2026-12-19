@@ -42,7 +42,8 @@ private struct MediaPreviewLoader<Fallback: View>: View {
     @State private var loaded: (key: String, hit: MediaHit?)?
 
     private var key: String {
-        target.path + "|" + media.libraries.map { "\($0.id):\($0.isAvailable)" }.joined(separator: ",")
+        // Mit den Begriffen: Ein anderer Song desselben Albums (Chat) wird neu markiert.
+        target.path + "|" + target.terms.joined(separator: " ") + "|" + media.libraries.map { "\($0.id):\($0.isAvailable)" }.joined(separator: ",")
     }
 
     var body: some View {

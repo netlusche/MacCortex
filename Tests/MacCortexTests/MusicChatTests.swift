@@ -243,7 +243,7 @@ struct MusicChatTests {
         #expect(message.contains("gewünscht: 3"))
         #expect(message.contains("[1] Saxon – Wheels Of Steel (1980) · Heavy Metal"))
         #expect(message.hasSuffix("Frage: Heavy Metal?"))
-        #expect(MusicPrompt.systemPrompt.contains("Nenne kein Album, das nicht in der Liste steht"))
+        #expect(MusicPrompt.systemPrompt.contains("Nenne kein Album und keinen Song, der nicht in der Liste steht"))
     }
 
     @Test func contextCollectsRecommendedAlbums() {
@@ -556,5 +556,122 @@ struct MusicSourceSelectionTests {
         let selection = MusicSourceSelection(sources: Self.sources, cited: Array((1...10).reversed()), isFinal: true)
         #expect(selection.hasMore)
         #expect(selection.shown(expanded: false).map(\.number) == [10, 9, 8, 7, 6, 5, 4, 3])
+    }
+}
+
+/// Songfragen: Erkennung, Titellisten, Prompt und die Songs in der Antwort.
+@Suite("Musik im Chat – Songs")
+struct MusicSongTests {
+    private static func album(
+        _ id: Int64, _ artist: String?, _ title: String, year: Int? = nil, genre: String? = nil
+    ) -> MusicAlbum {
+        MusicAlbum(itemID: id, title: title, artist: artist, year: year, genre: genre, path: "/m/\(id)")
+    }
+
+    private static let albums = MusicCandidates.prepared([
+        album(1, "The Smiths", "The World Won't Listen", year: 1987, genre: "Indie Rock"),
+        album(2, "The Smiths", "Meat Is Murder", year: 1985, genre: "Indie Rock"),
+        album(3, "The Clash", "London Calling", year: 1979, genre: "Punk"),
+        album(4, "New Order", "Substance", year: 1987, genre: "New Wave")
+    ])
+    private static let vocabulary = MusicCandidates.vocabulary(albums)
+
+    private func analyze(_ question: String, after previous: MusicRequest? = nil) -> MusicRequest? {
+        MusicQuestion.analyze(
+            question, vocabulary: Self.vocabulary, previous: previous,
+            isFollowUp: previous != nil && MusicQuestion.isFollowUp(question)
+        )
+    }
+
+    @Test func detectsSongQuestionsInGermanAndEnglish() throws {
+        let german = try #require(analyze("Welche Songs von The Smiths empfiehlst du mir?"))
+        #expect(german.wantsSongs == true && german.artists == ["The Smiths"])
+        let english = try #require(analyze("Which Smiths songs do you recommend?"))
+        #expect(english.wantsSongs == true && english.artists == ["The Smiths"])
+        #expect(try #require(analyze("Mach mir eine Playlist mit Punk")).wantsSongs == true)
+        #expect(try #require(analyze("Welche Lieder von The Clash habe ich?")).wantsSongs == true)
+        #expect(try #require(analyze("Recommend some punk tracks")).wantsSongs == true)
+        // Alben bleiben Alben; „Titel“ allein ist keine Musikfrage.
+        #expect(try #require(analyze("Welche Punk-Alben habe ich?")).wantsSongs == nil)
+        #expect(analyze("Welchen Titel hat meine Diplomarbeit?") == nil)
+        #expect(try #require(analyze("Welche Songs von The Smiths empfiehlst du mir?")).wish.isEmpty)
+    }
+
+    @Test func compoundSongWordsAreSplit() throws {
+        let newOrder = try #require(analyze("Whic New Ordersongs do you recommend?"))
+        #expect(newOrder.wantsSongs == true && newOrder.artists == ["New Order"])
+        let smiths = try #require(analyze("Welche Smithssongs empfiehlst du?"))
+        #expect(smiths.wantsSongs == true && smiths.artists == ["The Smiths"])
+        #expect(analyze("Ich suche Hintergrundmusik zum Arbeiten") != nil)
+        #expect(analyze("Some punktracks please") != nil)
+        // Gegenproben: keine Musikfragen.
+        #expect(analyze("Wo ist mein Fotoalbum?") == nil)
+        #expect(analyze("Liste der Vereinsmitglieder") == nil)
+        #expect(analyze("Meine Festplatte ist voll") == nil)
+        #expect(MusicQuestion.splittingCompounds("ordersongs songs hintergrundmusik musik") == "order songs songs hintergrund musik musik")
+    }
+
+    @Test func followUpsKeepOrLeaveSongs() throws {
+        let songs = try #require(analyze("Welche Songs von The Smiths empfiehlst du mir?"))
+        #expect(try #require(analyze("Noch mehr?", after: songs)).wantsSongs == true)
+        #expect(try #require(analyze("More?", after: songs)).wantsSongs == true)
+        #expect(try #require(analyze("Kannst du mir alle Titel auflisten?", after: songs)).wantsSongs == true)
+        #expect(try #require(analyze("Und welche Alben?", after: songs)).wantsSongs == nil)
+        let albums = try #require(analyze("Welche Punk-Alben habe ich?"))
+        #expect(try #require(analyze("Und welche Songs davon?", after: albums)).wantsSongs == true)
+    }
+
+    @Test func songQuestionsGetFewerAlbumsWithTrackLists() {
+        let many = (1...30).map { Self.album(Int64(100 + $0), "Band \($0)", "Album \($0)", year: 1980 + $0, genre: "Punk") }
+        var generator = SystemRandomNumberGenerator()
+        let chosen = MusicCandidates.diversified(many, request: MusicRequest(wantsSongs: true), using: &generator)
+        #expect(chosen.count == MusicCandidates.maxSongAlbums)
+
+        let album = Self.album(1, "Saxon", "Wheels Of Steel", year: 1980)
+        #expect(MusicCandidates.songLine(album, tracks: []) == "Saxon – Wheels Of Steel (1980)")
+        let tracks = (1...30).map { "Song \($0)" }
+        let line = MusicCandidates.songLine(album, tracks: tracks)
+        #expect(line.hasPrefix("Saxon – Wheels Of Steel (1980)\n    Titel: Song 1; Song 2;"))
+        #expect(line.contains("Song 25; … (30 Titel insgesamt)") && !line.contains("Song 26"))
+    }
+
+    @Test func promptAsksForSongsOnlyInSongMode() {
+        let sources = [ChatSource(number: 1, path: "/m/1", location: nil, text: "The Smiths – Meat Is Murder (1985)\n    Titel: Barbarism Begins At Home", score: 0)]
+        let songs = MusicPrompt.contextMessage(question: "Songs?", sources: sources, matchCount: 1, request: MusicRequest(wantsSongs: true))
+        #expect(songs.contains("hier alle, jeweils mit Titelliste:"))
+        #expect(songs.contains(MusicPrompt.songInstructions))
+        let albums = MusicPrompt.contextMessage(question: "Alben?", sources: sources, matchCount: 1, request: MusicRequest())
+        #expect(!albums.contains(MusicPrompt.songInstructions))
+        #expect(MusicPrompt.systemPrompt.contains("Songs nur aus ihren Titellisten"))
+    }
+
+    @Test func findsRecommendedSongsInTheAnswer() {
+        let answer = """
+            Hier ein paar Songs:
+            1. „How Soon Is Now?“ – The Smiths (Meat Is Murder) [2] – hypnotisch.
+            2. **Ask** – The Smiths (The World Won't Listen) [1]
+            Ask yourself why Panic is so great.
+            3. „Panic“ – The Smiths [1], dazu „London“ [1]
+            - Ask Me Twice von The Smiths [1]
+            """
+        let tracks = [1: ["Panic", "Ask", "London", "Ask Me Twice"], 2: ["How Soon Is Now_", "Meat Is Murder"]]
+        let songs = MusicSongMatcher.songs(in: answer, tracks: tracks)
+        #expect(songs == [
+            .init(number: 2, title: "How Soon Is Now_"), .init(number: 1, title: "Ask"),
+            .init(number: 1, title: "Panic"), .init(number: 1, title: "London"), .init(number: 1, title: "Ask Me Twice")
+        ])
+        // Die Titellisten stehen in den Quellen – ohne den Hinweis auf weitere Titel.
+        let album = Self.album(1, "Saxon", "Wheels Of Steel", year: 1980)
+        let sources = [
+            ChatSource(number: 1, path: "/m/1", location: nil,
+                       text: MusicCandidates.songLine(album, tracks: (1...30).map { "Song \($0)" }), score: 0),
+            ChatSource(number: 2, path: "/m/2", location: nil, text: album.line, score: 0)
+        ]
+        let parsed = MusicSongMatcher.tracks(in: sources)
+        #expect(parsed[1] == (1...25).map { "Song \($0)" })
+        #expect(parsed[2] == nil)
+        // Ohne Zitat und ohne passenden Titel: nichts.
+        #expect(MusicSongMatcher.songs(in: "„Panic“ – The Smiths", tracks: tracks).isEmpty)
+        #expect(MusicSongMatcher.songs(in: "„Shoplifters“ [1]", tracks: tracks).isEmpty)
     }
 }

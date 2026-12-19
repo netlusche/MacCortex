@@ -29,9 +29,23 @@ extension ChatService {
         var selection = request
         if genreTerms.isEmpty, request.artists.isEmpty, !request.wish.isEmpty { selection.wantsOverview = true }
         var generator = SystemRandomNumberGenerator()
-        let chosen = MusicCandidates.diversified(matches, request: selection, using: &generator)
-        let sources = chosen.enumerated().map { offset, album in
-            ChatSource(number: offset + 1, path: album.path, location: nil, text: album.line, score: 0)
+        var chosen = MusicCandidates.diversified(matches, request: selection, using: &generator)
+        var lines = chosen.map(\.line)
+        // Songfragen: Titellisten dazu – innerhalb des Zeichenbudgets.
+        if request.wantsSongs == true {
+            let tracks = try await store.musicTracks(itemIDs: chosen.map(\.itemID))
+            var used = 0
+            lines = []
+            for album in chosen {
+                let line = MusicCandidates.songLine(album, tracks: tracks[album.itemID] ?? [])
+                guard used + line.count <= MusicCandidates.songCharacterBudget || lines.isEmpty else { break }
+                used += line.count
+                lines.append(line)
+            }
+            chosen = Array(chosen.prefix(lines.count))
+        }
+        let sources = zip(chosen, lines).enumerated().map { offset, pair in
+            ChatSource(number: offset + 1, path: pair.0.path, location: nil, text: pair.1, score: 0)
         }
         // Nur eine Auswahl: ausgezählte Übersicht über alle passenden Alben dazu.
         let overview = matches.count > chosen.count ? MusicCandidates.overview(of: matches, request: request) : nil
@@ -113,7 +127,7 @@ enum MusicPrompt {
         eine Auswahl aus allen passenden Alben.
 
         Regeln:
-        - Empfiehl nur Alben aus dieser Liste. Nenne kein Album, das nicht in der Liste steht – auch nicht als Vergleich, Ergänzung oder Tipp.
+        - Empfiehl nur Alben aus dieser Liste – und Songs nur aus ihren Titellisten. Nenne kein Album und keinen Song, der nicht in der Liste steht – auch nicht als Vergleich, Ergänzung oder Tipp.
         - Nenne jede Empfehlung als „Künstler – Album (Jahr)“ und belege sie mit ihrer Nummer, z. B. [3].
         - Begründe jede Empfehlung in ein bis zwei Sätzen. Dafür darfst du dein Wissen über Künstler und Alben nutzen (Stil, Bedeutung, Ruf, bekannte Stücke). Erfinde keine Details, bei denen du unsicher bist.
         - Empfiehl drei bis fünf Alben, wenn keine andere Anzahl gewünscht ist. Fragt der Nutzer, was er von einem Künstler oder aus einer Zeit hat, zähle die passenden Alben aus der Liste auf.
@@ -133,14 +147,24 @@ enum MusicPrompt {
             ? "Insgesamt passen \(matchCount) Alben der Sammlung. Hier eine Auswahl von \(sources.count)"
             : "Insgesamt passen \(matchCount) Alben der Sammlung – hier alle"
         if let count = request.count { header += " (gewünscht: \(count) Vorschläge)" }
-        var parts = [header + ":"] + sources.map { "[\($0.number)] \($0.text)" }
+        var parts = [header + (request.wantsSongs == true ? ", jeweils mit Titelliste:" : ":")]
+            + sources.map { "[\($0.number)] \($0.text)" }
         if let overview, !overview.isEmpty {
             parts += ["", "Übersicht über alle \(matchCount) passenden Alben (von MacCortex ausgezählt):", overview]
         }
+        if request.wantsSongs == true { parts += ["", songInstructions] }
         parts += ["", "Frage: " + question]
         if let languageInstruction { parts.append(languageInstruction) }
         return parts.joined(separator: "\n")
     }
+
+    /// Für Songfragen: einzelne Songs aus den Titellisten, je Zeile ein Song mit Album-Nummer.
+    static let songInstructions = """
+        Der Nutzer möchte einzelne Songs:
+        - Empfiehl fünf bis zehn Songs (oder die gewünschte Anzahl), nur aus den Titellisten oben.
+        - Schreibe jeden Song in eine eigene Zeile: „Titel“ – Künstler (Album) [Nummer des Albums], dann ein kurzer Satz, warum.
+        - Schreibe den Titel genau so wie in der Titelliste.
+        """
 
     /// Antwort, wenn kein Album passt (ohne Modellaufruf).
     static var noAlbumsAnswer: String { String(localized: "I can’t find any matching albums in your music collection.") }
@@ -178,5 +202,65 @@ struct MusicSourceSelection: Equatable {
     /// Die sichtbaren Alben: die ersten acht oder alle.
     func shown(expanded: Bool) -> [ChatSource] {
         expanded ? albums : Array(albums.prefix(Self.visibleCount))
+    }
+}
+
+/// Findet die Songs, die eine Antwort empfiehlt – reine Logik, gut testbar. Gesucht wird nur in Zeilen, die ein
+/// Album mit [n] zitieren, und nur nach Titeln aus dessen Titelliste: So wird „Ask“ nicht im Fließtext gefunden.
+enum MusicSongMatcher {
+    struct Song: Equatable, Hashable {
+        /// Nummer des Albums in der Liste.
+        let number: Int
+        /// Titel wie in der Titelliste.
+        let title: String
+    }
+
+    /// Songs in der Reihenfolge der Antwort, ohne Doppelte.
+    /// - Parameter tracks: Titel je Albumnummer.
+    static func songs(in answer: String, tracks: [Int: [String]]) -> [Song] {
+        var result: [Song] = []
+        for line in answer.split(separator: "\n").map(String.init) {
+            let numbers = ChatPrompt.citedNumbersInOrder(in: line).filter { tracks[$0] != nil }
+            guard !numbers.isEmpty else { continue }
+            // Steht der Titel in Anführungszeichen oder fett, zählt nur das – sonst passt der Titelsong
+            // „Meat Is Murder“ auch dann, wenn nur das Album genannt ist.
+            let quoted = quotedParts(of: line)
+            var text = " " + MusicQuestion.transliterated(quoted.isEmpty ? line : quoted.joined(separator: " | ")) + " "
+            var found: [(position: Int, song: Song)] = []
+            let candidates = numbers.flatMap { number in tracks[number, default: []].map { (number, $0) } }
+                .map { (number: $0.0, title: $0.1, key: MusicQuestion.transliterated($0.1)) }
+                .filter { !$0.key.isEmpty }
+                .sorted { $0.key.count > $1.key.count }
+            for candidate in candidates {
+                guard let range = text.range(of: " \(candidate.key) ") else { continue }
+                found.append((text.distance(from: text.startIndex, to: range.lowerBound), Song(number: candidate.number, title: candidate.title)))
+                // Gefundenes ausblenden: „Ask“ soll nicht noch einmal in „Ask Me“ passen.
+                text.replaceSubrange(range, with: String(repeating: " ", count: text.distance(from: range.lowerBound, to: range.upperBound)))
+            }
+            for entry in found.sorted(by: { $0.position < $1.position }) where !result.contains(entry.song) {
+                result.append(entry.song)
+            }
+        }
+        return result
+    }
+
+    /// Titellisten aus den Quellen einer Songfrage („    Titel: A; B; … (30 Titel insgesamt)“) je Albumnummer.
+    static func tracks(in sources: [ChatSource]) -> [Int: [String]] {
+        sources.reduce(into: [:]) { result, source in
+            guard let range = source.text.range(of: "\n    Titel: ") else { return }
+            let titles = source.text[range.upperBound...].components(separatedBy: "; ")
+                .filter { !$0.hasPrefix("… (") }
+            if !titles.isEmpty { result[source.number] = titles }
+        }
+    }
+
+    /// Text in Anführungszeichen („…“, “…”, "…", »…«) oder fett (**…**).
+    static func quotedParts(of line: String) -> [String] {
+        let pattern = #"„([^“”"]+)[“”"]|“([^”"]+)”|"([^"]+)"|»([^«]+)«|\*\*([^*]+)\*\*"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let range = NSRange(line.startIndex..., in: line)
+        return regex.matches(in: line, range: range).compactMap { match in
+            (1..<match.numberOfRanges).lazy.compactMap { Range(match.range(at: $0), in: line).map { String(line[$0]) } }.first
+        }
     }
 }

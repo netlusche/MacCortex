@@ -57,7 +57,13 @@ struct ChatTurnView: View {
                         FolderList(folders: folders)
                     }
                     let files = turn.sources.filter { !$0.isFolder }
-                    if let music = turn.music, !files.isEmpty {
+                    if let music = turn.music, !files.isEmpty, music.request.wantsSongs == true {
+                        // Songfrage: die empfohlenen Songs, einzeln abspielbar – sonst die Alben.
+                        MusicSongSection(
+                            turnID: turn.id, text: turn.text, isFinal: !turn.isInProgress, sources: files,
+                            matchCount: music.matchCount
+                        )
+                    } else if let music = turn.music, !files.isEmpty {
                         // Musik-Antwort: die empfohlenen Alben – ohne Zitat die passenden –, mit Cover und ▶︎.
                         MusicSourceList(
                             turnID: turn.id,
@@ -401,6 +407,134 @@ private struct MusicSourceList: View {
     }
 }
 
+/// Songs aus einer Antwort auf eine Songfrage – mit Cover und ▶︎ für den einzelnen Song. Findet sich kein Song,
+/// kommen die Alben wie bei anderen Musikfragen. Die Titel stehen schon in den Quellen (Titellisten): Die Liste
+/// erscheint sofort, Cover und Abspielen lädt jede Zeile selbst nach.
+private struct MusicSongSection: View {
+    let turnID: ChatTurn.ID
+    let text: String
+    let isFinal: Bool
+    let sources: [ChatSource]
+    let matchCount: Int
+    @State private var expanded = false
+
+    /// Erste Zeile des Listeneintrags („Künstler – Album (Jahr) · Genre“) – ohne Titelliste.
+    static func albumLine(of source: ChatSource) -> String {
+        String(source.text.split(separator: "\n", maxSplits: 1).first ?? "")
+    }
+
+    /// Erst wenn die Antwort fertig ist – sonst würden halb geschriebene Titel kurz falsch passen.
+    private var songs: [MusicSongMatcher.Song] {
+        isFinal ? MusicSongMatcher.songs(in: text, tracks: MusicSongMatcher.tracks(in: sources)) : []
+    }
+
+    var body: some View {
+        let songs = songs
+        if !songs.isEmpty {
+            songList(songs)
+        } else if isFinal {
+            MusicSourceList(
+                turnID: turnID,
+                selection: MusicSourceSelection(
+                    sources: sources, cited: ChatPrompt.citedNumbersInOrder(in: text), isFinal: true
+                ),
+                offeredCount: sources.count, matchCount: matchCount
+            )
+        }
+    }
+
+    private func songList(_ songs: [MusicSongMatcher.Song]) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text("Songs From Your Collection")
+                    .font(.detail.weight(.semibold))
+                Text(songs.count == 1 ? "· 1 song" : "· \(songs.count) songs")
+                    .font(.detail)
+            }
+            .foregroundStyle(.secondary)
+            LazyVStack(alignment: .leading, spacing: 6) {
+                ForEach(expanded ? songs : Array(songs.prefix(MusicSourceSelection.visibleCount)), id: \.self) { song in
+                    if let source = sources.first(where: { $0.number == song.number }) {
+                        MusicSongRow(turnID: turnID, source: source, title: song.title)
+                    }
+                }
+            }
+            if songs.count > MusicSourceSelection.visibleCount {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+                } label: {
+                    Label(
+                        expanded ? String(localized: "Show Less") : String(localized: "Show All \(songs.count)"),
+                        systemImage: expanded ? "chevron.up" : "chevron.down"
+                    )
+                    .font(.detail)
+                }
+                .buttonStyle(.borderless)
+                .padding(.top, 2)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+}
+
+private struct MusicSongRow: View {
+    @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
+    let turnID: ChatTurn.ID
+    let source: ChatSource
+    /// Titel wie in der Titelliste.
+    let title: String
+    @State private var hit: MediaHit?
+
+    /// Der Titel im Album – zum Abspielen (gleicher Name, aus irgendeiner Fassung).
+    private var track: MediaTrack? {
+        hit?.versions.lazy.flatMap(\.tracks).first { $0.title == title }
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Button {
+                chat.showPreview(source, in: turnID, track: title)
+            } label: {
+                HStack(spacing: 8) {
+                    Text(verbatim: "[\(source.number)]")
+                        .font(.badge.weight(.semibold))
+                        .monospacedDigit()
+                        .foregroundStyle(Color.accentColor)
+                    if let hit {
+                        MediaArtwork(hit: hit, size: 28)
+                    } else {
+                        RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
+                    }
+                    (Text(verbatim: "♪ " + title).fontWeight(.medium)
+                        + Text(verbatim: " · " + MusicSongSection.albumLine(of: source)).foregroundStyle(.secondary))
+                        .font(.detail)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Spacer(minLength: 8)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Show in Preview")
+
+            Button {
+                if let hit, let track { MediaPlayer.play(track, of: hit) }
+            } label: {
+                Image(systemName: "play.fill")
+            }
+            .buttonStyle(.borderless)
+            .disabled(track == nil || hit?.playableVersion == nil)
+            .help("Play Song")
+        }
+        .task(id: source.path) {
+            hit = await media.hit(forPath: source.path)
+        }
+    }
+}
+
 private struct MusicSourceRow: View {
     @Environment(ChatController.self) private var chat
     @Environment(MediaController.self) private var media
@@ -423,7 +557,7 @@ private struct MusicSourceRow: View {
                     } else {
                         RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
                     }
-                    Text(source.text)
+                    Text(MusicSongSection.albumLine(of: source))
                         .font(.detail)
                         .lineLimit(1)
                         .truncationMode(.tail)

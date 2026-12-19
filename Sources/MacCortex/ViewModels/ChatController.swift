@@ -452,8 +452,11 @@ final class ChatController {
     }
 
     /// Zeigt eine Quelle in der Vorschau; markiert werden die Begriffe der zugehörigen Frage.
-    func showPreview(_ source: ChatSource, in turnID: ChatTurn.ID) {
-        preview = previewTarget(for: source, in: turnID)
+    /// - Parameter track: Songtitel, den die Album-Vorschau markieren soll (Songfragen).
+    func showPreview(_ source: ChatSource, in turnID: ChatTurn.ID, track: String? = nil) {
+        var target = previewTarget(for: source, in: turnID)
+        if let track { target = PreviewTarget(path: target.path, location: target.location, passageText: target.passageText, terms: [track]) }
+        preview = target
         previewedSource = PreviewedSource(turnID: turnID, number: source.number)
         isPreviewVisible = true
     }
@@ -691,7 +694,9 @@ final class ChatController {
     ) async throws {
         update(turnID, in: chatID) { $0.isMusicSearch = true }
         // Schon Empfohlenes nicht noch einmal vorlegen (nur bei Folgefragen) – außer „Kannst du mir alle auflisten?“.
-        let excluded = request.listsAll != true && (request == previous.request || MusicQuestion.isFollowUp(question))
+        // Bei Songs nicht: Aus denselben Alben können weitere Songs kommen.
+        let excluded = request.listsAll != true && request.wantsSongs != true
+            && (request == previous.request || MusicQuestion.isFollowUp(question))
             ? Set(try await store.mediaItemIDs(paths: previous.recommendedPaths).values)
             : []
         let found = try await service.musicSources(

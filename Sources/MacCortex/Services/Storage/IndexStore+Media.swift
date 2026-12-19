@@ -668,6 +668,29 @@ extension IndexStore {
         return result
     }
 
+    /// Titel der Alben für Songfragen: je Album die Fassung mit den meisten Titeln, in Albumreihenfolge, ohne Doppelte.
+    func musicTracks(itemIDs: [Int64]) throws -> [Int64: [String]] {
+        guard !itemIDs.isEmpty else { return [:] }
+        let list = itemIDs.map(String.init).joined(separator: ",")
+        let statement = try database.prepare("""
+            SELECT l.item_id, l.id, t.title FROM media_tracks t JOIN media_locations l ON l.id = t.location_id
+            WHERE l.item_id IN (\(list)) ORDER BY l.item_id, l.id, t.ordinal
+            """)
+        try statement.bind([])
+        var byLocation: [Int64: (item: Int64, titles: [String])] = [:]
+        while try statement.step() {
+            guard let title = statement.text(2) else { continue }
+            byLocation[statement.int64(1), default: (statement.int64(0), [])].titles.append(title)
+        }
+        var result: [Int64: [String]] = [:]
+        for entry in byLocation.sorted(by: { $0.key < $1.key }).map(\.value) {
+            var seen = Set<String>()
+            let titles = entry.titles.filter { seen.insert($0).inserted }
+            if titles.count > (result[entry.item]?.count ?? 0) { result[entry.item] = titles }
+        }
+        return result
+    }
+
     func genreTermEmbeddings(model: String) throws -> [String: [Float]] {
         let statement = try database.prepare("SELECT term, embedding FROM media_genre_embeddings WHERE model = ?")
         try statement.bind([.text(model)])

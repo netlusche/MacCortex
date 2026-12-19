@@ -35,6 +35,10 @@ enum MusicCandidates {
     /// sind es mehr, höchstens `maxPerArtistForBest` je Künstler.
     static let maxCandidatesForBest = 250
     static let maxPerArtistForBest = 8
+    /// Songfragen: weniger Alben, dafür mit Titelliste – damit die Nachricht ins Kontextfenster passt.
+    static let maxSongAlbums = 20
+    static let maxTracksPerAlbum = 25
+    static let songCharacterBudget = 14_000
     /// Genre-Begriffe nach Bedeutung: ab hier sicher, darunter nur knapp hinter dem besten (an bge-m3 gemessen).
     static let strongSimilarity: Float = 0.70
     static let minimumSimilarity: Float = 0.60
@@ -147,6 +151,15 @@ enum MusicCandidates {
         return kinds.contains(.bestOfs) && !isSingle(album)
     }
 
+    /// Zeile mit Titelliste für Songfragen: „Saxon – Wheels Of Steel (1980) · Heavy Metal“ und darunter
+    /// „Titel: Motorcycle Man; Stand Up And Be Counted; …“ – höchstens `maxTracksPerAlbum` Titel.
+    static func songLine(_ album: MusicAlbum, tracks: [String]) -> String {
+        guard !tracks.isEmpty else { return album.line }
+        var list = tracks.prefix(maxTracksPerAlbum).joined(separator: "; ")
+        if tracks.count > maxTracksPerAlbum { list += "; … (\(tracks.count) Titel insgesamt)" }
+        return album.line + "\n    Titel: " + list
+    }
+
     // MARK: Auswählen
 
     /// Genre-Begriffe zum Wunsch nach Bedeutung: ab `strongSimilarity` oder knapp hinter dem besten.
@@ -190,6 +203,13 @@ enum MusicCandidates {
     static func diversified<G: RandomNumberGenerator>(
         _ matches: [MusicAlbum], request: MusicRequest, using generator: inout G
     ) -> [MusicAlbum] {
+        // Songs: höchstens `maxSongAlbums` Alben, gemischt; bei Künstlern nach Jahr.
+        if request.wantsSongs == true {
+            let chosen = matches.count <= maxSongAlbums ? matches
+                : mixed(matches, perArtist: request.artists.isEmpty ? 2 : maxSongAlbums, limit: maxSongAlbums, using: &generator)
+            guard !request.artists.isEmpty else { return chosen }
+            return chosen.sorted { ($0.year ?? 9999, $0.title) < ($1.year ?? 9999, $1.title) }
+        }
         if !request.artists.isEmpty {
             return Array(matches.sorted { ($0.year ?? 9999, $0.title) < ($1.year ?? 9999, $1.title) }.prefix(maxCandidates))
         }
