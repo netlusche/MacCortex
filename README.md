@@ -533,13 +533,23 @@ _Search_
 - [x] 🔍 Filters for file type, folder and time range
 - [x] 🧲 “Similar documents” — right-click a result
 
-**Media libraries** 🎬
+**v0.11** ✅
+
+_Media libraries_ 🎬
 - [x] Music and films from local folders and network drives — one entry per album or film with all locations, searchable offline, Connect, audio-track languages, “Films”/“Music” filters, title matches, preview with cover and track list, playback in VLC
 - [x] TMDb enrichment for films (genres, plot, poster, original language, director, cast, German and English titles as one entry) — optional
+
+_Music in the chat_ 🎧
+- [x] Music suggestions from your own collection — by genre, artist, decade, samplers, best-ofs and singles (“some new wave”, “the best heavy metal albums”, “Which singles do I have?”)
+- [x] Song recommendations — single tracks from the albums’ track lists, playable right from the answer and highlighted in the preview
+- [x] Answers in the language of the question, covers right away, “list them all” as a follow-up
+
+_Media collections_ 🎵
+- [x] Music playlists and film collections — add by right-click or “Save as Playlist” in the chat, arrange freely, play in VLC
+- [x] Export as M3U8, CSV and PDF
+
+**Media libraries — next** 🎬
 - [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
-- [x] Music suggestions in the chat from your own collection (“some new wave”, “the best heavy metal albums”)
-- [x] Song recommendations in the chat — single tracks from the albums’ track lists, playable right from the answer
-- [x] Media collections — music playlists and film collections, also from a chat answer; export as M3U8, CSV and PDF
 - [ ] Film suggestions in the chat (“a sci-fi film for tonight”) — after the TMDb enrichment
 - [ ] Complete overview as PDF and CSV
 - [ ] Apple Music library as a source (play counts, ratings)

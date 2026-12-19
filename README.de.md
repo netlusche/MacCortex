@@ -533,13 +533,23 @@ _Suche_
 - [x] 🔍 Filter nach Dateityp, Ordner und Zeitraum
 - [x] 🧲 „Ähnliche Dokumente“ – per Rechtsklick auf einen Treffer
 
-**Mediatheken** 🎬
+**v0.11** ✅
+
+_Mediatheken_ 🎬
 - [x] Musik und Filme aus lokalen Ordnern und Netzlaufwerken – ein Eintrag je Album bzw. Film mit allen Fundorten, offline durchsuchbar, Verbinden, Sprachen der Tonspuren, Filter „Filme“/„Musik“, Titel-Treffer, Vorschau mit Cover und Titelliste, Abspielen in VLC
 - [x] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, Regie, Darsteller, deutsche und englische Titel als ein Eintrag) – optional
+
+_Musik im Chat_ 🎧
+- [x] Musik-Vorschläge aus der eigenen Sammlung – nach Genre, Künstler, Jahrzehnt, Samplern, Best-ofs und Singles („New Wave hören“, „die besten Heavy-Metal-Alben“, „Welche Singles habe ich?“)
+- [x] Song-Empfehlungen – einzelne Titel aus den Titellisten, direkt aus der Antwort abspielbar und in der Vorschau markiert
+- [x] Antworten in der Sprache der Frage, Cover sofort, „alle auflisten“ als Folgefrage
+
+_Mediensammlungen_ 🎵
+- [x] Musik-Playlists und Filmsammlungen – per Rechtsklick oder „Als Playlist speichern“ im Chat, frei ordnen, in VLC abspielen
+- [x] Export als M3U8, CSV und PDF
+
+**Mediatheken – als Nächstes** 🎬
 - [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer
-- [x] Musik-Vorschläge im Chat aus der eigenen Sammlung („New Wave hören“, „die besten Heavy-Metal-Alben“)
-- [x] Song-Empfehlungen im Chat – einzelne Titel aus den Titellisten, direkt aus der Antwort abspielbar
-- [x] Mediensammlungen – Musik-Playlists und Filmsammlungen, auch aus einer Chat-Antwort; Export als M3U8, CSV und PDF
 - [ ] Film-Vorschläge im Chat („SciFi-Film für heute Abend“) – nach der TMDb-Anreicherung
 - [ ] Gesamtübersicht als PDF und CSV
 - [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
