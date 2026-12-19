@@ -85,6 +85,41 @@ struct FilmEnrichmentTests {
 
     // MARK: Client
 
+    /// Dateinamen vom NAS: „Zuru\u{0308}ck“ (zerlegt) – gesucht wird „Zurück“ in üblicher Form.
+    @Test func clientSearchesPrecomposedTitles() async throws {
+        let log = RequestLog()
+        var client = TMDbClient(key: "abc123")
+        client.fetch = { request in
+            await log.add(request)
+            return Fixtures.response(Fixtures.alienSearch, for: request)
+        }
+        let decomposed = "Zuru\u{0308}ck in die Zukunft II"
+        #expect(decomposed.unicodeScalars.count != "Zurück in die Zukunft II".unicodeScalars.count)
+        _ = try await client.search(title: decomposed, year: 1989)
+        let url = try #require(await log.urls.first)
+        let query = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "query" }?.value
+        #expect(query?.unicodeScalars.elementsEqual("Zurück in die Zukunft II".precomposedStringWithCanonicalMapping.unicodeScalars) == true)
+    }
+
+    /// „Nicht gefunden“ wird einmal vergessen (neue Suche) – von Hand gesetzte, abgelehnte und gefundene bleiben.
+    @Test func notFoundLinksAreResetOnce() async throws {
+        let dir = try TemporaryDirectory()
+        defer { dir.remove() }
+        let store = try IndexStore(url: dir.url.appending(path: "index.sqlite"))
+        try await store.setFilmLink(nameKey: "film|a|2000", tmdbID: nil, status: "notFound")
+        try await store.setFilmLink(nameKey: "film|b|2000", tmdbID: 1, status: "matched")
+        try await store.setFilmLink(nameKey: "film|c|2000", tmdbID: 2, status: "manual")
+        try await store.setFilmLink(nameKey: "film|d|2000", tmdbID: nil, status: "rejected")
+        try await store.setFilmLink(nameKey: "film|e|2000", tmdbID: 3, status: "review")
+        #expect(try await store.resetNotFoundFilmLinksIfNeeded() == 1)
+        let links = try await store.filmLinks()
+        #expect(Set(links.keys) == ["film|b|2000", "film|c|2000", "film|d|2000", "film|e|2000"])
+        // Nur einmal: Was jetzt wieder nicht gefunden wird, bleibt.
+        try await store.setFilmLink(nameKey: "film|a|2000", tmdbID: nil, status: "notFound")
+        #expect(try await store.resetNotFoundFilmLinksIfNeeded() == 0)
+        #expect(try await store.filmLinks()["film|a|2000"]?.status == "notFound")
+    }
+
     @Test func clientUsesKeyOrTokenAndRetriesWithoutYear() async throws {
         let log = RequestLog()
         var client = TMDbClient(key: "abc123")

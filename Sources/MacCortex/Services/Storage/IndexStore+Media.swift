@@ -311,6 +311,25 @@ extension IndexStore {
     }
 
     /// Filme (Name aus Datei- bzw. Ordnername), für die noch nicht bei TMDb gesucht wurde.
+    /// Stand der TMDb-Suche – steigt er, werden „nicht gefundene“ Filme einmal neu gesucht.
+    static let filmSearchVersion = 2
+
+    /// Einmal je neuem Suchstand: „nicht gefundene“ Filme vergessen, damit der nächste Abgleich sie neu sucht.
+    /// Von Hand gesetzte, abgelehnte und gefundene Zuordnungen bleiben. Gibt die Zahl zurück.
+    @discardableResult
+    func resetNotFoundFilmLinksIfNeeded() throws -> Int {
+        guard try meta(.filmSearchVersion).flatMap(Int.init) ?? 1 < Self.filmSearchVersion else { return 0 }
+        let count = try database.transaction { () -> Int in
+            let statement = try database.prepare("SELECT COUNT(*) FROM media_tmdb_links WHERE status = 'notFound'")
+            try statement.bind([])
+            let count = try statement.step() ? statement.int(0) : 0
+            try database.prepare("DELETE FROM media_tmdb_links WHERE status = 'notFound'").run([])
+            return count
+        }
+        try setMeta(.filmSearchVersion, String(Self.filmSearchVersion))
+        return count
+    }
+
     func filmNamesWithoutLink() throws -> [(key: String, title: String, year: Int?)] {
         let known = Set(try filmLinks().keys)
         var result: [String: (title: String, year: Int?)] = [:]

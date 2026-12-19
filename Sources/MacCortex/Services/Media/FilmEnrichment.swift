@@ -55,6 +55,7 @@ struct FilmEnrichment: Sendable {
 
     /// Sucht alle Filme, die noch keine Zuordnung haben, und führt danach gleiche Filme zusammen.
     func run(progress: @Sendable (Int, Int) async -> Void) async throws -> Summary {
+        try await store.resetNotFoundFilmLinksIfNeeded()
         let pending = try await store.filmNamesWithoutLink()
         var summary = Summary()
         for (index, film) in pending.enumerated() {

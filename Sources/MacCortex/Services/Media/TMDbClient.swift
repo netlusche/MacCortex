@@ -72,8 +72,9 @@ struct TMDbClient: Sendable {
     }
 
     /// Suche nach Titel (und Jahr). Ohne Treffer mit Jahr wird ohne Jahr gesucht.
+    /// Titel aus Dateinamen vom NAS kommen oft zerlegt („u“ + Trema statt „ü“, NFD) – damit findet TMDb nichts.
     func search(title: String, year: Int?) async throws -> [TMDbSearchResult] {
-        var query = ["query": title, "include_adult": "false", "language": language]
+        var query = ["query": title.precomposedStringWithCanonicalMapping, "include_adult": "false", "language": language]
         if let year { query["year"] = String(year) }
         var results = try Self.decodeSearch(try await get("search/movie", query: query))
         if results.isEmpty, year != nil {

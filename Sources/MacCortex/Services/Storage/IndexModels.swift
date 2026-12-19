@@ -85,4 +85,6 @@ enum IndexMetaKey: String {
     case mediaProfileLanguage = "media_profile_language"
     /// Stand der Zuordnung von Fundorten zu Einträgen (2: CDs bzw. Teile gehören zu einem Eintrag).
     case mediaGroupingVersion = "media_grouping_version"
+    /// Stand der TMDb-Suche (2: Titel mit Umlauten werden in üblicher Form gesucht – „nicht gefunden“ einmal neu).
+    case filmSearchVersion = "film_search_version"
 }
