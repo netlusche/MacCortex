@@ -555,6 +555,9 @@ _Media collections_ 🎵
 - [ ] Apple Music library as a source (play counts, ratings)
 
 **Later**
+- [ ] 📚 E-book library (EPUB, also PDF) as its own media library — books among your other documents keep counting (separate plan)
+- [ ] 🎧 Audiobooks as their own media library
+- [ ] 🔎 Find gaps in your music collection (“Which Depeche Mode albums am I missing?”) — compared with a discography from an external source (e.g. MusicBrainz)
 - [ ] 🗂️ Folder questions without a topic (“Which folders are there?”) — overview of the top folder levels with file counts
 - [ ] 🗃️ Rank archive and storage folders lower in folder questions — only if they get in the way in practice
 - [ ] 📌 Chat history: set pinned chats apart more clearly from the rest of the history

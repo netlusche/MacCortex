@@ -555,6 +555,9 @@ _Mediensammlungen_ 🎵
 - [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
 
 **Später**
+- [ ] 📚 E-Book-Bibliothek (EPUB, auch PDF) als eigene Mediathek – Bücher, die zwischen den übrigen Dokumenten liegen, zählen weiter mit (eigener Plan)
+- [ ] 🎧 Hörbücher als eigene Mediathek
+- [ ] 🔎 Lücken in der Musiksammlung finden („Welche Alben von Depeche Mode fehlen mir?“) – Abgleich mit einer Diskografie aus externer Quelle (z. B. MusicBrainz)
 - [ ] 🗂️ Ordnerfragen ohne Thema („Welche Ordner gibt es?“) – Übersicht der oberen Ordnerebenen mit Dateizahl
 - [ ] 🗃️ Archiv- und Ablageordner bei Ordnerfragen nachrangig behandeln – nur, falls sie im Alltag stören
 - [ ] 📌 Chat-Verlauf: angepinnte Chats deutlicher vom übrigen Verlauf absetzen
