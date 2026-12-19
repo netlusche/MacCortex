@@ -412,6 +412,14 @@ struct SearchView: View {
         Divider()
         Button("Similar Documents") { search.showSimilar(to: result.path) }
             .disabled(search.isSimilarSource(result))
+        Divider()
+        // Passt die Suche auf einen Song, beide anbieten – mit Namen, damit klar ist, welcher Eintrag was meint.
+        if hit.kind == .album, let track = hit.matchedTrack {
+            AddToMediaCollectionMenu.song(track, of: hit, named: true)
+            AddToMediaCollectionMenu.item(hit, named: true)
+        } else {
+            AddToMediaCollectionMenu.item(hit)
+        }
     }
 }
 

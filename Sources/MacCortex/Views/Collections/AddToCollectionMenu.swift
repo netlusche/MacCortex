@@ -23,6 +23,10 @@ struct AddToCollectionMenu: View {
     var body: some View {
         if !media.isMediaProfile(document.path) {
             menu
+        } else if style != .menuItem {
+            // Vorschau eines Albums oder Films: dort gehören sie hin. (Im Kontextmenü lässt sich der Eintrag
+            // nicht nachladen – die Suche bietet dafür ein eigenes Menü an.)
+            MediaItemCollectionMenu(path: document.path, style: style == .icon ? .icon : .labeled)
         }
     }
 

@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum SidebarItem: String, CaseIterable, Identifiable {
-    case dashboard, search, chat, collections
+    case dashboard, search, chat, collections, mediaCollections
 
     var id: String { rawValue }
 
@@ -11,6 +11,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .search: String(localized: "Search")
         case .chat: String(localized: "Chat")
         case .collections: String(localized: "Collections")
+        case .mediaCollections: String(localized: "Media Collections")
         }
     }
 
@@ -20,6 +21,7 @@ enum SidebarItem: String, CaseIterable, Identifiable {
         case .search: "magnifyingglass"
         case .chat: "bubble.left.and.text.bubble.right"
         case .collections: "briefcase"
+        case .mediaCollections: "rectangle.stack"
         }
     }
 }
@@ -28,6 +30,7 @@ struct ContentView: View {
     @Environment(AppCoordinator.self) private var coordinator
     @Environment(ChatController.self) private var chat
     @Environment(CollectionsController.self) private var collections
+    @Environment(MediaCollectionsController.self) private var mediaCollections
     @Environment(LargePreviewController.self) private var largePreview
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
@@ -60,9 +63,17 @@ struct ContentView: View {
                 ChatView(onShowDashboard: { coordinator.selection = .dashboard })
             case .collections:
                 CollectionsView()
+            case .mediaCollections:
+                MediaCollectionsView()
             }
         }
         .overlay { LargePreviewOverlay() }
+        // Name einer neuen Mediensammlung – auch aus dem Menü „Zu einer Mediensammlung hinzufügen“ heraus.
+        .sheet(item: Bindable(mediaCollections).namePrompt) { prompt in
+            MediaCollectionNameSheet(prompt: prompt) { name in
+                Task { await mediaCollections.submitName(name, for: prompt) }
+            }
+        }
         .onChange(of: selection) { largePreview.close() }
         .toolbar {
             ToolbarItemGroup(placement: .primaryAction) {
@@ -81,6 +92,8 @@ struct ContentView: View {
                 dismiss: { dismissWindow(id: "main") }
             )
             coordinator.startServices()
+            // Für die Häkchen im Menü „Zu einer Mediensammlung hinzufügen“.
+            Task { await mediaCollections.loadList() }
         }
     }
 
@@ -89,6 +102,9 @@ struct ContentView: View {
     private func sidebarItemClicked(_ item: SidebarItem) {
         if item == .collections, coordinator.selection == .collections {
             collections.path = []
+        }
+        if item == .mediaCollections, coordinator.selection == .mediaCollections {
+            mediaCollections.path = []
         }
         coordinator.selection = item
     }

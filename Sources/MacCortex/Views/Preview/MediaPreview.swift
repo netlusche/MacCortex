@@ -318,6 +318,14 @@ private struct TrackRow: View {
         .onHover { isHovering = $0 }
         .onTapGesture(count: 2) { if canPlay { MediaPlayer.play(track, of: hit) } }
         .help(canPlay ? "Double-click to play" : "")
+        .contextMenu {
+            Button(hit.kind == .album ? "Play Song" : "Play") { MediaPlayer.play(track, of: hit) }
+                .disabled(!canPlay)
+            if hit.kind == .album {
+                Divider()
+                AddToMediaCollectionMenu.song(track, of: hit)
+            }
+        }
     }
 }
 

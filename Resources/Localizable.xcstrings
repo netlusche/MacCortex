@@ -34,6 +34,22 @@
         }
       }
     },
+    "%@ (%lld of %lld)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ (%2$lld von %3$lld)"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ (%2$lld of %3$lld)"
+          }
+        }
+      }
+    },
     "%@ are ambiguous and may stand for something else in other documents. Spell out abbreviations and add related terms, e.g. “photovoltaics, solar system, inverter” instead of “PV system”." : {
       "localizations" : {
         "de" : {
@@ -276,6 +292,16 @@
         }
       }
     },
+    "%lld entries were skipped – not in the media library or not connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Einträge wurden übersprungen – nicht mehr in der Mediathek oder nicht verbunden."
+          }
+        }
+      }
+    },
     "%lld files" : {
       "localizations" : {
         "de" : {
@@ -502,6 +528,16 @@
         }
       }
     },
+    "%lld songs" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Songs"
+          }
+        }
+      }
+    },
     "%lld subcategories" : {
       "localizations" : {
         "de" : {
@@ -554,6 +590,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Vorschläge ausgeblendet"
+          }
+        }
+      }
+    },
+    "%lld titles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Titel"
           }
         }
       }
@@ -708,6 +754,16 @@
         }
       }
     },
+    "1 entry was skipped – not in the media library or not connected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Eintrag wurde übersprungen – nicht mehr in der Mediathek oder nicht verbunden."
+          }
+        }
+      }
+    },
     "1 file" : {
       "localizations" : {
         "de" : {
@@ -788,6 +844,16 @@
         }
       }
     },
+    "1 song" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Song"
+          }
+        }
+      }
+    },
     "1 subcategory" : {
       "localizations" : {
         "de" : {
@@ -834,6 +900,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "1 Vorschlag wartet auf deine Prüfung."
+          }
+        }
+      }
+    },
+    "1 title" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Titel"
           }
         }
       }
@@ -938,6 +1014,26 @@
         }
       }
     },
+    "Add Album to a Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album zu einer Playlist hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Album “%@” to a Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album „%@“ zu einer Playlist hinzufügen"
+          }
+        }
+      }
+    },
     "Add Entry" : {
       "localizations" : {
         "de" : {
@@ -984,6 +1080,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediathek hinzufügen …"
+          }
+        }
+      }
+    },
+    "Add Song to a Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song zu einer Playlist hinzufügen"
+          }
+        }
+      }
+    },
+    "Add Song “%@” to a Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Song „%@“ zu einer Playlist hinzufügen"
           }
         }
       }
@@ -1074,6 +1190,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zu einer Mappe hinzufügen"
+          }
+        }
+      }
+    },
+    "Add to a Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zu einer Filmsammlung hinzufügen"
           }
         }
       }
@@ -1943,6 +2069,16 @@
         }
       }
     },
+    "Collect songs in music playlists and films in film collections – right-click a song, an album or a film in the search, the preview or the chat. A playlist plays in one go, in your order." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sammle Songs in Musik-Playlists und Filme in Filmsammlungen – per Rechtsklick auf einen Song, ein Album oder einen Film in der Suche, der Vorschau oder im Chat. Eine Playlist spielt am Stück, in deiner Reihenfolge."
+          }
+        }
+      }
+    },
     "Collection" : {
       "localizations" : {
         "de" : {
@@ -2125,6 +2261,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konnte nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anlegen"
           }
         }
       }
@@ -2379,6 +2525,26 @@
         }
       }
     },
+    "Delete Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmsammlung löschen"
+          }
+        }
+      }
+    },
+    "Delete Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Playlist löschen"
+          }
+        }
+      }
+    },
     "Delete “%@”?" : {
       "localizations" : {
         "de" : {
@@ -2475,6 +2641,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inhaltsverzeichnis beschädigt"
+          }
+        }
+      }
+    },
+    "Dismiss" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausblenden"
           }
         }
       }
@@ -2805,6 +2981,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Leer oder nur Bilder/Scans"
+          }
+        }
+      }
+    },
+    "Empty playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leere Playlist"
           }
         }
       }
@@ -3199,6 +3385,16 @@
         }
       }
     },
+    "Film Collections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmsammlungen"
+          }
+        }
+      }
+    },
     "Film Details from TMDb" : {
       "localizations" : {
         "de" : {
@@ -3508,6 +3704,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Weitere Stellen ausblenden"
+          }
+        }
+      }
+    },
+    "Hide preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau ausblenden"
           }
         }
       }
@@ -4207,12 +4413,42 @@
         }
       }
     },
+    "Media Collections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediensammlungen"
+          }
+        }
+      }
+    },
     "Media Libraries" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediatheken"
+          }
+        }
+      }
+    },
+    "Media collections can’t be opened." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Mediensammlungen lassen sich nicht öffnen."
+          }
+        }
+      }
+    },
+    "Media collections could not be loaded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediensammlungen konnten nicht geladen werden"
           }
         }
       }
@@ -4337,6 +4573,16 @@
         }
       }
     },
+    "Music Playlists" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik-Playlists"
+          }
+        }
+      }
+    },
     "Name" : {
       "shouldTranslate" : false
     },
@@ -4430,6 +4676,66 @@
         }
       }
     },
+    "New Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Filmsammlung"
+          }
+        }
+      }
+    },
+    "New Film Collection …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Filmsammlung …"
+          }
+        }
+      }
+    },
+    "New Media Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Mediensammlung"
+          }
+        }
+      }
+    },
+    "New Music Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Musik-Playlist"
+          }
+        }
+      }
+    },
+    "New Music Playlist …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Musik-Playlist …"
+          }
+        }
+      }
+    },
+    "New Playlist …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Playlist …"
+          }
+        }
+      }
+    },
     "New Subcategory" : {
       "localizations" : {
         "de" : {
@@ -4496,6 +4802,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Neue passende Dokumente seit der letzten Aktualisierung"
+          }
+        }
+      }
+    },
+    "New music playlist (⌘N) or film collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Musik-Playlist (⌘N) oder Filmsammlung"
           }
         }
       }
@@ -4650,6 +4966,16 @@
         }
       }
     },
+    "No films yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Filme"
+          }
+        }
+      }
+    },
     "No folder chosen yet" : {
       "localizations" : {
         "de" : {
@@ -4690,12 +5016,32 @@
         }
       }
     },
+    "No longer in your media library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nicht mehr in der Mediathek"
+          }
+        }
+      }
+    },
     "No matching passages found" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine passenden Stellen gefunden"
+          }
+        }
+      }
+    },
+    "No media collections yet" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch keine Mediensammlungen"
           }
         }
       }
@@ -4846,6 +5192,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notizen & Text"
+          }
+        }
+      }
+    },
+    "Nothing can be played right now – is the media library connected?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerade lässt sich nichts abspielen – ist die Mediathek verbunden?"
           }
         }
       }
@@ -5178,6 +5534,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur bestimmte Ordner"
+          }
+        }
+      }
+    },
+    "Only the first title is playing. Install VLC to play the whole list." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es spielt nur der erste Titel. Mit VLC läuft die ganze Liste."
+          }
+        }
+      }
+    },
+    "Only the list is deleted. Your music and films remain unchanged." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur die Liste wird gelöscht. Deine Musik und Filme bleiben unverändert."
           }
         }
       }
@@ -5598,12 +5974,32 @@
         }
       }
     },
+    "Play" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen"
+          }
+        }
+      }
+    },
     "Play Album" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Album abspielen"
+          }
+        }
+      }
+    },
+    "Play All" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle abspielen"
           }
         }
       }
@@ -5658,6 +6054,16 @@
         }
       }
     },
+    "Play, rename or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abspielen, umbenennen oder löschen"
+          }
+        }
+      }
+    },
     "Plays in QuickTime Player" : {
       "localizations" : {
         "de" : {
@@ -5674,6 +6080,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Spielt in VLC"
+          }
+        }
+      }
+    },
+    "Plays the whole playlist in VLC, in this order" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spielt die ganze Playlist in VLC ab, in dieser Reihenfolge"
           }
         }
       }
@@ -6050,6 +6466,26 @@
         }
       }
     },
+    "Remove from Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Filmsammlung entfernen"
+          }
+        }
+      }
+    },
+    "Remove from Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus der Playlist entfernen"
+          }
+        }
+      }
+    },
     "Remove from Selection" : {
       "localizations" : {
         "de" : {
@@ -6116,6 +6552,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Chat umbenennen"
+          }
+        }
+      }
+    },
+    "Rename or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen oder löschen"
+          }
+        }
+      }
+    },
+    "Rename “%@”" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ umbenennen"
           }
         }
       }
@@ -6236,6 +6692,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Vorschläge prüfen"
+          }
+        }
+      }
+    },
+    "Right-click a film in the search, or use the symbol in its preview: “Add to a Film Collection”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtsklick auf einen Film in der Suche oder das Symbol in seiner Vorschau: „Zu einer Filmsammlung hinzufügen“."
+          }
+        }
+      }
+    },
+    "Right-click a song or an album in the search, the preview or the chat: “Add Song to a Playlist” or “Add Album to a Playlist”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rechtsklick auf einen Song oder ein Album in der Suche, der Vorschau oder im Chat: „Song zu einer Playlist hinzufügen“ oder „Album zu einer Playlist hinzufügen“."
           }
         }
       }
@@ -6652,6 +7128,16 @@
         }
       }
     },
+    "Select an entry to view it here." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle einen Eintrag, um ihn hier zu sehen."
+          }
+        }
+      }
+    },
     "Selected Folders" : {
       "localizations" : {
         "de" : {
@@ -6890,6 +7376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur Dokumente einer Kategorie zeigen"
+          }
+        }
+      }
+    },
+    "Show preview" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorschau einblenden"
           }
         }
       }
@@ -8060,6 +8556,16 @@
         }
       }
     },
+    "This film collection is empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Filmsammlung ist leer"
+          }
+        }
+      }
+    },
     "This folder is already the media library “%@”." : {
       "localizations" : {
         "de" : {
@@ -8096,6 +8602,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seite ist überwiegend Bild oder Scan – Begriffe darin lassen sich nicht markieren."
+          }
+        }
+      }
+    },
+    "This playlist is empty" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Playlist ist leer"
           }
         }
       }
@@ -8775,6 +9291,16 @@
         }
       }
     },
+    "changed %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "geändert %@"
+          }
+        }
+      }
+    },
     "content.xml missing" : {
       "localizations" : {
         "de" : {
@@ -9133,6 +9659,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "„%@“ wird darin abgelegt. Der Name dient bei der nächsten Aktualisierung der Mappe auch als Suchbegriff."
+          }
+        }
+      }
+    },
+    "“%@” will be added – %lld songs." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%1$@“ wird hinzugefügt – %2$lld Songs."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "“%1$@” will be added – %2$lld songs."
+          }
+        }
+      }
+    },
+    "“%@” will be added." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„%@“ wird hinzugefügt."
           }
         }
       }

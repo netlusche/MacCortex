@@ -11,6 +11,7 @@ struct MacCortexApp: App {
     @State private var search: SearchController
     @State private var chat: ChatController
     @State private var collections: CollectionsController
+    @State private var mediaCollections: MediaCollectionsController
     @State private var media: MediaController
     @State private var coordinator: AppCoordinator
     @State private var loginItem = LoginItem()
@@ -49,6 +50,9 @@ struct MacCortexApp: App {
         }
         _chat = State(initialValue: chat)
         _collections = State(initialValue: collections)
+        _mediaCollections = State(initialValue: MediaCollectionsController(
+            store: collections.store, indexing: indexing, settings: settings
+        ))
         let coordinator = AppCoordinator(settings: settings, ollama: ollama, indexing: indexing, search: search, media: media)
         _coordinator = State(initialValue: coordinator)
         AppDelegate.coordinator = coordinator
@@ -89,6 +93,7 @@ struct MacCortexApp: App {
                 .environment(app.search)
                 .environment(app.chat)
                 .environment(app.collections)
+                .environment(app.mediaCollections)
                 .environment(app.media)
                 .environment(app.coordinator)
                 .environment(app.loginItem)

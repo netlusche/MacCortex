@@ -604,6 +604,20 @@ extension IndexStore {
         return (title, kind)
     }
 
+    /// Einträge zu festen Kennungen (`album|künstler|titel`, `film|…`) – für Mediensammlungen.
+    func mediaItemIDs(groupKeys: [String]) throws -> [String: Int64] {
+        guard !groupKeys.isEmpty else { return [:] }
+        let statement = try database.prepare("""
+            SELECT group_key, id FROM media_items WHERE group_key IN (SELECT value FROM json_each(?))
+            """)
+        try statement.bind([.text(Self.mediaJSON(groupKeys))])
+        var result: [String: Int64] = [:]
+        while try statement.step() {
+            if let key = statement.text(0) { result[key] = statement.int64(1) }
+        }
+        return result
+    }
+
     /// Pfad des Steckbriefs je Eintrag.
     func mediaProfilePaths(itemIDs: [Int64]) throws -> [Int64: String] {
         guard !itemIDs.isEmpty else { return [:] }

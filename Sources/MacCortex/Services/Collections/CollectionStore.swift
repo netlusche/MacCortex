@@ -10,9 +10,11 @@ actor CollectionStore {
     /// · 7 = Notfallmappe: Unterkategorien (`collection_categories.parent_key`)
     /// · 8 = Suchbereich je Mappe (`collection_search_folders`)
     /// · 9 = Notfallmappe: eigener Suchbereich je Kategorie (`collection_categories.search_folders`)
-    static let schemaVersion = 9
+    /// · 10 = Mediensammlungen: Musik-Playlists und Filmsammlungen (`media_collections`, `media_collection_entries`)
+    static let schemaVersion = 10
 
-    private let database: SQLiteDatabase
+    /// Auch für die Mediensammlungen (CollectionStore+MediaCollections.swift).
+    let database: SQLiteDatabase
     let url: URL
 
     /// `~/Library/Application Support/MacCortex/collections.sqlite`
@@ -146,6 +148,7 @@ actor CollectionStore {
         if !collectionColumns.contains("notes") {
             try database.execute("ALTER TABLE collections ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
         }
+        try Self.createMediaCollectionTables(in: database)
         try database.prepare("""
             INSERT INTO meta(key, value) VALUES ('schema_version', ?)
             ON CONFLICT(key) DO UPDATE SET value = excluded.value

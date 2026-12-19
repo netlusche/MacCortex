@@ -1,0 +1,159 @@
+import Foundation
+import Testing
+@testable import MacCortex
+
+@Suite("Mediensammlungen")
+struct MediaCollectionTests {
+    private func makeStore() throws -> (CollectionStore, TemporaryDirectory) {
+        let dir = try TemporaryDirectory()
+        return (try CollectionStore(url: dir.url.appending(path: "collections.sqlite")), dir)
+    }
+
+    private static let song = MediaCollectionCandidate(
+        itemKey: "album|the smiths|meat is murder", trackTitle: "How Soon Is Now?", trackDisc: nil, title: "How Soon Is Now?",
+        artist: "The Smiths", album: "Meat Is Murder", year: 1985, artwork: "smiths.jpg"
+    )
+    private static let album = MediaCollectionCandidate(
+        itemKey: "album|black sabbath|paranoid", title: "Paranoid", artist: "Black Sabbath", year: 1970, artwork: "sabbath.jpg"
+    )
+    private static let film = MediaCollectionCandidate(
+        itemKey: "film|die fabelhafte welt der amelie|2001", title: "Die fabelhafte Welt der Amélie", year: 2001, artwork: "amelie.jpg"
+    )
+
+    @Test func kindsFollowTheItem() {
+        #expect(Self.song.kind == .music && Self.song.isSong)
+        #expect(Self.album.kind == .music && !Self.album.isSong)
+        #expect(Self.film.kind == .films)
+        #expect(Self.song.membershipKey != Self.album.membershipKey)
+        #expect(MediaCollectionKind(itemKind: .film) == .films && MediaCollectionKind.music.itemKind == .album)
+    }
+
+    @Test func createsAddsAndListsCollections() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        let playlist = try await store.createMediaCollection(kind: .music, name: "Autofahren", now: Date(timeIntervalSince1970: 100))
+        let films = try await store.createMediaCollection(kind: .films, name: "Noch anschauen", now: Date(timeIntervalSince1970: 50))
+
+        #expect(try await store.addMediaCollectionEntry(Self.song, to: playlist.id, now: Date(timeIntervalSince1970: 200)))
+        #expect(try await store.addMediaCollectionEntry(Self.album, to: playlist.id, now: Date(timeIntervalSince1970: 201)))
+        // Doppelt: nicht noch einmal.
+        #expect(try await !store.addMediaCollectionEntry(Self.song, to: playlist.id))
+        try await store.addMediaCollectionEntry(Self.film, to: films.id, now: Date(timeIntervalSince1970: 60))
+
+        let summaries = try await store.mediaCollections()
+        #expect(summaries.map(\.collection.name) == ["Autofahren", "Noch anschauen"])
+        #expect(summaries[0].entryCount == 2 && summaries[0].songCount == 1)
+        #expect(summaries[0].artworks == ["smiths.jpg", "sabbath.jpg"])
+
+        let entries = try await store.mediaCollectionEntries(collectionID: playlist.id)
+        #expect(entries.map(\.candidate) == [Self.song, Self.album])
+
+        let memberships = try await store.mediaCollectionMemberships()
+        #expect(memberships[Self.song.membershipKey] == [playlist.id])
+        #expect(memberships[Self.film.membershipKey] == [films.id])
+    }
+
+    @Test func reordersRemovesRenamesAndDeletes() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        let playlist = try await store.createMediaCollection(kind: .music, name: "Mix")
+        try await store.addMediaCollectionEntry(Self.song, to: playlist.id)
+        try await store.addMediaCollectionEntry(Self.album, to: playlist.id)
+        var entries = try await store.mediaCollectionEntries(collectionID: playlist.id)
+
+        try await store.reorderMediaCollection(playlist.id, entryIDs: entries.map(\.id).reversed())
+        entries = try await store.mediaCollectionEntries(collectionID: playlist.id)
+        #expect(entries.map(\.candidate.title) == ["Paranoid", "How Soon Is Now?"])
+
+        // Häkchen im Menü: derselbe Eintrag nimmt ihn wieder heraus.
+        try await store.removeMediaCollectionEntries([Self.song], from: playlist.id)
+        #expect(try await store.mediaCollectionEntries(collectionID: playlist.id).map(\.candidate) == [Self.album])
+
+        try await store.removeMediaCollectionEntries(ids: entries.map(\.id), from: playlist.id)
+        #expect(try await store.mediaCollectionEntries(collectionID: playlist.id).isEmpty)
+
+        try await store.renameMediaCollection(id: playlist.id, to: "Neuer Name")
+        #expect(try await store.mediaCollection(id: playlist.id)?.name == "Neuer Name")
+        try await store.deleteMediaCollection(id: playlist.id)
+        #expect(try await store.mediaCollections().isEmpty)
+    }
+
+    private static func song(_ title: String, album: String = "Radio Ethiopia") -> MediaCollectionCandidate {
+        MediaCollectionCandidate(
+            itemKey: "album|patti smith|\(album.lowercased())", trackTitle: title, title: title,
+            artist: "Patti Smith", album: album, year: 1976
+        )
+    }
+
+    @Test func albumSongsAreAddedInOrderWithoutDuplicates() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        let playlist = try await store.createMediaCollection(kind: .music, name: "Mix")
+        try await store.addMediaCollectionEntry(Self.song("Pumping (My Heart)"), to: playlist.id)
+        let album = ["Ask the Angels", "Ain't It Strange", "Pumping (My Heart)", "Poppies"].map { Self.song($0) }
+        // Ein Song ist schon drin – die übrigen drei kommen in Album-Reihenfolge dazu.
+        #expect(try await store.addMediaCollectionEntries(album, to: playlist.id) == 3)
+        let titles = try await store.mediaCollectionEntries(collectionID: playlist.id).map(\.candidate.title)
+        #expect(titles == ["Pumping (My Heart)", "Ask the Angels", "Ain't It Strange", "Poppies"])
+        // Alle Songs des Albums wieder heraus (Häkchen-Klick).
+        try await store.removeMediaCollectionEntries(album, from: playlist.id)
+        #expect(try await store.mediaCollectionEntries(collectionID: playlist.id).isEmpty)
+    }
+
+    @Test func olderAlbumEntriesAreExpandedInPlace() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        let playlist = try await store.createMediaCollection(kind: .music, name: "Alt")
+        try await store.addMediaCollectionEntry(Self.song, to: playlist.id)
+        try await store.addMediaCollectionEntry(Self.album, to: playlist.id)
+        try await store.addMediaCollectionEntry(Self.song("Poppies"), to: playlist.id)
+        let albumEntry = try #require(try await store.mediaCollectionEntries(collectionID: playlist.id).first { !$0.isSong })
+
+        let songs = ["Paranoid", "Iron Man"].map {
+            MediaCollectionCandidate(itemKey: Self.album.itemKey, trackTitle: $0, title: $0, artist: "Black Sabbath", album: "Paranoid")
+        }
+        try await store.expandMediaCollectionEntry(albumEntry.id, into: songs, collectionID: playlist.id)
+        let titles = try await store.mediaCollectionEntries(collectionID: playlist.id).map(\.candidate.title)
+        #expect(titles == ["How Soon Is Now?", "Paranoid", "Iron Man", "Poppies"])
+    }
+
+    @Test func snapshotsCanBeRefreshed() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        let playlist = try await store.createMediaCollection(kind: .music, name: "Mix")
+        try await store.addMediaCollectionEntry(Self.album, to: playlist.id)
+        var entry = try #require(try await store.mediaCollectionEntries(collectionID: playlist.id).first)
+        entry.candidate.artwork = "new.jpg"
+        try await store.updateMediaCollectionSnapshots([entry])
+        #expect(try await store.mediaCollectionEntries(collectionID: playlist.id).first?.candidate.artwork == "new.jpg")
+    }
+
+    @Test func schemaVersionIsStored() async throws {
+        let (store, _dir) = try makeStore()
+        _ = _dir
+        #expect(CollectionStore.schemaVersion == 10)
+        // Ein zweites Öffnen (wie nach einem Update) legt nichts doppelt an.
+        _ = store
+        _ = try CollectionStore(url: _dir.url.appending(path: "collections.sqlite"))
+    }
+
+    @Test func findsTheSongInTheAlbum() {
+        let tracks = [
+            MediaTrack(disc: 1, number: 1, title: "Intro", fileName: "1-01.m4a"),
+            MediaTrack(disc: 2, number: 1, title: "Intro", fileName: "2-01.m4a"),
+            MediaTrack(disc: 1, number: 2, title: "Song", fileName: "1-02.m4a")
+        ]
+        #expect(MediaCollectionPlayback.track(titled: "Intro", disc: 2, in: tracks)?.fileName == "2-01.m4a")
+        #expect(MediaCollectionPlayback.track(titled: "Song", disc: 3, in: tracks)?.fileName == "1-02.m4a")
+        #expect(MediaCollectionPlayback.track(titled: "Fehlt", disc: nil, in: tracks) == nil)
+    }
+
+    @Test func playbackSkipsEntriesNotInTheLibrary() {
+        let entries = [
+            MediaCollectionEntry(id: 1, position: 0, candidate: Self.song, addedAt: .now),
+            MediaCollectionEntry(id: 2, position: 1, candidate: Self.album, addedAt: .now)
+        ]
+        let result = MediaCollectionPlayback.urls(for: entries, hits: [:])
+        #expect(result.urls.isEmpty && result.skipped == 2)
+    }
+}

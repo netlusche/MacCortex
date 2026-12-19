@@ -545,6 +545,18 @@ private struct MusicSongRow: View {
             .disabled(track == nil || hit?.playableVersion == nil)
             .help("Play Song")
         }
+        .contextMenu {
+            Button("Show in Preview") { chat.showPreview(source, in: turnID, track: title) }
+            Button("Play Song") { if let hit, let track { MediaPlayer.play(track, of: hit) } }
+                .disabled(track == nil || hit?.playableVersion == nil)
+            Divider()
+            if let hit, let track {
+                AddToMediaCollectionMenu.song(track, of: hit)
+            } else {
+                Button("Add Song to a Playlist") {}.disabled(true)
+            }
+            AddToMediaCollectionMenu.item(hit, kind: .album)
+        }
         .task(id: source.path) {
             hit = await media.hit(forPath: source.path)
         }
@@ -588,6 +600,13 @@ private struct MusicSourceRow: View {
             .buttonStyle(.borderless)
             .disabled(hit?.playableVersion == nil)
             .help("Play Album")
+        }
+        .contextMenu {
+            Button("Show in Preview") { chat.showPreview(source, in: turnID) }
+            Button("Play Album") { if let hit { MediaPlayer.play(hit) } }
+                .disabled(hit?.playableVersion == nil)
+            Divider()
+            AddToMediaCollectionMenu.item(hit, kind: .album)
         }
         .task(id: source.path) {
             hit = await media.hit(forPath: source.path)
