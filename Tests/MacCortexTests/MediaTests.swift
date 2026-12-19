@@ -651,6 +651,28 @@ struct MediaTests {
         #expect(offline.playableVersion == nil)
     }
 
+    @Test func mediaSourceInfosKnowAlbumsAndFilmsButNotDocuments() async throws {
+        let fixture = try Fixture()
+        defer { fixture.dir.remove() }
+        let music = try await fixture.library("Music", kind: .music)
+        try fixture.touch("Music/Box/Set/CD1/1-01 Early.m4a")
+        try await fixture.sync(music)
+        let films = try await fixture.library("movies", kind: .films)
+        try fixture.touch("movies/Alien (1979).avi")
+        try await fixture.sync(films)
+
+        let album = music.rootPath + "/Box/Set"
+        let film = films.rootPath + "/Alien (1979).avi"
+        let infos = try await fixture.store.mediaSourceInfos(paths: [album, film, "/Users/x/Documents/a.pdf"])
+        #expect(infos.count == 2)
+        #expect(infos[album]?.kind == .album)
+        #expect(infos[film]?.kind == .film)
+        #expect(infos[film]?.title == "Alien")
+        #expect(infos[film]?.year == 1979)
+        #expect(infos[film]?.displayTitle == "Alien (1979)")
+        #expect(try await fixture.store.mediaSourceInfos(paths: []).isEmpty)
+    }
+
     @Test func extractsLanguageWordsFromQuery() {
         #expect(MediaQueryLanguage.extract("Control deutsch") == ("Control", .german))
         #expect(MediaQueryLanguage.extract("Alien English") == ("Alien", .english))

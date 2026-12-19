@@ -7,6 +7,24 @@ enum ChatExportFormat: String, Sendable, CaseIterable {
     var fileExtension: String { self == .markdown ? "md" : "pdf" }
 }
 
+/// Album oder Film hinter einer Quelle – frisch aus dem Index, damit der Export Titel und Cover statt Pfad zeigt.
+struct MediaSourceInfo: Sendable, Equatable {
+    let kind: MediaItemKind
+    let title: String
+    let artist: String?
+    let year: Int?
+    /// Cover- bzw. Poster-Datei in MacCortex' Cover-Ordner.
+    let artworkFile: String?
+
+    /// „Künstler – Album (Jahr)“ bzw. „Film (Jahr)“.
+    var displayTitle: String {
+        var text = title.isEmpty ? String(localized: "Unknown") : title
+        if kind == .album, let artist, !artist.isEmpty { text = artist + " – " + text }
+        if let year { text += " (\(year))" }
+        return text
+    }
+}
+
 /// Ein Chat zum Exportieren: Fragen, Antworten und je Antwort die zitierten Quellen.
 /// Speicherorte wie in der App (ab dem eingelesenen Ordner) – keine vollständigen Pfade, keine Datei-Links.
 struct ChatExportDocument: Sendable, Equatable {
@@ -22,6 +40,8 @@ struct ChatExportDocument: Sendable, Equatable {
         let location: String?
         /// Ordner ab dem eingelesenen Ordner, z. B. „Documents/Finanzen“.
         let folder: String
+        /// Album oder Film: Der Export zeigt dann Titel und Cover statt Dateiname und Ordner.
+        var media: MediaSourceInfo? = nil
 
         /// „1“ bzw. „O1“ – wie im Antworttext.
         var reference: String { isFolder ? "O\(number)" : String(number) }
@@ -42,7 +62,10 @@ struct ChatExportDocument: Sendable, Equatable {
     let exchanges: [Exchange]
 
     /// Baut das Dokument aus den Nachrichten eines Chats.
-    static func make(title: String, createdAt: Date, turns: [ChatTurn], roots: IndexRoots, now: Date = .now) -> ChatExportDocument {
+    static func make(
+        title: String, createdAt: Date, turns: [ChatTurn], roots: IndexRoots,
+        media: [String: MediaSourceInfo] = [:], now: Date = .now
+    ) -> ChatExportDocument {
         var exchanges: [Exchange] = []
         var previousScope: ChatScope?
         var index = 0
@@ -68,7 +91,7 @@ struct ChatExportDocument: Sendable, Equatable {
                 scopeLine: scopeLine,
                 answer: answer?.text.trimmingCharacters(in: .whitespacesAndNewlines) ?? "",
                 status: status(of: answer),
-                sources: answer.map { citedSources(of: $0, roots: roots) } ?? []
+                sources: answer.map { citedSources(of: $0, roots: roots, media: media) } ?? []
             ))
         }
         return ChatExportDocument(title: title, createdAt: createdAt, exportedAt: now, exchanges: exchanges)
@@ -88,7 +111,7 @@ struct ChatExportDocument: Sendable, Equatable {
     }
 
     /// Nur die Quellen, auf die die Antwort verweist – Dateien zuerst, dann Ordner.
-    static func citedSources(of answer: ChatTurn, roots: IndexRoots) -> [Source] {
+    static func citedSources(of answer: ChatTurn, roots: IndexRoots, media: [String: MediaSourceInfo] = [:]) -> [Source] {
         let files = ChatPrompt.citedNumbers(in: answer.text)
         let folders = ChatPrompt.citedFolders(in: answer.text)
         let cited = answer.sources.filter { $0.isFolder ? folders.contains($0.number) : files.contains($0.number) }
@@ -100,7 +123,8 @@ struct ChatExportDocument: Sendable, Equatable {
                 location: source.location.map(PassageLocation.displayName),
                 folder: source.isFolder
                     ? roots.displayPath(ofFolder: (source.path as NSString).deletingLastPathComponent)
-                    : roots.displayFolder(ofFile: source.path)
+                    : roots.displayFolder(ofFile: source.path),
+                media: source.isFolder ? nil : media[source.path]
             )
         }
     }
@@ -134,7 +158,8 @@ enum ChatExportRenderer {
     }
 
     static func sourceLine(_ source: ChatExportDocument.Source) -> String {
-        ([source.name, source.location, source.folder].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · ")
+        if let media = source.media { return media.displayTitle }
+        return ([source.name, source.location, source.folder].compactMap { $0 }.filter { !$0.isEmpty }).joined(separator: " · ")
     }
 
     // MARK: Markdown
@@ -168,8 +193,16 @@ enum ChatExportRenderer {
 
     // MARK: HTML
 
-    static func html(_ document: ChatExportDocument) -> String {
+    /// - Parameter artwork: Cover-Datei → eingebettetes Bild (Data-URI); jede Datei wird nur einmal eingebettet.
+    static func html(_ document: ChatExportDocument, artwork: (String) -> String? = { _ in nil }) -> String {
         let escape = OverviewRenderer.escapeHTML
+        var images: [String: String?] = [:]
+        func image(_ file: String) -> String? {
+            if let cached = images[file] { return cached }
+            let data = artwork(file)
+            images[file] = data
+            return data
+        }
         var body = """
             <header>
               <p class="eyebrow">\(escape(String(localized: "Chat in MacCortex")))</p>
@@ -191,6 +224,18 @@ enum ChatExportRenderer {
             if !exchange.sources.isEmpty {
                 body += "  <div class=\"sources\">\n    <h3>\(escape(String(localized: "Sources")))</h3>\n    <ul>\n"
                 for source in exchange.sources {
+                    if let media = source.media {
+                        let kind = media.kind == .film ? "film" : "album"
+                        var line = "<span class=\"number\">[\(source.reference)]</span> "
+                        if let file = media.artworkFile, !file.isEmpty, let data = image(file) {
+                            line += "<img class=\"cover \(kind)\" src=\"\(data)\" alt=\"\">"
+                        } else {
+                            line += "<span class=\"cover \(kind) empty\">\(media.kind == .film ? "🎬" : "💿")</span>"
+                        }
+                        line += "<strong>\(escape(media.displayTitle))</strong>"
+                        body += "      <li class=\"media\" id=\"\(anchors[source.reference] ?? "")\">\(line)</li>\n"
+                        continue
+                    }
                     var line = "<span class=\"number\">[\(source.reference)]</span> <strong>"
                         + (source.isFolder ? "📁 " : "") + escape(source.name) + "</strong>"
                     if let location = source.location { line += " · " + escape(location) }
@@ -252,6 +297,10 @@ enum ChatExportRenderer {
         .sources li { margin: 3px 0; break-inside: avoid; page-break-inside: avoid; }
         .sources .number { color: #0a59d1; font-variant-numeric: tabular-nums; }
         .sources .folder { color: #6e6e73; overflow-wrap: anywhere; }
+        .sources li.media { display: flex; align-items: center; gap: 8px; margin: 5px 0; }
+        .sources .cover { flex: none; width: 34px; height: 34px; border-radius: 4px; object-fit: cover; background: #e5e5ea; }
+        .sources .cover.film { width: 30px; height: 45px; }
+        .sources .cover.empty { display: inline-flex; align-items: center; justify-content: center; font-size: 15px; }
         h2.question, .sources { break-inside: avoid; page-break-inside: avoid; }
         @media print { h2.question { font-size: 12pt; } .sources { font-size: 9.5pt; } }
         """

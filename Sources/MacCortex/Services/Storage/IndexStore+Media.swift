@@ -700,6 +700,28 @@ extension IndexStore {
         return result
     }
 
+    /// Alben und Filme unter den Pfaden (Dokumente fehlen im Ergebnis) – für den Chat-Export.
+    func mediaSourceInfos(paths: [String]) throws -> [String: MediaSourceInfo] {
+        var result: [String: MediaSourceInfo] = [:]
+        for start in stride(from: 0, to: paths.count, by: 400) {
+            let batch = Array(paths[start..<min(start + 400, paths.count)])
+            let statement = try database.prepare("""
+                SELECT f.path, i.kind, i.title, i.artist, i.year, i.artwork_file
+                FROM files f JOIN media_items i ON i.id = f.media_item_id
+                WHERE f.path IN (\(Array(repeating: "?", count: batch.count).joined(separator: ",")))
+                """)
+            try statement.bind(batch.map { .text($0) })
+            while try statement.step() {
+                guard let path = statement.text(0), let kind = MediaItemKind(rawValue: statement.text(1) ?? "") else { continue }
+                result[path] = MediaSourceInfo(
+                    kind: kind, title: statement.text(2) ?? "", artist: statement.text(3),
+                    year: statement.optionalInt(4), artworkFile: statement.text(5)
+                )
+            }
+        }
+        return result
+    }
+
     /// Titel der Alben für Songfragen: je Album die Fassung mit den meisten Titeln, in Albumreihenfolge, ohne Doppelte.
     func musicTracks(itemIDs: [Int64]) throws -> [Int64: [String]] {
         guard !itemIDs.isEmpty else { return [:] }

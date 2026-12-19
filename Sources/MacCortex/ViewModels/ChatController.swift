@@ -505,7 +505,12 @@ final class ChatController {
         guard !turns.isEmpty else { return nil }
         let summary = chats.first { $0.id == id }
         let title = summary?.title ?? ChatStore.title(from: turns.first { $0.role == .user }?.text ?? "")
-        return ChatExportDocument.make(title: title, createdAt: summary?.createdAt ?? .now, turns: turns, roots: roots)
+        // Alben und Filme: Titel, Künstler, Jahr und Cover frisch aus dem Index (ohne Index: wie Dokumente).
+        let paths = Array(Set(turns.flatMap { $0.sources.filter { !$0.isFolder }.map(\.path) }))
+        let media = (try? await indexing.store?.mediaSourceInfos(paths: paths)) ?? [:]
+        return ChatExportDocument.make(
+            title: title, createdAt: summary?.createdAt ?? .now, turns: turns, roots: roots, media: media
+        )
     }
 
     /// Schreibt den Chat als Markdown bzw. PDF nach `url` (eine vorhandene Datei wird ersetzt).
@@ -517,7 +522,8 @@ final class ChatController {
             case .markdown:
                 try ChatExportRenderer.markdown(document).write(to: url, atomically: true, encoding: .utf8)
             case .pdf:
-                try await OverviewPDFRenderer.render(html: ChatExportRenderer.html(document), to: url)
+                let html = ChatExportRenderer.html(document, artwork: MediaCollectionExport.embeddedArtwork)
+                try await OverviewPDFRenderer.render(html: html, to: url)
             }
             exportedFile = url
         } catch {
