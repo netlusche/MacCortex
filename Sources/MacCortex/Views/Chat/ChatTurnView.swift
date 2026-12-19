@@ -84,7 +84,7 @@ struct ChatTurnView: View {
                                 isFinal: !turn.isInProgress
                             ),
                             offeredCount: files.count, matchCount: film.matchCount,
-                            canSave: false, kind: .film
+                            canSave: !turn.isInProgress, kind: .film
                         )
                     } else if !files.isEmpty {
                         SourceList(
@@ -514,6 +514,11 @@ private struct MusicSourceList: View {
                             turnID: turnID, content: .albums(selection.albums.map(\.number)), sources: selection.albums
                         )
                     }
+                    // Filme: die genannten – bei einer Auflistung ohne Zitat alle gezeigten.
+                    if canSave, kind == .film, selection.albums.count <= FilmCollectionBuilder.maxFilms {
+                        Spacer(minLength: 8)
+                        SaveAsFilmCollectionButton(turnID: turnID, sources: selection.albums)
+                    }
                 }
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(selection.shown(expanded: expanded)) { source in
@@ -688,7 +693,27 @@ private struct SaveAsPlaylistButton: View {
     }
 }
 
-/// Cover einer Musik-Quelle: sofort aus der gemerkten Cover-Datei, sonst aus dem geladenen Eintrag.
+/// „Als Filmsammlung speichern“ unter einer Film-Antwort: die Filme der Liste, mit einer Abfrage geladen.
+private struct SaveAsFilmCollectionButton: View {
+    @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
+    let turnID: ChatTurn.ID
+    let sources: [ChatSource]
+    @State private var candidates: [MediaCollectionCandidate]?
+
+    var body: some View {
+        AddToMediaCollectionMenu(
+            candidates: candidates, title: String(localized: "Save as Film Collection"), itemTitle: nil, style: .header,
+            suggestedName: chat.question(answeredBy: turnID).map(MusicPlaylistBuilder.playlistName(for:))
+        )
+        .task(id: sources.map(\.path)) {
+            candidates = nil
+            let byPath = await media.collectionCandidates(forPaths: sources.map(\.path))
+            candidates = FilmCollectionBuilder.candidates(sources, byPath: byPath)
+        }
+    }
+}
+
 /// Cover bzw. Poster einer Chat-Quelle: gespeichert (sofort da) oder aus dem Eintrag.
 private struct ChatMusicArtwork: View {
     let source: ChatSource

@@ -671,6 +671,13 @@ struct MediaTests {
         #expect(infos[film]?.year == 1979)
         #expect(infos[film]?.displayTitle == "Alien (1979)")
         #expect(try await fixture.store.mediaSourceInfos(paths: []).isEmpty)
+
+        let candidates = try await fixture.store.mediaCollectionCandidates(paths: [film, album, "/Users/x/a.pdf"])
+        #expect(candidates.count == 2)
+        #expect(candidates[film]?.kind == .films)
+        #expect(candidates[film]?.title == "Alien" && candidates[film]?.year == 1979 && candidates[film]?.artist == nil)
+        #expect(candidates[film]?.itemKey.hasPrefix("film|") == true)
+        #expect(candidates[album]?.kind == .music)
     }
 
     @Test func extractsLanguageWordsFromQuery() {

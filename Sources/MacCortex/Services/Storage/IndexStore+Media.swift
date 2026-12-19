@@ -723,6 +723,30 @@ extension IndexStore {
         return result
     }
 
+    /// Einträge für eine Mediensammlung zu Steckbrief-Pfaden – ohne die Dateien zu prüfen, also auch für viele
+    /// Filme auf einmal schnell („Als Filmsammlung speichern“).
+    func mediaCollectionCandidates(paths: [String]) throws -> [String: MediaCollectionCandidate] {
+        var result: [String: MediaCollectionCandidate] = [:]
+        for start in stride(from: 0, to: paths.count, by: 400) {
+            let batch = Array(paths[start..<min(start + 400, paths.count)])
+            let statement = try database.prepare("""
+                SELECT f.path, i.group_key, i.kind, i.title, i.artist, i.year, i.artwork_file
+                FROM files f JOIN media_items i ON i.id = f.media_item_id
+                WHERE f.path IN (\(Array(repeating: "?", count: batch.count).joined(separator: ",")))
+                """)
+            try statement.bind(batch.map { .text($0) })
+            while try statement.step() {
+                guard let path = statement.text(0), let key = statement.text(1) else { continue }
+                let isAlbum = statement.text(2) == MediaItemKind.album.rawValue
+                result[path] = MediaCollectionCandidate(
+                    itemKey: key, title: statement.text(3) ?? "", artist: isAlbum ? statement.text(4) : nil,
+                    year: statement.optionalInt(5), artwork: statement.text(6)
+                )
+            }
+        }
+        return result
+    }
+
     /// Alben und Filme unter den Pfaden (Dokumente fehlen im Ergebnis) – für den Chat-Export.
     func mediaSourceInfos(paths: [String]) throws -> [String: MediaSourceInfo] {
         var result: [String: MediaSourceInfo] = [:]

@@ -240,6 +240,30 @@ struct FilmChatTests {
         #expect(message.hasSuffix("Frage: Welche Science Fiction Filme habe ich?\nAntworte auf Deutsch."))
     }
 
+    @Test func buildsFilmCollectionInListOrderWithoutDuplicatesOrAlbums() {
+        func source(_ number: Int, _ path: String) -> ChatSource {
+            ChatSource(number: number, path: path, location: nil, text: "x", score: 0)
+        }
+        let byPath: [String: MediaCollectionCandidate] = [
+            "/f/alien": MediaCollectionCandidate(itemKey: "film|tmdb:348", title: "Alien", year: 1979, artwork: "a.jpg"),
+            "/f/alien-de": MediaCollectionCandidate(itemKey: "film|tmdb:348", title: "Alien", year: 1979),
+            "/f/brazil": MediaCollectionCandidate(itemKey: "film|tmdb:68", title: "Brazil", year: 1985),
+            "/m/album": MediaCollectionCandidate(itemKey: "album|x|y", title: "Y", artist: "X"),
+        ]
+        let sources = [source(3, "/f/brazil"), source(1, "/f/alien"), source(2, "/f/alien-de"), source(4, "/m/album"),
+                       source(5, "/f/unknown")]
+        let films = FilmCollectionBuilder.candidates(sources, byPath: byPath)
+        #expect(films.map(\.title) == ["Brazil", "Alien"]) // Reihenfolge der Liste, ein Film nur einmal, kein Album
+        #expect(films.allSatisfy { $0.kind == .films && !$0.isSong })
+
+        let many = (1...200).map { source($0, "/f/\($0)") }
+        let all = Dictionary(uniqueKeysWithValues: (1...200).map {
+            ("/f/\($0)", MediaCollectionCandidate(itemKey: "film|tmdb:\($0)", title: "F\($0)"))
+        })
+        #expect(FilmCollectionBuilder.candidates(many, byPath: all).count == FilmCollectionBuilder.maxFilms)
+        #expect(MusicPlaylistBuilder.playlistName(for: "Welche Science Fiction Filme habe ich?") == "Welche Science Fiction Filme habe ich")
+    }
+
     // MARK: Gespräch und Speichern
 
     @Test func contextAndStoreKeepFilmAnswers() async throws {

@@ -356,6 +356,12 @@ final class MediaController {
 
     /// Medien-Eintrag zum Pfad eines Steckbriefs (für die Vorschau); `nil` bei Dokumenten.
     /// `terms`: Suchbegriffe – der passende Liedtitel wird hervorgehoben.
+    /// Sammlungseinträge zu Steckbrief-Pfaden – schnell, ohne die Dateien zu prüfen.
+    func collectionCandidates(forPaths paths: [String]) async -> [String: MediaCollectionCandidate] {
+        guard let store, !paths.isEmpty else { return [:] }
+        return (try? await store.mediaCollectionCandidates(paths: paths)) ?? [:]
+    }
+
     func hit(forPath path: String, terms: [String] = []) async -> MediaHit? {
         guard let store, let itemID = try? await store.mediaItemIDs(paths: [path])[path] else { return nil }
         // Sprachwörter der Suche („deutsch“) gelten auch hier.

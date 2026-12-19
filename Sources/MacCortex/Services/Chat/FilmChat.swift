@@ -66,6 +66,23 @@ extension ChatService {
     }
 }
 
+/// „Als Filmsammlung speichern“ unter einer Film-Antwort – reine Logik, gut testbar.
+enum FilmCollectionBuilder {
+    /// Höchstens so viele Filme – so viele bekommt das Modell auch höchstens.
+    static let maxFilms = FilmCandidates.maxCandidatesForAll
+
+    /// Die Filme in der Reihenfolge der Liste (zitierte in der Reihenfolge der Antwort), ohne Doppelte und
+    /// ohne Alben – höchstens `maxFilms`.
+    static func candidates(
+        _ sources: [ChatSource], byPath: [String: MediaCollectionCandidate]
+    ) -> [MediaCollectionCandidate] {
+        var seen = Set<String>()
+        return Array(sources.compactMap { byPath[$0.path] }
+            .filter { $0.kind == .films && seen.insert($0.membershipKey).inserted }
+            .prefix(maxFilms))
+    }
+}
+
 /// Prompt für Filmfragen – reine Funktionen, gut testbar.
 enum FilmPrompt {
     static let systemPrompt = """

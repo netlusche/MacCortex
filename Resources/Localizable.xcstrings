@@ -7032,6 +7032,16 @@
         }
       }
     },
+    "Save as Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Filmsammlung speichern"
+          }
+        }
+      }
+    },
     "Save as Playlist" : {
       "localizations" : {
         "de" : {
