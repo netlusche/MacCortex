@@ -3,6 +3,7 @@ import SwiftUI
 /// Untermenü „Zu einer Mappe hinzufügen“ – für Treffer der Suche und Quellen im Chat.
 /// Mappen in der Reihenfolge der Mappenliste (zuletzt geändert zuerst), Häkchen dort, wo das Dokument schon liegt.
 /// Notfallmappen: Wahl der Kategorie und Unterkategorie, auch neu angelegt.
+/// Alben und Filme gehören nicht in Mappen (dafür gibt es Mediensammlungen) – für sie erscheint das Menü nicht.
 struct AddToCollectionMenu: View {
     enum Style {
         /// Eintrag in einem Kontextmenü.
@@ -14,11 +15,19 @@ struct AddToCollectionMenu: View {
     }
 
     @Environment(CollectionsController.self) private var collections
+    @Environment(MediaController.self) private var media
     let document: CollectionDocument
     let origin: CollectionsController.AdditionOrigin
     var style: Style = .menuItem
 
     var body: some View {
+        if !media.isMediaProfile(document.path) {
+            menu
+        }
+    }
+
+    @ViewBuilder
+    private var menu: some View {
         switch style {
         case .menuItem:
             Menu("Add to a Collection") { collectionItems }

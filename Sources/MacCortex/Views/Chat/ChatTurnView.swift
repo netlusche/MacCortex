@@ -251,6 +251,7 @@ private struct SourceFileGroup: View {
     @Environment(ChatController.self) private var chat
     @Environment(SearchController.self) private var search
     @Environment(AppCoordinator.self) private var coordinator
+    @Environment(MediaController.self) private var media
     let turnID: ChatTurn.ID
     let sources: [ChatSource]
     let cited: Set<Int>
@@ -302,11 +303,14 @@ private struct SourceFileGroup: View {
                 search.showSimilar(to: first.path)
                 coordinator.show(.search)
             }
-            Divider()
-            AddToCollectionMenu(
-                document: CollectionDocument(path: first.path, location: first.location, passage: first.text),
-                origin: .chat
-            )
+            // Alben und Filme gehören nicht in Mappen – dann auch kein Trennstrich.
+            if !media.isMediaProfile(first.path) {
+                Divider()
+                AddToCollectionMenu(
+                    document: CollectionDocument(path: first.path, location: first.location, passage: first.text),
+                    origin: .chat
+                )
+            }
         }
     }
 }

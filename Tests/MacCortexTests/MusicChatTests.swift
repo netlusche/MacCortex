@@ -709,3 +709,18 @@ struct ChatArtworkTests {
         #expect(ChatArtwork.missingPaths(in: filled).isEmpty)
     }
 }
+
+/// Alben und Filme gehören nicht in Mappen: Ihre Steckbriefe liegen in einer Mediathek.
+@Suite("Mappen – keine Medien")
+struct MediaProfilePathTests {
+    @Test func recognizesMediaProfilesInLibraries() {
+        let roots = ["/Volumes/nas/Music", "/Volumes/nas/movies/"]
+        #expect(MediaController.isMediaProfile("/Volumes/nas/Music/Black Sabbath/Paranoid", libraryRoots: roots))
+        #expect(MediaController.isMediaProfile("/Volumes/nas/movies/Alien (1979)/Alien.mkv", libraryRoots: roots))
+        // Dokumente bleiben Dokumente – auch in einer Mediathek (Booklet) und in ähnlich benannten Ordnern.
+        #expect(!MediaController.isMediaProfile("/Volumes/nas/Music/Black Sabbath/Paranoid/Booklet.pdf", libraryRoots: roots))
+        #expect(!MediaController.isMediaProfile("/Volumes/nas/Music Notes/Liste.txt", libraryRoots: roots))
+        #expect(!MediaController.isMediaProfile("/Users/a/Documents/Steuer.pdf", libraryRoots: roots))
+        #expect(!MediaController.isMediaProfile("/Volumes/nas/Music2/Album", libraryRoots: roots))
+    }
+}

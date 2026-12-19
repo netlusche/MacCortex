@@ -220,6 +220,17 @@ final class MediaController {
         return nil
     }
 
+    /// Steckbrief eines Albums oder Films? Er liegt in einer Mediathek (Albumordner bzw. Filmdatei).
+    /// Dokumente dort (z. B. ein PDF-Booklet) bleiben Dokumente.
+    func isMediaProfile(_ path: String) -> Bool {
+        Self.isMediaProfile(path, libraryRoots: libraries.map(\.library.rootPath))
+    }
+
+    nonisolated static func isMediaProfile(_ path: String, libraryRoots: [String]) -> Bool {
+        guard DocumentKind(url: URL(fileURLWithPath: path)) == nil else { return false }
+        return libraryRoots.contains { root in path.hasPrefix(root.hasSuffix("/") ? root : root + "/") }
+    }
+
     /// Eine Mediathek mit demselben Ordner, darin oder darüber.
     nonisolated static func overlappingLibrary(_ path: String, in libraries: [MediaLibrary]) -> MediaLibrary? {
         let folder = path.hasSuffix("/") ? path : path + "/"
