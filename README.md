@@ -24,7 +24,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.10.1**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
+> MacCortex is in early development (**v0.11.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
 https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 
@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 - [✨ Features](#-features)
 - [📋 Requirements](#-requirements)
 - [🚀 Installation](#-installation)
-- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Media libraries](#media-libraries) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Menu bar & launch at login](#menu-bar--launch-at-login)
+- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Media libraries](#media-libraries) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Media collections](#media-collections) · [Menu bar & launch at login](#menu-bar--launch-at-login)
 - [📄 Supported formats](#-supported-formats)
 - [⚙️ How it works](#%EF%B8%8F-how-it-works)
 - [🔐 Data & privacy](#-data--privacy)
@@ -68,6 +68,7 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
 | 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range; **similar documents** by right-click. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 🎬 **Media libraries** | Make music and films searchable — from local folders or network drives (even while they are not connected). One entry per album or film with all its locations, cover, track list and audio languages; play in VLC. |
+| 🎵 **Media collections** | Music playlists and film collections from your libraries — add songs, albums or films by right-click (or save a chat answer as a playlist), arrange them freely, play them in VLC in one go, **export** as M3U8, CSV or PDF. |
 | 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
 | 🆘 **Emergency folder** | Gather important personal documents by category and subcategory — with a checklist, a search scope per category and an emergency overview with provider, numbers and contacts that your local model takes from the documents (only what is literally there) and you review. **Export** encrypted, with a folder per category. |
@@ -222,8 +223,8 @@ scripts/build-app.sh --install --open
 - **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
 - 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches are listed in the card under *Check Films*; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb.
 - **Similar Documents** for an album shows only albums, for a film only films.
-- Collections don’t suggest albums or films.
-- 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “I’d like to listen to new wave or post-punk”, “What do I have by Depeche Mode?” or “albums from the 80s” are answered from your **whole** collection: the chat gathers matching albums by genre (an album without a genre takes its artist’s), artist and decade, and the model picks 3–5 with a short reason — only albums you own. Live albums and best-ofs only on request. Below the answer the recommended albums appear with cover and ▶︎. Follow-ups like “Any others?” keep the wish and don’t repeat suggestions. Films follow with the TMDb enrichment.
+- Albums and films don’t go into collections — they have their own [media collections](#media-collections).
+- 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “What do I have by Depeche Mode?”, “Which singles do I have?” or “Which Smiths songs do you recommend?” are answered from your **whole** collection — in the language of your question. The chat gathers matching albums by genre, artist, decade or kind (samplers, best-ofs, singles), and the model picks a few with a short reason — only what you own. Ask for **songs** and it recommends single tracks from the albums’ track lists. Below the answer the albums or songs appear with cover and ▶︎ (the first 8, the rest via *Show All*); a click shows the album in the preview with the song highlighted. **Save as Playlist** puts them into a [media collection](#media-collections). Follow-ups like “Any others?” or “Can you list them all?” keep the wish. Films follow with the TMDb enrichment.
 
 ### Preview
 
@@ -290,6 +291,16 @@ An emergency folder gathers what your family needs in an emergency — insurance
 
 > [!IMPORTANT]
 > The emergency folder helps you collect documents — it is not legal advice. Automatically filled details can be attributed wrongly (e.g. a broker’s e-mail instead of the insurer’s) — please review them.
+
+### Media collections
+
+Music playlists and film collections from your media libraries — music and films are never mixed.
+
+- 🎵 **Create:** *Media Collections* → **+** → *New Music Playlist …* (<kbd>⌘</kbd> <kbd>N</kbd>) or *New Film Collection …*.
+- ➕ **Add:** right-click an album in the search, a track in the preview’s track list or a song or album row in the chat → *Add Song to a Playlist* or *Add Album to a Playlist*; for films *Add to a Film Collection*. The symbol at the top of an album’s or film’s preview offers the same. An album goes in as its songs. A checkmark shows what is already there — click again to take it out; “(3 of 10)” means only some of an album’s songs are in, a click adds the rest. *New Playlist …* in the menu creates one and adds right away.
+- 💬 **From the chat:** **Save as Playlist** above the songs or albums of a music answer — the question is suggested as the name.
+- ↕️ **Arrange & play:** drag songs into any order, <kbd>⌫</kbd> removes; double-click or ▶︎ plays, **Play All** plays the whole playlist in VLC. A click shows the album or film in the preview, songs highlighted. Entries that are no longer in your media libraries stay listed, greyed out.
+- 📤 **Export …** (⋯ menu): **M3U8** (for VLC and other players — the paths point to your media libraries), **CSV** (a table for Excel, Numbers or LibreOffice) or **PDF** with covers or posters, without file paths.
 
 ### Menu bar & launch at login
 
@@ -369,7 +380,7 @@ MacCortex/
 | What | Where |
 |---|---|
 | 🗄️ Index (texts & embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
-| 💼 Collections (selection, descriptions, summaries, emergency folder entries) | `~/Library/Application Support/MacCortex/collections.sqlite` — kept when you reset the index |
+| 💼 Collections and media collections (selection, descriptions, summaries, emergency folder entries, playlists) | `~/Library/Application Support/MacCortex/collections.sqlite` — kept when you reset the index |
 | 💬 Chat history (questions, answers, cited passages) | `~/Library/Application Support/MacCortex/chats.sqlite` — kept when you reset the index |
 | 📄 Overview PDF for viewing | temporary folder of macOS (`MacCortex-Übersicht`), removed at the next start |
 | 📦 Export in progress | temporary folder of macOS (`MacCortex-Export`) with unencrypted copies — deleted as soon as the export is finished or cancelled |
@@ -527,6 +538,8 @@ _Search_
 - [x] TMDb enrichment for films (genres, plot, poster, original language, director, cast, German and English titles as one entry) — optional
 - [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
 - [x] Music suggestions in the chat from your own collection (“some new wave”, “the best heavy metal albums”)
+- [x] Song recommendations in the chat — single tracks from the albums’ track lists, playable right from the answer
+- [x] Media collections — music playlists and film collections, also from a chat answer; export as M3U8, CSV and PDF
 - [ ] Film suggestions in the chat (“a sci-fi film for tonight”) — after the TMDb enrichment
 - [ ] Complete overview as PDF and CSV
 - [ ] Apple Music library as a source (play counts, ratings)

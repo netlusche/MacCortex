@@ -24,7 +24,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.10.1**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
+> MacCortex ist in früher Entwicklung (**v0.11.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
 https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 
@@ -46,7 +46,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 - [✨ Funktionen](#-funktionen)
 - [📋 Voraussetzungen](#-voraussetzungen)
 - [🚀 Installation](#-installation)
-- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Mediatheken](#mediatheken) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
+- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Mediatheken](#mediatheken) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Mediensammlungen](#mediensammlungen) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
 - [📄 Unterstützte Formate](#-unterstützte-formate)
 - [⚙️ So funktioniert es](#%EF%B8%8F-so-funktioniert-es)
 - [🔐 Daten & Datenschutz](#-daten--datenschutz)
@@ -68,6 +68,7 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
 | 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum; **ähnliche Dokumente** per Rechtsklick. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 🎬 **Mediatheken** | Musik und Filme durchsuchbar machen – aus lokalen Ordnern oder von Netzlaufwerken (auch wenn sie gerade nicht eingebunden sind). Ein Eintrag je Album bzw. Film mit allen Fundorten, Cover, Titelliste, Sprachen der Tonspuren; abspielen in VLC. |
+| 🎵 **Mediensammlungen** | Musik-Playlists und Filmsammlungen aus deinen Mediatheken – Songs, Alben oder Filme per Rechtsklick hinzufügen (oder eine Chat-Antwort als Playlist speichern), frei ordnen, in VLC am Stück abspielen, **exportieren** als M3U8, CSV oder PDF. |
 | 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
 | 🆘 **Notfallmappe** | Wichtige persönliche Unterlagen nach Kategorien und Unterkategorien sammeln – mit Checkliste, Suchbereich je Kategorie und einer Notfall-Übersicht mit Anbieter, Nummern und Kontakten, die dein lokales Modell aus den Dokumenten übernimmt (nur wörtlich Belegtes) und du prüfst. **Export** verschlüsselt, mit Ordnern je Kategorie. |
@@ -222,8 +223,8 @@ scripts/build-app.sh --install --open
 - **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
 - 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer stehen in der Karte unter *Filme prüfen*; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr.
 - **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
-- Mappen schlagen keine Alben oder Filme vor.
-- 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Ich würde gern New Wave oder Post Punk hören“, „Was habe ich von Depeche Mode?“ oder „Alben aus den 80ern“ beantwortet der Chat aus deiner **ganzen** Sammlung: Er sammelt passende Alben nach Genre (Genres ohne Angabe übernimmt ein Album von seinem Künstler), Künstler und Jahrzehnt, das Modell wählt daraus 3–5 mit kurzer Begründung – nur Alben, die du hast. Live-Alben und Best-ofs nur auf Wunsch. Unter der Antwort stehen die empfohlenen Alben mit Cover und ▶︎. Folgefragen wie „Noch andere?“ behalten den Wunsch und schlagen nichts doppelt vor. Filme folgen mit der TMDb-Anreicherung.
+- Alben und Filme gehören nicht in Mappen – dafür gibt es die [Mediensammlungen](#mediensammlungen).
+- 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Was habe ich von Depeche Mode?“, „Welche Singles habe ich?“ oder „Welche Songs von The Smiths empfiehlst du mir?“ beantwortet der Chat aus deiner **ganzen** Sammlung – in der Sprache deiner Frage. Er sammelt passende Alben nach Genre, Künstler, Jahrzehnt oder Art (Sampler, Best-ofs, Singles), das Modell wählt daraus einige mit kurzer Begründung – nur, was du hast. Fragst du nach **Songs**, empfiehlt es einzelne Titel aus den Titellisten. Unter der Antwort stehen die Alben bzw. Songs mit Cover und ▶︎ (die ersten 8, der Rest über *Alle anzeigen*); ein Klick zeigt das Album in der Vorschau, den Song markiert. **Als Playlist speichern** legt sie in eine [Mediensammlung](#mediensammlungen). Folgefragen wie „Noch andere?“ oder „Kannst du alle auflisten?“ behalten den Wunsch. Filme folgen mit der TMDb-Anreicherung.
 
 ### Vorschau
 
@@ -290,6 +291,16 @@ Eine Notfallmappe sammelt, was Angehörige im Ernstfall brauchen – Versicherun
 
 > [!IMPORTANT]
 > Die Notfallmappe ist eine Sammelhilfe, keine Rechtsberatung. Automatisch übernommene Angaben können falsch zugeordnet sein (z. B. die E-Mail eines Maklers statt der Versicherung) – bitte prüfen.
+
+### Mediensammlungen
+
+Musik-Playlists und Filmsammlungen aus deinen Mediatheken – Musik und Filme werden nie gemischt.
+
+- 🎵 **Anlegen:** *Mediensammlungen* → **+** → *Neue Musik-Playlist …* (<kbd>⌘</kbd> <kbd>N</kbd>) oder *Neue Filmsammlung …*.
+- ➕ **Hinzufügen:** Rechtsklick auf ein Album in der Suche, auf einen Titel in der Titelliste der Vorschau oder auf eine Song- bzw. Albumzeile im Chat → *Song zu einer Playlist hinzufügen* bzw. *Album zu einer Playlist hinzufügen*; bei Filmen *Zu einer Filmsammlung hinzufügen*. Dasselbe bietet das Symbol oben in der Vorschau eines Albums oder Films. Ein Album kommt als seine Songs hinein. Ein Häkchen zeigt, was schon drin ist – ein erneuter Klick nimmt es heraus; „(3 von 10)“ heißt, nur einige Songs eines Albums sind drin, ein Klick ergänzt den Rest. *Neue Playlist …* im Menü legt eine an und fügt gleich hinzu.
+- 💬 **Aus dem Chat:** **Als Playlist speichern** über den Songs bzw. Alben einer Musik-Antwort – die Frage ist als Name vorgeschlagen.
+- ↕️ **Ordnen & abspielen:** Songs frei per Ziehen ordnen, <kbd>⌫</kbd> entfernt; Doppelklick oder ▶︎ spielt, **Alle abspielen** spielt die ganze Playlist in VLC. Ein Klick zeigt Album bzw. Film in der Vorschau, Songs markiert. Einträge, die nicht mehr in deinen Mediatheken sind, bleiben ausgegraut in der Liste.
+- 📤 **Exportieren …** (⋯-Menü): **M3U8** (für VLC und andere Player – die Pfade zeigen auf deine Mediatheken), **CSV** (Tabelle für Excel, Numbers oder LibreOffice) oder **PDF** mit Covern bzw. Postern, ohne Dateipfade.
 
 ### Menüleiste & Start bei Anmeldung
 
@@ -369,7 +380,7 @@ MacCortex/
 | Was | Wo |
 |---|---|
 | 🗄️ Index (Texte & Embeddings) | `~/Library/Application Support/MacCortex/index.sqlite` |
-| 💼 Mappen (Auswahl, Beschreibungen, Zusammenfassungen, Einträge der Notfallmappe) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
+| 💼 Mappen und Mediensammlungen (Auswahl, Beschreibungen, Zusammenfassungen, Einträge der Notfallmappe, Playlists) | `~/Library/Application Support/MacCortex/collections.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
 | 💬 Chat-Verlauf (Fragen, Antworten, zitierte Stellen) | `~/Library/Application Support/MacCortex/chats.sqlite` – bleibt beim Zurücksetzen des Index erhalten |
 | 📄 Übersichts-PDF zum Ansehen | temporärer Ordner von macOS (`MacCortex-Übersicht`), wird beim nächsten Start entfernt |
 | 📦 Laufender Export | temporärer Ordner von macOS (`MacCortex-Export`) mit unverschlüsselten Kopien – wird gelöscht, sobald der Export fertig ist oder abgebrochen wird |
@@ -527,6 +538,8 @@ _Suche_
 - [x] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, Regie, Darsteller, deutsche und englische Titel als ein Eintrag) – optional
 - [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer
 - [x] Musik-Vorschläge im Chat aus der eigenen Sammlung („New Wave hören“, „die besten Heavy-Metal-Alben“)
+- [x] Song-Empfehlungen im Chat – einzelne Titel aus den Titellisten, direkt aus der Antwort abspielbar
+- [x] Mediensammlungen – Musik-Playlists und Filmsammlungen, auch aus einer Chat-Antwort; Export als M3U8, CSV und PDF
 - [ ] Film-Vorschläge im Chat („SciFi-Film für heute Abend“) – nach der TMDb-Anreicherung
 - [ ] Gesamtübersicht als PDF und CSV
 - [ ] Apple-Musik-Mediathek als Quelle (Wiedergaben, Bewertungen)
