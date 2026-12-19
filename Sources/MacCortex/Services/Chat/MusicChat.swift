@@ -114,6 +114,7 @@ enum MusicPrompt {
         - Nenne jede Empfehlung als „Künstler – Album (Jahr)“ und belege sie mit ihrer Nummer, z. B. [3].
         - Begründe jede Empfehlung in ein bis zwei Sätzen. Dafür darfst du dein Wissen über Künstler und Alben nutzen (Stil, Bedeutung, Ruf, bekannte Stücke). Erfinde keine Details, bei denen du unsicher bist.
         - Empfiehl drei bis fünf Alben, wenn keine andere Anzahl gewünscht ist. Fragt der Nutzer, was er von einem Künstler oder aus einer Zeit hat, zähle die passenden Alben aus der Liste auf.
+        - Will der Nutzer alle sehen („alle auflisten“, „list all“), zähle alle Alben der Liste auf, auch die schon genannten. Ist die Liste nur eine Auswahl, sag das.
         - Bei „empfehlenswert“, „die besten“ oder „Klassiker“ wähle Alben mit gutem Ruf; sonst achte auf Abwechslung (verschiedene Künstler und Jahrzehnte).
         - Die Kopfzeile nennt, wie viele Alben der Sammlung insgesamt passen. Ist die Liste kürzer, ist sie nur eine Auswahl: Nenne dann die Gesamtzahl aus der Kopfzeile – nie die Länge der Liste als Gesamtzahl – und sage, dass du eine Auswahl zeigst. Zahlen je Jahr, Genre oder Künstler nimm nur aus der Übersicht, zähle nicht selbst.
         - Passt kein Album aus der Liste zur Frage, sage das klar.

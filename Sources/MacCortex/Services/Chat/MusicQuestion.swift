@@ -23,6 +23,9 @@ struct MusicRequest: Codable, Sendable, Equatable {
     var wantsBest: Bool?
     /// Bestandsfrage („Welche Alben aus den 80ern habe ich?“): alle bzw. eine Übersicht.
     var wantsOverview: Bool?
+    /// „Kannst du mir alle auflisten?“: alle passenden Alben, auch schon genannte. Gilt nur für diese Frage
+    /// (wird bei Folgefragen nicht geerbt).
+    var listsAll: Bool?
 
     var hasCriteria: Bool { !genres.isEmpty || !artists.isEmpty || firstYear != nil || !wish.isEmpty }
 }
@@ -67,7 +70,7 @@ enum MusicQuestion {
         "vorschlagen", "vorschlaege", "vorschlage", "vorschlag", "empfehlen", "empfehlung", "empfehlungen", "empfiehl",
         "recommend", "recommendation", "recommendations", "suggest", "suggestion", "suggestions", "tipp", "tipps",
         "lust", "auflegen", "schlag", "schlage", "nenn", "nenne", "zeig", "zeige", "empfiehlst", "empfiehlt",
-        "empfehle", "empfehlt", "schlaegst", "schlagst", "recommended", "show"
+        "empfehle", "empfehlt", "schlaegst", "schlagst", "recommended", "show", "zeigen"
     ]
     /// Suchen und Bestand („Welche Punk-Platten findest du?“, „Gibt es …“, „in meiner Sammlung“, „Is there any …“) –
     /// Musik nur zusammen mit einem eindeutigen Genre oder einem Künstler der Sammlung.
@@ -88,6 +91,11 @@ enum MusicQuestion {
     /// Wörter für Sampler – mit ihnen nur Sampler.
     static let samplerWords: Set<String> = [
         "compilation", "compilations", "kompilation", "kompilationen", "sampler", "samplers"
+    ]
+    /// „Alle zeigen“: „Kannst du mir alle auflisten?“, „Can you list them all?“, „Show me the full list“.
+    static let listAllWords: Set<String> = [
+        "alle", "alles", "auflisten", "aufzaehlen", "aufzahlen", "liste", "komplett", "komplette", "kompletten",
+        "vollstaendig", "vollstaendige", "vollstaendigen", "vollstandig", "vollstandige", "vollstandigen", "all", "list", "complete", "full", "every"
     ]
     /// Artikel vor einem Künstlernamen ohne Artikel („von den Smiths“).
     static let articleWords: Set<String> = ["den", "der", "dem"]
@@ -202,6 +210,10 @@ enum MusicQuestion {
         if !kinds.isEmpty { request.onlyCompilations = kinds }
         if tokens.contains(where: { token in bestWords.contains { token.hasPrefix($0) } }) { request.wantsBest = true }
         if tokens.contains(where: inventoryWords.contains) { request.wantsOverview = true }
+        if tokens.contains(where: listAllWords.contains) {
+            request.listsAll = true
+            request.wantsOverview = true
+        }
 
         // Übrige Wörter: Wunsch für die Suche nach Bedeutung.
         let known = Set(request.genres.flatMap { $0.split(separator: " ").map(String.init) })
@@ -211,6 +223,7 @@ enum MusicQuestion {
             token.count > 2 && !stopWords.contains(token) && !musicWords.contains(token) && !suggestWords.contains(token)
                 && !known.contains(token) && numberWords[token] == nil && !isYearToken(token)
                 && !liveWords.contains(token) && !compilationWords.contains(token) && !lookupWords.contains(token)
+                && !listAllWords.contains(token)
         }.joined(separator: " ")
 
         // „Was habe ich von Depeche Mode?“ – Künstler aus der Sammlung und eine Frage nach dem Bestand.
@@ -243,6 +256,7 @@ enum MusicQuestion {
         if let kinds = request.onlyCompilations { merged.onlyCompilations = kinds }
         if request.wantsBest == true { merged.wantsBest = true }
         if request.wantsOverview == true { merged.wantsOverview = true }
+        merged.listsAll = request.listsAll
         return merged
     }
 
@@ -268,7 +282,14 @@ enum MusicQuestion {
             "noch", "andere", "anderes", "anderen", "weitere", "weiteres", "mehr", "aehnlich", "aehnliches",
             "stattdessen", "sonst", "other", "another", "more", "similar", "else", "instead"
         ]
-        return !words.isDisjoint(with: markers)
+        if !words.isDisjoint(with: markers) { return true }
+        // „Kannst du mir alle auflisten?“ – nur, wenn sonst nichts Inhaltliches in der Frage steht
+        // („alle Notizen zu Scrum auflisten“ ist eine neue Frage).
+        guard !words.isDisjoint(with: listAllWords) else { return false }
+        return words.allSatisfy { word in
+            word.count <= 2 || listAllWords.contains(word) || stopWords.contains(word) || musicWords.contains(word)
+                || suggestWords.contains(word) || lookupWords.contains(word) || numberWords[word] != nil
+        }
     }
 
     /// Klein, ohne Akzente, Umlaute als ae/oe/ue, nur Buchstaben und Ziffern.

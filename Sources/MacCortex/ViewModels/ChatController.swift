@@ -690,8 +690,8 @@ final class ChatController {
         service: ChatService, store: IndexStore, chatID: UUID, turnID: ChatTurn.ID, model: String
     ) async throws {
         update(turnID, in: chatID) { $0.isMusicSearch = true }
-        // Schon Empfohlenes nicht noch einmal vorlegen (nur bei Folgefragen).
-        let excluded = request == previous.request || MusicQuestion.isFollowUp(question)
+        // Schon Empfohlenes nicht noch einmal vorlegen (nur bei Folgefragen) – außer „Kannst du mir alle auflisten?“.
+        let excluded = request.listsAll != true && (request == previous.request || MusicQuestion.isFollowUp(question))
             ? Set(try await store.mediaItemIDs(paths: previous.recommendedPaths).values)
             : []
         let found = try await service.musicSources(

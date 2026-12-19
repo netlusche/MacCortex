@@ -465,3 +465,57 @@ extension MusicQuestionLanguageTests {
         #expect(try ids("Welche Punk-Alben habe ich?") == [1, 2, 3, 5])
     }
 }
+
+/// „Kannst du mir alle auflisten?“ nach einer Musik-Antwort.
+@Suite("Musik im Chat – alle auflisten")
+struct MusicListAllTests {
+    private static let albums = MusicCandidates.prepared([
+        MusicAlbum(itemID: 1, title: "Greatest Hits", artist: "Queen", year: 1981, genre: "Rock", path: "/m/1"),
+        MusicAlbum(itemID: 2, title: "Greatest Hits", artist: "Bruce Springsteen", year: 1995, genre: "Rock", path: "/m/2"),
+        MusicAlbum(itemID: 3, title: "Scrum", artist: "Agile Band", year: 2001, genre: "Pop", path: "/m/3")
+    ])
+    private static let vocabulary = MusicCandidates.vocabulary(albums)
+    private static let previous = MusicRequest(includesCompilations: true, onlyCompilations: [.bestOfs], wantsOverview: true)
+
+    private func followUp(_ question: String) -> MusicRequest? {
+        MusicQuestion.analyze(
+            question, vocabulary: Self.vocabulary, previous: Self.previous, isFollowUp: MusicQuestion.isFollowUp(question)
+        )
+    }
+
+    @Test func listAllFollowUpsStayMusic() throws {
+        for question in [
+            "Kannst du mir alle auflisten?", "Bitte vollständig", "Zeig mir alle", "Liste bitte alle auf",
+            "Kannst du mir die komplette Liste zeigen?", "Can you list them all?", "Show me the full list",
+            "List all of them, please", "Could you show me every one?"
+        ] {
+            #expect(MusicQuestion.isFollowUp(question), "\(question)")
+            let request = try #require(followUp(question), "\(question)")
+            #expect(request.listsAll == true, "\(question)")
+            #expect(request.wantsOverview == true)
+            #expect(request.onlyCompilations == [.bestOfs])
+            #expect(request.wish.isEmpty, "\(question)")
+        }
+    }
+
+    @Test func listAllWithContentIsANewQuestion() {
+        #expect(!MusicQuestion.isFollowUp("Kannst du mir alle Notizen zu Kanban auflisten?"))
+        #expect(followUp("Kannst du mir alle Notizen zu Kanban auflisten?") == nil)
+        #expect(followUp("Can you list all my notes about kanban?") == nil)
+        // Ohne vorige Musik-Antwort keine Musikfrage.
+        #expect(MusicQuestion.analyze("Kannst du mir alle auflisten?", vocabulary: Self.vocabulary) == nil)
+        // „listen“ (hören) heißt nicht „alle zeigen“.
+        #expect(MusicQuestion.analyze("I want to listen to rock", vocabulary: Self.vocabulary)?.listsAll == nil)
+    }
+
+    @Test func listsAllIsNotInherited() throws {
+        let all = try #require(followUp("Kannst du mir alle auflisten?"))
+        let more = try #require(MusicQuestion.analyze("Noch andere?", vocabulary: Self.vocabulary, previous: all, isFollowUp: true))
+        #expect(more.listsAll == nil)
+        #expect(more.onlyCompilations == [.bestOfs])
+    }
+
+    @Test func promptAsksToListAll() {
+        #expect(MusicPrompt.systemPrompt.contains("alle auflisten"))
+    }
+}
