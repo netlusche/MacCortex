@@ -226,7 +226,7 @@ enum FilmQuestion {
 
         (request.firstYear, request.lastYear) = MusicQuestion.years(in: tokens)
         request.count = MusicQuestion.count(in: tokens)
-        if tokens.contains(where: { token in MusicQuestion.bestWords.contains { token.hasPrefix($0) } }) {
+        if tokens.contains(where: isBestWord) {
             request.wantsBest = true
         }
         if tokens.contains(where: MusicQuestion.inventoryWords.contains) { request.wantsOverview = true }
@@ -237,7 +237,7 @@ enum FilmQuestion {
         }
         request.wish = tokens.filter { token in
             token.count > 2 && !isReserved(token) && !genreWords.contains(token) && !nameWords.contains(token)
-                && !moodTokens.contains(token) && MusicQuestion.numberWords[token] == nil && !MusicQuestion.isYearToken(token)
+                && !moodTokens.contains(token) && !isBestWord(token) && MusicQuestion.numberWords[token] == nil && !MusicQuestion.isYearToken(token)
                 && !alternativeWords.contains(token)
         }.joined(separator: " ")
 
@@ -304,6 +304,12 @@ enum FilmQuestion {
         return tokens.contains(where: MusicQuestion.inventoryWords.contains)
             || tokens.contains(where: MusicQuestion.suggestWords.contains)
             || tokens.contains(where: MusicQuestion.lookupWords.contains)
+    }
+
+    /// „die besten“, „Klassiker“ – und „klassische Science-Fiction-Filme“: Das gilt nur bei Filmen, bei Musik ist
+    /// „klassisch“ ein Genre.
+    static func isBestWord(_ token: String) -> Bool {
+        MusicQuestion.bestWords.contains { token.hasPrefix($0) } || token.hasPrefix("klassisch")
     }
 
     /// Schneller Vorab-Test ohne Index: Nur dann lohnt es, die Filme zu laden.

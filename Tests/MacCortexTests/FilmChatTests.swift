@@ -169,6 +169,16 @@ struct FilmChatTests {
         #expect(!FilmQuestion.couldMeanFilms("Was ist ein Krimi?")) // keine Frage nach Bestand oder Empfehlung
     }
 
+    /// „klassische Filme“ meint die besten (nach Bewertung) – „klassische Musik“ bleibt ein Musik-Genre.
+    @Test func classicFilmsMeanTheBest() throws {
+        let classic = try #require(analyze("Empfiehl mir drei klassische Science-Fiction-Filme"))
+        #expect(classic.wantsBest == true)
+        #expect(classic.genres == ["Science Fiction"])
+        #expect(classic.wish.isEmpty)
+        #expect(analyze("Recommend some classic sci-fi movies")?.wantsBest == true)
+        #expect(analyze("Ich möchte klassische Musik hören") == nil)
+    }
+
     // MARK: Auswahl
 
     @Test func matchesGenresPeopleYearsAndSkipsFilmsWithoutDetails() {
