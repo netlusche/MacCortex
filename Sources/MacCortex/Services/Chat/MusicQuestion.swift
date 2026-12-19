@@ -36,7 +36,7 @@ enum CompilationKind: String, Codable, Sendable {
     case samplers
     /// Best-ofs, Greatest Hits und Singles-Sammlungen eines Künstlers.
     case bestOfs
-    /// Einzelne Singles („Papillon (Single)“).
+    /// Singles: einzelne Singles und Maxis („Papillon (Single)“) und Singles-Sammlungen („The Singles 1992-2003“).
     case singles
 }
 
@@ -268,9 +268,8 @@ enum MusicQuestion {
         let padded = " " + normalized + " "
         let bestOfs = ["best ofs", "greatest hits", "best of alben", "best of album", "best of albums", "best of cds",
                        "best of platten"].contains { padded.contains(" \($0) ") }
-        let singles = tokens.contains("singles")
-        if bestOfs || singles { kinds.append(.bestOfs) }
-        if singles { kinds.append(.singles) }
+        if bestOfs { kinds.append(.bestOfs) }
+        if tokens.contains("singles") { kinds.append(.singles) }
         return kinds
     }
 

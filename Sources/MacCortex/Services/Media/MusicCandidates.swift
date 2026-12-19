@@ -121,19 +121,30 @@ enum MusicCandidates {
         return markers.contains { title.contains($0) }
     }
 
-    /// Eine einzelne Single („Papillon (Single)“) – keine Singles-Sammlung („Singles“, „The Singles Collection“).
+    /// Eine einzelne Single oder Maxi („Papillon (Single)“, „Bum Bum (Maxi-Version)“) – keine Singles-Sammlung
+    /// („Singles“, „The Singles Collection“).
     static func isSingle(_ album: MusicAlbum) -> Bool {
         let title = " " + MusicQuestion.transliterated(album.title) + " "
-        guard title.contains(" single "), !title.contains(" singles ") else { return false }
-        let collections = [" best of ", " greatest ", " hits ", " collection ", " anthology ", " essential "]
-        return !collections.contains { title.contains($0) }
+        guard title.contains(" single ") || title.contains(" maxi "), !title.contains(" singles ") else { return false }
+        return !singleCollectionMarkers.contains { title.contains($0) }
     }
+
+    /// Eine Sammlung von Singles („Singles“, „The Singles 1992-2003“, „The Single Collection 1983-1987“).
+    static func isSinglesCollection(_ album: MusicAlbum) -> Bool {
+        let title = " " + MusicQuestion.transliterated(album.title) + " "
+        if title.contains(" singles ") { return true }
+        return title.contains(" single ") && singleCollectionMarkers.contains { title.contains($0) }
+    }
+
+    private static let singleCollectionMarkers = [" best of ", " greatest ", " hits ", " collection ", " anthology ", " essential "]
 
     /// Gehört das Album zu einer der gefragten Arten von Zusammenstellungen?
     static func isCompilation(_ album: MusicAlbum, of kinds: [CompilationKind]) -> Bool {
         guard isCompilation(album) else { return false }
         if let artist = album.artist, isCompilationArtist(artist) { return kinds.contains(.samplers) }
-        return isSingle(album) ? kinds.contains(.singles) : kinds.contains(.bestOfs)
+        if kinds.contains(.singles), isSingle(album) || isSinglesCollection(album) { return true }
+        // Best-ofs samt Singles-Sammlungen – einzelne Singles und Maxis nicht.
+        return kinds.contains(.bestOfs) && !isSingle(album)
     }
 
     // MARK: Auswählen

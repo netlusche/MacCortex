@@ -301,7 +301,8 @@ struct MusicQuestionLanguageTests {
         album(14, "Editors", "Papillon (Single)", year: 2009, genre: "Post-Punk"),
         album(15, "The Smiths", "Singles", year: 1995, genre: "Indie Rock"),
         album(16, "Iggy Pop", "Lust For Life - The Best Of", year: 2005, genre: "Punk"),
-        album(17, "Alien Sex Fiend", "The Single Collection 1983-1987", year: 1988, genre: "Gothic Punk")
+        album(17, "Alien Sex Fiend", "The Single Collection 1983-1987", year: 1988, genre: "Gothic Punk"),
+        album(18, "Trio", "Bum Bum (Maxi-Version)", year: 1983, genre: "Punk")
     ])
     private static let vocabulary = MusicCandidates.vocabulary(albums)
 
@@ -437,8 +438,8 @@ extension MusicQuestionLanguageTests {
         #expect(try #require(analyze("Welche Greatest Hits habe ich?")).onlyCompilations == [.bestOfs])
         #expect(try #require(analyze("Zeig mir Best-of-Alben mit Punk")).onlyCompilations == [.bestOfs])
         #expect(try #require(analyze("Show me some punk best ofs")).onlyCompilations == [.bestOfs])
-        #expect(try #require(analyze("Welche Singles von Editors habe ich?")).onlyCompilations == [.bestOfs, .singles])
-        #expect(try #require(analyze("Which singles do I have?")).onlyCompilations == [.bestOfs, .singles])
+        #expect(try #require(analyze("Welche Singles von Editors habe ich?")).onlyCompilations == [.singles])
+        #expect(try #require(analyze("Which singles do I have?")).onlyCompilations == [.singles])
         // „the best of Saxon“ meint die besten Alben, nicht nur Best-ofs.
         let best = try #require(analyze("Recommend the best of Saxon"))
         #expect(best.onlyCompilations == nil && best.wantsBest == true)
@@ -455,12 +456,15 @@ extension MusicQuestionLanguageTests {
         #expect(try ids("Welche Punk Compilations findest du in meiner Sammlung?") == [6, 7])
         // Best-ofs samt Singles-Sammlungen, keine einzelnen Singles, keine Sampler.
         #expect(try ids("Which punk greatest hits do I have?") == [16, 17])
-        // Singles: Sammlungen und einzelne Singles.
-        #expect(try ids("Welche Punk Singles habe ich?") == [14, 16, 17])
+        // Singles: einzelne Singles, Maxis und Singles-Sammlungen – keine Best-ofs.
+        #expect(try ids("Welche Punk Singles habe ich?") == [14, 17, 18])
         #expect(try ids("Which singles by The Smiths do I have?") == [15])
         #expect(MusicCandidates.isSingle(Self.albums.first { $0.itemID == 14 }!))
         #expect(!MusicCandidates.isSingle(Self.albums.first { $0.itemID == 15 }!))
         #expect(!MusicCandidates.isSingle(Self.albums.first { $0.itemID == 17 }!))
+        #expect(MusicCandidates.isSinglesCollection(Self.albums.first { $0.itemID == 17 }!))
+        #expect(MusicCandidates.isSingle(Self.albums.first { $0.itemID == 18 }!))
+        #expect(!MusicCandidates.isSingle(MusicCandidates.prepared([Self.album(40, "Kraftwerk", "Minimum-Maximum")])[0]))
         // Ohne solche Wörter: weder Best-ofs noch Singles noch Sampler.
         #expect(try ids("Welche Punk-Alben habe ich?") == [1, 2, 3, 5])
     }

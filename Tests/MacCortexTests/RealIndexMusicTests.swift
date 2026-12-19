@@ -35,6 +35,9 @@ struct RealIndexMusicTests {
             "Find the alarm system manual",
             "Welche Greatest Hits habe ich aus dem Punk?",
             "Which punk singles do I have?",
+            "Welche Singles habe ich?",
+            "Which singles do I have?",
+            "Welche Greatest Hits habe ich?",
             "What are the best punk albums?"
         ]
         for question in questions {
@@ -43,6 +46,12 @@ struct RealIndexMusicTests {
                 continue
             }
             let matches = MusicCandidates.matching(albums, request: request, genreTerms: Set(request.genres))
+            if request.onlyCompilations == [.singles] {
+                // Singles: nur einzelne Singles, Maxis und Singles-Sammlungen – keine anderen Best-ofs.
+                let others = matches.filter { !MusicCandidates.isSingle($0) && !MusicCandidates.isSinglesCollection($0) }
+                #expect(others.isEmpty, "keine Singles: \(others.map(\.line))")
+                print("   Singles-Sammlungen:", matches.filter(MusicCandidates.isSinglesCollection).map(\.title))
+            }
             var generator = SystemRandomNumberGenerator()
             let chosen = MusicCandidates.diversified(matches, request: request, using: &generator)
             print("MUSIK ·", question, "→ genres", request.genres, "artists", request.artists,
