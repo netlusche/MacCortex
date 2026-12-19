@@ -89,9 +89,14 @@ struct FilmChatTests {
     }
 
     @Test func keepsWishesAndFollowUps() throws {
-        let wish = try #require(analyze("Empfiehl mir einen spannenden Film für heute Abend"))
+        // Stimmung → Genres (eines genügt); ein freier Wunsch bleibt für die Suche nach Bedeutung.
+        let mood = try #require(analyze("Empfiehl mir einen spannenden Film für heute Abend"))
+        #expect(mood.genres == ["Action", "Krimi", "Mystery", "Thriller"])
+        #expect(mood.anyGenre)
+        #expect(mood.wish.isEmpty)
+        let wish = try #require(analyze("Empfiehl mir einen Film über Zeitreisen"))
         #expect(wish.genres.isEmpty)
-        #expect(wish.wish == "spannenden")
+        #expect(wish.wish == "ueber zeitreisen" || wish.wish == "zeitreisen")
 
         let first = try #require(analyze("Welche Science Fiction Filme habe ich?"))
         let more = try #require(analyze("Noch andere?", previous: first))
@@ -103,6 +108,30 @@ struct FilmChatTests {
         #expect(all.listsAll == true)
         // Ohne Film-Gespräch ist „Noch andere?“ keine Filmfrage.
         #expect(analyze("Noch andere?") == nil)
+    }
+
+    /// Ohne Filmwort: schauen/gucken/watch mit eindeutigem Genre oder einer Stimmung.
+    @Test func recognizesWatchingWithGenreOrMoodWithoutFilmWord() throws {
+        #expect(analyze("Ich möchte eine Komödie schauen.")?.genres == ["Komödie"])
+        #expect(analyze("Ich möchte was zum Schmunzeln schauen")?.genres == ["Komödie"])
+        #expect(analyze("Something scary to watch tonight?")?.genres == ["Horror"])
+        #expect(analyze("I want to watch something funny")?.genres == ["Komödie"])
+        let thrilling = try #require(analyze("Ich will heute Abend was Spannendes gucken"))
+        #expect(thrilling.genres == ["Action", "Krimi", "Mystery", "Thriller"] && thrilling.anyGenre)
+        // Genannt ist ein Genre: Die Stimmung ändert es nicht.
+        #expect(analyze("Ich möchte eine spannende Komödie schauen")?.genres == ["Komödie"])
+        #expect(analyze("Lass uns einen Thriller gucken")?.genres == ["Thriller"])
+
+        // Keine Filmfragen: mehrdeutiges Genre, Dokumente, „sehen“, ohne Schau-Wort, ohne Genre und Stimmung.
+        #expect(analyze("Ich möchte mir die Notizen zur Familie ansehen") == nil)
+        #expect(analyze("Ich möchte mir Unterlagen zur Familie ansehen") == nil)
+        #expect(analyze("Kannst du dir den Vertrag anschauen?") == nil)
+        #expect(analyze("Ich möchte sehen, welche Krimis ich habe") == nil)
+        #expect(analyze("Empfiehl mir einen Krimi") == nil)
+        #expect(analyze("Ich möchte mir die Präsentation anschauen") == nil)
+        #expect(analyze("Ich möchte die Leichtathletik schauen") == nil)
+        #expect(analyze("Ich möchte ein Drama schauen") == nil) // Drama ist mehrdeutig (Theater)
+        #expect(FilmQuestion.mightBeFilmQuestion("Ich möchte eine Komödie schauen", inFilmConversation: false))
     }
 
     // MARK: Auswahl
@@ -220,6 +249,10 @@ struct RealIndexFilmTests {
             "Zeig mir Actionfilme aus den 90ern",
             "Which comedies movies do I have?",
             "Empfiehl mir einen spannenden Film für heute Abend",
+            "Ich möchte eine Komödie schauen.",
+            "Ich möchte was zum Schmunzeln schauen",
+            "Something scary to watch tonight?",
+            "Ich möchte mir die Notizen zur Familie ansehen",
             "What are the best movies with Tom Hanks?",
             "Welche Western-Filme habe ich?",
             "Recommend a good war movie",
@@ -252,5 +285,8 @@ struct RealIndexFilmTests {
         #expect(counts["Was steht in den Dokumenten zum Filmprojekt?"] == nil)
         #expect(counts["Welche Filmmusik habe ich?"] == nil)
         #expect(counts["Where is my tax return?"] == nil)
+        #expect(counts["Ich möchte eine Komödie schauen."] ?? 0 > 100)
+        #expect(counts["Ich möchte was zum Schmunzeln schauen"] ?? 0 > 100)
+        #expect(counts["Ich möchte mir die Notizen zur Familie ansehen"] == nil)
     }
 }
