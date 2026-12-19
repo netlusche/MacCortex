@@ -157,14 +157,18 @@ struct SearchService: Sendable {
     }
 
     /// Ein Medien-Eintrag für Trefferzeile oder Vorschau.
+    /// `checkAvailability: false` – ohne Zugriff aufs Laufwerk (z. B. für „Filme prüfen“); dann gilt nichts als erreichbar.
     static func mediaHit(
-        itemID: Int64, store: IndexStore, preference: FilmVersionPreference, query: String?
+        itemID: Int64, store: IndexStore, preference: FilmVersionPreference, query: String?,
+        checkAvailability: Bool = true
     ) async throws -> MediaHit? {
         guard let details = try await store.mediaItemDetails(id: itemID) else { return nil }
         let versions = MediaProfile.orderedVersions(details.locations, kind: details.kind, preference: preference)
-        guard let summary = MediaProfile.summary(ofVersions: versions) else { return nil }
+        guard let summary = MediaProfile.summary(ofVersions: versions, film: details.film) else { return nil }
         // Nicht eingebundene Netzlaufwerke fehlen sofort; eingebundene kosten einen kurzen Zugriff je Ordner.
-        let available = Set(details.locations.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
+        let available = checkAvailability
+            ? Set(details.locations.filter { FileManager.default.fileExists(atPath: $0.path) }.map(\.id))
+            : []
         let track = details.kind == .album
             ? query.flatMap { MediaTitleMatch.matchedTrack(query: $0, summary: summary, tracks: versions.first?.tracks ?? []) }
             : nil

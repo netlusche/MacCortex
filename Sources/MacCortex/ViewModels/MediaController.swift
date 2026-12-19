@@ -24,11 +24,13 @@ final class MediaController {
         case reading(libraryID: Int64, processed: Int, total: Int, current: String?)
         /// Steckbriefe aus gespeicherten Angaben neu bauen (Sprachwechsel, Index neu aufgebaut).
         case profiles(processed: Int, total: Int)
+        /// Filmangaben von TMDb laden.
+        case enriching(processed: Int, total: Int)
 
         var libraryID: Int64? {
             switch self {
             case .listing(let id), .reading(let id, _, _, _): id
-            case .idle, .profiles: nil
+            case .idle, .profiles, .enriching: nil
             }
         }
     }
@@ -44,6 +46,7 @@ final class MediaController {
     enum Job: Equatable {
         case sync(Int64)
         case rebuildProfiles
+        case enrichFilms
     }
 
     /// Älter als das → beim Start abgleichen (B1).
@@ -60,6 +63,60 @@ final class MediaController {
     private(set) var notice: Notice?
     private(set) var lastSummaries: [Int64: MediaSyncSummary] = [:]
     private(set) var connecting: Set<Int64> = []
+    /// Filme mit unsicherer TMDb-Zuordnung („Filme prüfen“).
+    private(set) var filmReviewCount = 0
+
+    /// Schlüsselbund-Eintrag für den TMDb-Schlüssel.
+    static let tmdbAccount = "tmdb"
+    var hasTMDbKey: Bool { tmdbKey != nil }
+
+    /// macOS hat das Lesen des Schlüssels verweigert (Abfrage abgelehnt oder geschlossen). Dann wird nicht von
+    /// selbst erneut gefragt – erst bei einer Aktion des Nutzers oder „Erneut versuchen“.
+    private(set) var tmdbKeyAccessDenied = false
+    /// Interner Stand (sofort); `tmdbKeyAccessDenied` folgt ihm nach dem Zeichnen der Ansichten.
+    @ObservationIgnored private var keyDenied = false
+
+    /// Der TMDb-Schlüssel – gemerkt, sobald er gelesen ist oder sicher fehlt. Jedes Lesen kann bei einer neu
+    /// gebauten App die Kennwort-Abfrage von macOS auslösen; nach einer Ablehnung wird nicht erneut gelesen.
+    var tmdbKey: String? {
+        if let cachedTMDbKey { return cachedTMDbKey }
+        guard !keyDenied else { return nil }
+        return readTMDbKey()
+    }
+    @ObservationIgnored private var cachedTMDbKey: String??
+
+    private func readTMDbKey() -> String? {
+        let result = Keychain.readResult(Self.tmdbAccount)
+        switch result {
+        case .found(let key): cachedTMDbKey = .some(key)
+        case .notFound: cachedTMDbKey = .some(nil)
+        case .denied: break   // Nicht merken – beim nächsten bewussten Versuch fragt macOS erneut.
+        }
+        setKeyDenied({ if case .denied = result { true } else { false } }())
+        if case .found(let key) = result { return key }
+        return nil
+    }
+
+    /// Der Getter kann beim Zeichnen einer Ansicht laufen – den beobachteten Stand erst danach setzen.
+    private func setKeyDenied(_ denied: Bool) {
+        keyDenied = denied
+        guard tmdbKeyAccessDenied != denied else { return }
+        Task { @MainActor [weak self] in self?.tmdbKeyAccessDenied = denied }
+    }
+
+    /// Für Aktionen des Nutzers (Haken, Suche, „Erneut versuchen“): nach einer Ablehnung noch einmal fragen.
+    /// - Throws: `TMDbError.keychainDenied` bzw. `.missingKey`.
+    private func tmdbKeyForUserAction() throws -> String {
+        let key = cachedTMDbKey ?? readTMDbKey()
+        if let key { return key }
+        throw keyDenied ? TMDbError.keychainDenied : TMDbError.missingKey
+    }
+
+    /// „Erneut versuchen“: den Schlüsselbund noch einmal fragen und – bei Erfolg – Filmangaben nachladen.
+    func retryTMDbKeyAccess() {
+        cachedTMDbKey = nil
+        if readTMDbKey() != nil { requestFilmEnrichment() }
+    }
 
     /// Der Index hat sich geändert – z. B. den Suchindex neu laden.
     @ObservationIgnored var onIndexChanged: (@MainActor () -> Void)?
@@ -107,6 +164,9 @@ final class MediaController {
             let outdated = (scanVersions[row.id] ?? Int.max) < MediaScanner.scanVersion(for: row.library.kind)
             if outdated || Self.isStale(row.library.lastSync) { enqueue(.sync(row.id)) }
         }
+        // Filme ohne TMDb-Zuordnung nachholen (kostet nichts, wenn alle zugeordnet sind).
+        await refreshFilmReviewCount()
+        requestFilmEnrichment()
     }
 
     nonisolated static func isStale(_ lastSync: Date?, now: Date = .now) -> Bool {
@@ -296,6 +356,88 @@ final class MediaController {
         }.value
     }
 
+    // MARK: TMDb
+
+    /// Filmangaben laden, falls eingeschaltet und ein Schlüssel da ist.
+    func requestFilmEnrichment() {
+        guard settings.tmdbEnabled, hasTMDbKey, libraries.contains(where: { $0.library.kind == .films }) else { return }
+        enqueue(.enrichFilms)
+    }
+
+    /// Schlüssel speichern (leer = löschen) und prüfen. - Returns: Fehlermeldung oder `nil`.
+    func saveTMDbKey(_ key: String) async -> String? {
+        let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard Keychain.save(trimmed, for: Self.tmdbAccount) else {
+            cachedTMDbKey = nil
+            return String(localized: "The key could not be saved in the keychain.")
+        }
+        cachedTMDbKey = .some(trimmed.isEmpty ? nil : trimmed)
+        setKeyDenied(false)
+        guard !trimmed.isEmpty else { return nil }
+        do {
+            try await TMDbClient(key: trimmed).validate()
+            requestFilmEnrichment()
+            return nil
+        } catch {
+            return error.localizedDescription
+        }
+    }
+
+    /// TMDb-Suche für „Anderen Film wählen“.
+    func searchTMDb(title: String, year: Int?) async throws -> [TMDbSearchResult] {
+        let key = try tmdbKeyForUserAction()
+        return try await TMDbClient(key: key).search(title: title, year: year)
+    }
+
+    /// Zuordnung von Hand: anderer Film (`tmdbID`) oder „Keiner davon“ (`nil`). Danach neuer Steckbrief.
+    /// - Returns: Fehlermeldung oder `nil` (für „Filme prüfen“, das sie im Dialog zeigt).
+    @discardableResult
+    func correctFilm(itemID: Int64, tmdbID: Int?) async -> String? {
+        guard let store else { return nil }
+        let key: String
+        do {
+            key = try tmdbKeyForUserAction()
+        } catch {
+            return error.localizedDescription
+        }
+        let enrichment = FilmEnrichment(
+            store: store, client: TMDbClient(key: key), gate: gate,
+            artwork: try? MediaArtworkStore(directory: MediaArtworkStore.defaultDirectory())
+        )
+        var failure: String?
+        do {
+            try await enrichment.correct(itemID: itemID, tmdbID: tmdbID)
+        } catch {
+            failure = error.localizedDescription
+            notice = .failed(error.localizedDescription)
+        }
+        await refreshFilmReviewCount()
+        enqueue(.rebuildProfiles)
+        return failure
+    }
+
+    /// Unsichere Zuordnungen samt vermutetem Film – für „Filme prüfen“.
+    func filmsToReview() async -> [(hit: MediaHit, guess: TMDbMovie?)] {
+        guard let store, let entries = try? await store.filmsToReview() else { return [] }
+        var result: [(hit: MediaHit, guess: TMDbMovie?)] = []
+        for entry in entries {
+            // Ohne Zugriff aufs Netzlaufwerk – zum Prüfen braucht es nur Titel und Dateinamen.
+            guard let hit = try? await SearchService.mediaHit(
+                itemID: entry.itemID, store: store, preference: settings.filmVersionPreference, query: nil,
+                checkAvailability: false
+            ) else { continue }
+            var guess: TMDbMovie?
+            if let id = entry.guess { guess = try? await store.tmdbMovie(id: id) }
+            result.append((hit, guess))
+        }
+        return result
+    }
+
+    func refreshFilmReviewCount() async {
+        guard let store else { return }
+        filmReviewCount = (try? await store.filmsToReview().count) ?? 0
+    }
+
     /// Einstellung „Bevorzugte Filmfassung“ geändert: Steckbriefe der Filme wandern zur neuen
     /// bevorzugten Fassung – ohne neues Einbetten (der Text hängt nicht von der Einstellung ab).
     func filmPreferenceChanged() {
@@ -446,12 +588,36 @@ final class MediaController {
                 try await store.setMeta(.mediaProfileLanguage, language)
                 return rebuilt > 0
             }
+        case .enrichFilms:
+            guard settings.tmdbEnabled, let key = tmdbKey else { return false }
+            activity = .enriching(processed: 0, total: 0)
+            let enrichment = FilmEnrichment(
+                store: store, client: TMDbClient(key: key), gate: gate,
+                artwork: try? MediaArtworkStore(directory: MediaArtworkStore.defaultDirectory())
+            )
+            let progress: @Sendable (Int, Int) async -> Void = { [weak self] processed, total in
+                await self?.applyEnrichment(processed: processed, total: total)
+            }
+            work = Task.detached(priority: .utility) {
+                _ = try await enrichment.run(progress: progress)
+                return true
+            }
         }
         workTask = work
         defer { workTask = nil }
 
         do {
-            return try await work.value
+            let changed = try await work.value
+            if job == .enrichFilms {
+                // Zusammengeführte und neu beschriebene Filme brauchen einen neuen Steckbrief.
+                await refreshFilmReviewCount()
+                if !queue.contains(.rebuildProfiles) { queue.append(.rebuildProfiles) }
+            } else if case .sync(let id) = job, libraries.first(where: { $0.id == id })?.library.kind == .films,
+                      settings.tmdbEnabled, hasTMDbKey, !queue.contains(.enrichFilms) {
+                // Neue Filme gleich bei TMDb nachschlagen.
+                queue.append(.enrichFilms)
+            }
+            return changed
         } catch is CancellationError {
             notice = .cancelled
         } catch SyncError.ollamaUnavailable {
@@ -477,6 +643,11 @@ final class MediaController {
             let available = await Task.detached(priority: .utility) { MediaScanner.isAvailable(root) }.value
             if !available { notice = .connectionLost(library.name) }
         }
+    }
+
+    private func applyEnrichment(processed: Int, total: Int) {
+        guard workTask != nil else { return }
+        activity = .enriching(processed: processed, total: total)
     }
 
     private func apply(_ progress: MediaSyncProgress, libraryID: Int64?) {

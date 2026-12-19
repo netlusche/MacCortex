@@ -220,6 +220,7 @@ scripts/build-app.sh --install --open
 - **Network drives:** if one is not connected, everything stays searchable and nothing is deleted; the library shows *Not Connected* with **Connect** (using the keychain or the macOS sign-in). Libraries are synced when the drive is mounted, at launch (if the last sync is more than 12 hours ago) and with **Sync Now**. While documents are being synced, the media sync waits.
 - **Search:** if the search exactly matches a title, artist or track title, the entry comes first (badge *Title*). If it matches a track, the row shows it with ♪ — a click plays exactly that track.
 - **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
+- 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches are listed in the card under *Check Films*; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb.
 - **Similar Documents** for an album shows only albums, for a film only films.
 - Collections don’t suggest albums or films.
 - 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “I’d like to listen to new wave or post-punk”, “What do I have by Depeche Mode?” or “albums from the 80s” are answered from your **whole** collection: the chat gathers matching albums by genre (an album without a genre takes its artist’s), artist and decade, and the model picks 3–5 with a short reason — only albums you own. Live albums and best-ofs only on request. Below the answer the recommended albums appear with cover and ▶︎. Follow-ups like “Any others?” keep the wish and don’t repeat suggestions. Films follow with the TMDb enrichment.
@@ -377,6 +378,7 @@ MacCortex/
 | 🤖 Models | managed by Ollama (`~/.ollama`) |
 
 - No network access except to your local Ollama (`localhost:11434`) — and to the network drives of your media libraries through the shares of macOS; **Connect** mounts them only when you click it.
+- **Only if you switch on film details from TMDb:** for each film, title and year from the file name are sent to `api.themoviedb.org`, posters come from `image.tmdb.org`. Paths, file names and documents never leave your Mac. The key is kept in the keychain. This product uses the TMDB API but is not endorsed or certified by TMDB.
 - MacCortex **only reads** your files — it never changes, moves or deletes them.
 - The app runs **without App Sandbox** so it can read your folders directly; macOS still asks before granting access to protected locations.
 - 🔒 The collections and chat databases are not encrypted by MacCortex itself. Since an emergency folder contains contract numbers and contacts, turn on **FileVault** (*System Settings → Privacy & Security → FileVault*) — then it is protected together with your whole Mac.
@@ -522,7 +524,8 @@ _Search_
 
 **Media libraries** 🎬
 - [x] Music and films from local folders and network drives — one entry per album or film with all locations, searchable offline, Connect, audio-track languages, “Films”/“Music” filters, title matches, preview with cover and track list, playback in VLC
-- [ ] TMDb enrichment for films (genres, plot, poster, original language, German and English titles) — optional, with the local model as fallback; finer music genres
+- [x] TMDb enrichment for films (genres, plot, poster, original language, director, cast, German and English titles as one entry) — optional
+- [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
 - [x] Music suggestions in the chat from your own collection (“some new wave”, “the best heavy metal albums”)
 - [ ] Film suggestions in the chat (“a sci-fi film for tonight”) — after the TMDb enrichment
 - [ ] Complete overview as PDF and CSV

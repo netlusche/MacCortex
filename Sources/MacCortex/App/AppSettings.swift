@@ -50,6 +50,7 @@ final class AppSettings {
         static let autoSync = "autoSync"
         static let recentChatScopes = "recentChatScopes"
         static let filmVersionPreference = "filmVersionPreference"
+        static let tmdbEnabled = "tmdbEnabled"
     }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -106,6 +107,11 @@ final class AppSettings {
     }
     static let recentChatScopeLimit = 5
 
+    /// Filmangaben von TMDb laden (Schlüssel im Schlüsselbund). Aus: Es geht nichts ins Internet.
+    var tmdbEnabled: Bool {
+        didSet { defaults.set(tmdbEnabled, forKey: Key.tmdbEnabled) }
+    }
+
     /// Welche Filmfassung zuerst steht und abgespielt wird (Mediatheken).
     var filmVersionPreference: FilmVersionPreference {
         didSet { defaults.set(filmVersionPreference.rawValue, forKey: Key.filmVersionPreference) }
@@ -135,6 +141,7 @@ final class AppSettings {
         autoSync = defaults.object(forKey: Key.autoSync) as? Bool ?? true
         recentChatScopes = defaults.data(forKey: Key.recentChatScopes)
             .flatMap { try? JSONDecoder().decode([ChatScope].self, from: $0) } ?? []
+        tmdbEnabled = defaults.bool(forKey: Key.tmdbEnabled)
         filmVersionPreference = defaults.string(forKey: Key.filmVersionPreference)
             .flatMap(FilmVersionPreference.init(rawValue:)) ?? .original
     }

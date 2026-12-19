@@ -156,10 +156,11 @@ struct MediaIndexer: Sendable {
     private func updateProfile(_ itemID: Int64, embedder: TextEmbedder, expectedDimensions: inout Int?) async throws -> Bool {
         guard let details = try await store.mediaItemDetails(id: itemID) else { return false }
         let versions = MediaProfile.orderedVersions(details.locations, kind: details.kind, preference: preference)
-        guard let preferred = versions.first?.primary, let summary = MediaProfile.summary(ofVersions: versions) else {
+        guard let preferred = versions.first?.primary,
+              let summary = MediaProfile.summary(ofVersions: versions, film: details.film) else {
             return false
         }
-        let chunks = MediaProfile.chunks(kind: details.kind, locations: details.locations)
+        let chunks = MediaProfile.chunks(kind: details.kind, locations: details.locations, film: details.film)
         // Zeitraum-Filter: wann der Eintrag in die Sammlung kam – das Datum der ältesten Fassung.
         let added = details.locations.map(\.mtime).min() ?? preferred.mtime
         let contentHash = ProcessingVersion.contentHash(of: chunks)

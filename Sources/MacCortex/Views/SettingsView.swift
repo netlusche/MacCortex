@@ -142,6 +142,10 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
+            Section("Film Details from TMDb") {
+                TMDbSettings()
+            }
+
             Section("Chat History") {
                 Toggle("Save Chats", isOn: $settings.saveChats)
 
@@ -233,5 +237,64 @@ private struct CappedHeightLayout: Layout {
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}
+
+/// Filmangaben von TMDb: Schalter, Schlüssel (Schlüsselbund), Hinweis zum Datenschutz und Pflichthinweis.
+private struct TMDbSettings: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(MediaController.self) private var media
+    @State private var key = ""
+    @State private var isChecking = false
+    @State private var status: (ok: Bool, text: String)?
+
+    var body: some View {
+        @Bindable var settings = settings
+        Toggle("Load film details from TMDb", isOn: $settings.tmdbEnabled)
+            .onChange(of: settings.tmdbEnabled) { _, isOn in if isOn { media.requestFilmEnrichment() } }
+
+        HStack {
+            SecureField("TMDb Key", text: $key, prompt: Text(media.hasTMDbKey ? "Saved in the keychain" : "API key or read access token"))
+                .onSubmit(saveKey)
+            if isChecking {
+                ProgressView().controlSize(.small)
+            } else {
+                Button("Save and Check", action: saveKey)
+                    .disabled(key.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+        if let status {
+            Label(status.text, systemImage: status.ok ? "checkmark.circle" : "exclamationmark.triangle")
+                .font(.hint)
+                .foregroundStyle(status.ok ? .green : .orange)
+        }
+
+        Text("Genres, plot, posters, original language, director and cast for your films – and German and English versions become one entry. Only title and year are sent to TMDb, never paths. You get a free key in your TMDb account under Settings → API.")
+            .font(.hint)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+        HStack(spacing: 12) {
+            Link("Get a TMDb Key", destination: URL(string: "https://www.themoviedb.org/settings/api")!)
+            Link(destination: URL(string: "https://www.themoviedb.org")!) { Text(verbatim: "themoviedb.org") }
+        }
+        .font(.hint)
+        Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
+            .font(.hint)
+            .foregroundStyle(.secondary)
+    }
+
+    private func saveKey() {
+        let value = key
+        isChecking = true
+        Task {
+            let error = await media.saveTMDbKey(value)
+            isChecking = false
+            if let error {
+                status = (false, error)
+            } else {
+                key = ""
+                status = (true, String(localized: "Key saved and accepted by TMDb."))
+            }
+        }
     }
 }

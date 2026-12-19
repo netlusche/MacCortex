@@ -120,9 +120,12 @@ struct MediaArtwork: View {
                 }
             }
         }
-        .frame(width: size, height: size)
+        // Filmposter im Hochformat (2:3), Cover quadratisch.
+        .frame(width: isPoster ? size * 2 / 3 : size, height: size)
         .clipShape(RoundedRectangle(cornerRadius: size * 0.12, style: .continuous))
     }
+
+    private var isPoster: Bool { hit.kind == .film && hit.details.artworkFile != nil }
 }
 
 /// Geladene Cover im Speicher – die Liste zeichnet Zeilen oft neu.

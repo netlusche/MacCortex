@@ -5,7 +5,9 @@ import SwiftUI
 /// und die Titelliste bzw. die Teile eines Films.
 struct MediaPreview: View {
     @Environment(MediaController.self) private var media
+    @Environment(AppSettings.self) private var settings
     let hit: MediaHit
+    @State private var isMatching = false
     /// Große Vorschau: Cover neben den Angaben, mehr Platz.
     var wide = false
 
@@ -13,6 +15,9 @@ struct MediaPreview: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
+                if let film = hit.details.film {
+                    filmDetails(film)
+                }
                 section(hit.kind == .album ? "Locations" : "Versions") {
                     ForEach(Array(hit.versions.enumerated()), id: \.element.id) { index, version in
                         if index > 0 { Divider() }
@@ -46,6 +51,42 @@ struct MediaPreview: View {
             .frame(maxWidth: wide ? 760 : .infinity, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+        .sheet(isPresented: $isMatching) { FilmMatchSheet(hit: hit) }
+    }
+
+    // MARK: Filmangaben (TMDb)
+
+    private func filmDetails(_ film: TMDbMovie) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if film.originalTitle != hit.summary.title {
+                let language = film.originalLanguage.flatMap(MediaProfile.languageName).map { " (\($0))" } ?? ""
+                detailLine("Original title:", film.originalTitle + language)
+            }
+            if let director = film.director { detailLine("Directed by:", director) }
+            if !film.cast.isEmpty { detailLine("Starring:", film.cast.joined(separator: ", ")) }
+            if let overview = film.overview {
+                Text(overview)
+                    .font(.hint)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 2)
+            }
+            HStack(spacing: 6) {
+                Text("Details from TMDb")
+                if settings.tmdbEnabled, media.hasTMDbKey {
+                    Text(verbatim: "·")
+                    Button("Wrong Film? Choose Another …") { isMatching = true }
+                        .buttonStyle(.link)
+                }
+            }
+            .font(.badge)
+            .foregroundStyle(.secondary)
+        }
+    }
+
+    private func detailLine(_ label: LocalizedStringKey, _ value: String) -> some View {
+        (Text(label).foregroundStyle(.secondary) + Text(verbatim: " " + value))
+            .font(.detail)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Kopf
@@ -72,6 +113,11 @@ struct MediaPreview: View {
                     .fixedSize(horizontal: false, vertical: true)
                 playButton
                     .padding(.top, 6)
+                if hit.kind == .film, hit.details.film == nil, settings.tmdbEnabled, media.hasTMDbKey {
+                    Button("Find Film on TMDb …") { isMatching = true }
+                        .buttonStyle(.link)
+                        .font(.hint)
+                }
             }
         }
     }
@@ -87,7 +133,8 @@ struct MediaPreview: View {
             let preferred = hit.preferred?.primary
             return [
                 summary.year.map(String.init), summary.genre, summary.duration.map(MediaProfile.durationText),
-                preferred.flatMap { location in location.width.flatMap { width in location.height.map { "\(width)×\($0)" } } }
+                preferred.flatMap { location in location.width.flatMap { width in location.height.map { "\(width)×\($0)" } } },
+                hit.details.film?.rating.map { "★ " + $0.formatted(.number.precision(.fractionLength(1))) }
             ].compactMap { $0 }.joined(separator: " · ")
         }
     }

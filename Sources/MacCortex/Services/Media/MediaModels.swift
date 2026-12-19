@@ -169,16 +169,24 @@ struct MediaLocationRecord: Sendable, Equatable {
     var tracks: [MediaTrack]
     /// CD bzw. Teil (siehe `MediaCandidate.part`).
     var part: Int? = nil
+    /// Originalsprache des Films (von TMDb), falls bekannt.
+    var originalLanguage: String? = nil
 
-    /// Tonspuren: aus der Datei, sonst die Sprache der Mediathek (falls einheitlich), sonst unbekannt.
+    /// Tonspuren: aus der Datei, sonst die Sprache der Mediathek (falls einheitlich) – bei einer Mediathek mit
+    /// Originalfassungen die Originalsprache von TMDb –, sonst unbekannt.
     var effectiveAudioLanguages: [String] {
         guard audioLanguages.isEmpty else { return audioLanguages }
-        guard let language, language != MediaLibrary.originalVersion else { return [] }
+        guard let language else { return [] }
+        if language == MediaLibrary.originalVersion { return originalLanguage.map { [$0] } ?? [] }
         return [language]
     }
 
-    /// Liegt in einer Mediathek mit Originalfassungen.
-    var isOriginalVersion: Bool { language == MediaLibrary.originalVersion }
+    /// Originalfassung: aus einer Mediathek mit Originalfassungen oder mit Tonspur in der Originalsprache.
+    var isOriginalVersion: Bool {
+        if language == MediaLibrary.originalVersion { return true }
+        guard let originalLanguage else { return false }
+        return effectiveAudioLanguages.contains(originalLanguage)
+    }
 
     /// Ein Film-Fundort ist eine Datei; Alben und mehrteilige Filme sind Ordner.
     var isFile: Bool { MediaNaming.isVideo(URL(fileURLWithPath: path)) }
@@ -262,6 +270,11 @@ struct MediaItemDetails: Sendable, Equatable {
     var groupKey: String
     var artworkFile: String?
     var locations: [MediaLocationRecord]
+    /// Filmangaben von TMDb, falls zugeordnet.
+    var film: TMDbMovie? = nil
+
+    /// TMDb-Nummer, wenn der Eintrag über TMDb gruppiert ist.
+    var tmdbID: Int? { groupKey.hasPrefix("film|tmdb:") ? Int(groupKey.dropFirst("film|tmdb:".count)) : nil }
 }
 
 /// Dateinamen und Endungen.

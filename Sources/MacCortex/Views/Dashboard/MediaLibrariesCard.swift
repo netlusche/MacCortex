@@ -4,9 +4,11 @@ import SwiftUI
 /// Mediatheken (Musik, Filme) – lokal oder auf Netzlaufwerken.
 struct MediaLibrariesCard: View {
     @Environment(MediaController.self) private var media
+    @Environment(AppSettings.self) private var settings
     @State private var pendingFolder: PendingFolder?
     @State private var addProblem: String?
     @State private var removal: MediaLibrary?
+    @State private var isReviewingFilms = false
 
     var body: some View {
         DashboardCard(title: "Media Libraries", systemImage: "play.square.stack") {
@@ -23,6 +25,37 @@ struct MediaLibrariesCard: View {
                         if index > 0 { Divider() }
                         MediaLibraryRow(row: row) { removal = row.library }
                     }
+                }
+            }
+
+            if case .enriching(let processed, let total) = media.activity {
+                MediaProgress(
+                    text: total > 0
+                        ? String(localized: "Loading film details from TMDb \(min(processed + 1, total)) of \(total) …")
+                        : String(localized: "Loading film details from TMDb …"),
+                    value: total > 0 ? Double(processed) / Double(total) : nil
+                )
+            }
+
+            // Kein Zugriff auf den Schlüssel (Abfrage abgelehnt) – nicht „kein Schlüssel“.
+            if media.tmdbKeyAccessDenied, settings.tmdbEnabled {
+                NoticeRow(
+                    systemImage: "key", tint: .orange,
+                    text: TMDbError.keychainDenied.localizedDescription
+                ) {
+                    Button("Try Again") { media.retryTMDbKeyAccess() }
+                }
+            }
+
+            // Auch während eines Abgleichs – Korrekturen stören ihn nicht.
+            if media.filmReviewCount > 0 {
+                NoticeRow(
+                    systemImage: "questionmark.circle", tint: .accentColor,
+                    text: media.filmReviewCount == 1
+                        ? String(localized: "TMDb found no clear match for 1 film.")
+                        : String(localized: "TMDb found no clear match for \(media.filmReviewCount) films.")
+                ) {
+                    Button("Check Films …") { isReviewingFilms = true }
                 }
             }
 
@@ -47,6 +80,7 @@ struct MediaLibrariesCard: View {
         }
         // Erreichbarkeit beim Öffnen der Übersicht neu prüfen (z. B. Ordner umbenannt und zurückbenannt).
         .task { await media.refresh() }
+        .sheet(isPresented: $isReviewingFilms) { FilmReviewSheet() }
         .sheet(item: $pendingFolder) { folder in
             AddMediaLibrarySheet(folder: folder.url)
         }

@@ -74,6 +74,23 @@ extension IndexStore {
                 """)
         }
         try database.execute("CREATE INDEX IF NOT EXISTS idx_files_media_item ON files(media_item_id)")
+        // Filmangaben von TMDb und die Zuordnung „Name aus dem Dateinamen → TMDb-Nummer“.
+        try database.execute("""
+            CREATE TABLE IF NOT EXISTS media_tmdb_movies (
+                tmdb_id     INTEGER PRIMARY KEY,
+                data        TEXT NOT NULL,
+                poster_file TEXT,
+                fetched_at  REAL NOT NULL
+            );
+            CREATE TABLE IF NOT EXISTS media_tmdb_links (
+                name_key   TEXT PRIMARY KEY,
+                tmdb_id    INTEGER,
+                status     TEXT NOT NULL,
+                title      TEXT,
+                year       INTEGER,
+                updated_at REAL NOT NULL
+            );
+            """)
         // Embeddings der Genre-Begriffe für Musikfragen im Chat (Zwischenspeicher, je Modell).
         try database.execute("""
             CREATE TABLE IF NOT EXISTS media_genre_embeddings (
@@ -194,6 +211,28 @@ extension IndexStore {
     func regroupMediaLocationsIfNeeded() throws -> Int {
         guard try meta(.mediaGroupingVersion).flatMap(Int.init) ?? 1 < Self.mediaGroupingVersion else { return 0 }
         return try database.transaction {
+            let changed = try reassignMediaLocations()
+            // Mehrteilige Einträge: Steckbrief neu (z. B. Titel ohne „(1)“) – aus den gespeicherten Angaben.
+            try database.execute("""
+                UPDATE media_items SET needs_profile = 1
+                WHERE id IN (SELECT item_id FROM media_locations WHERE part IS NOT NULL)
+                """)
+            try setMeta(.mediaGroupingVersion, String(Self.mediaGroupingVersion))
+            return changed
+        }
+    }
+
+    /// Nach neuen oder geänderten TMDb-Zuordnungen: Filme mit derselben TMDb-Nummer zu einem Eintrag
+    /// zusammenführen (bzw. wieder trennen), Poster übernehmen. - Returns: Anzahl neu zugeordneter Fundorte.
+    @discardableResult
+    func applyFilmLinks() throws -> Int {
+        try database.transaction { try reassignMediaLocations() }
+    }
+
+    /// Ordnet alle Fundorte anhand ihrer Pfade (und der TMDb-Zuordnungen) ihren Einträgen zu – ohne Dateizugriff.
+    /// Muss in einer Transaktion laufen.
+    private func reassignMediaLocations() throws -> Int {
+        do {
             let statement = try database.prepare("""
                 SELECT l.id, l.item_id, l.path, l.part, b.kind, i.group_key, i.artwork_file FROM media_locations l
                 JOIN media_libraries b ON b.id = l.library_id JOIN media_items i ON i.id = l.item_id
@@ -217,9 +256,10 @@ extension IndexStore {
             )
             var changed = 0
             var affected: [Int64] = []
+            let links = try filmLinkTargets()
             for row in rows {
                 let naming = MediaNaming.name(forPath: row.path, kind: row.kind)
-                let key = naming.name.groupKey
+                let key = Self.itemKey(for: naming.name, links: links)
                 guard key != row.key || naming.part != row.part else { continue }
                 let title: String = switch naming.name {
                 case .album(_, let album): album
@@ -233,15 +273,132 @@ extension IndexStore {
                 changed += 1
             }
             try markNeedsProfile(affected)
-            // Mehrteilige Einträge: Steckbrief neu (z. B. Titel ohne „(1)“) – aus den gespeicherten Angaben.
-            try database.execute("""
-                UPDATE media_items SET needs_profile = 1
-                WHERE id IN (SELECT item_id FROM media_locations WHERE part IS NOT NULL)
-                """)
             try deleteOrphanMediaItems()
-            try setMeta(.mediaGroupingVersion, String(Self.mediaGroupingVersion))
+            // Poster der TMDb-Filme als Bild des Eintrags.
+            try database.execute("""
+                UPDATE media_items SET artwork_file = (
+                    SELECT m.poster_file FROM media_tmdb_movies m WHERE media_items.group_key = 'film|tmdb:' || m.tmdb_id
+                )
+                WHERE group_key LIKE 'film|tmdb:%' AND EXISTS (
+                    SELECT 1 FROM media_tmdb_movies m
+                    WHERE media_items.group_key = 'film|tmdb:' || m.tmdb_id AND m.poster_file IS NOT NULL
+                )
+                """)
             return changed
         }
+    }
+
+    // MARK: TMDb
+
+    /// Gruppenschlüssel eines Eintrags: bei Filmen mit TMDb-Zuordnung „film|tmdb:<Nummer>“ – so werden
+    /// verschieden benannte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) ein Eintrag.
+    static func itemKey(for name: MediaName, links: [String: Int]) -> String {
+        if case .film = name, let id = links[name.groupKey] { return "film|tmdb:\(id)" }
+        return name.groupKey
+    }
+
+    /// Bestätigte Zuordnungen (automatisch eindeutig oder von Hand): Name → TMDb-Nummer.
+    func filmLinkTargets() throws -> [String: Int] {
+        let statement = try database.prepare(
+            "SELECT name_key, tmdb_id FROM media_tmdb_links WHERE tmdb_id IS NOT NULL AND status IN ('matched', 'manual')"
+        )
+        try statement.bind([])
+        var result: [String: Int] = [:]
+        while try statement.step() {
+            if let key = statement.text(0) { result[key] = statement.int(1) }
+        }
+        return result
+    }
+
+    /// Filme (Name aus Datei- bzw. Ordnername), für die noch nicht bei TMDb gesucht wurde.
+    func filmNamesWithoutLink() throws -> [(key: String, title: String, year: Int?)] {
+        let known = Set(try filmLinks().keys)
+        var result: [String: (title: String, year: Int?)] = [:]
+        for path in try filmLocationPaths() {
+            guard case .film(let title, let year) = MediaNaming.name(forPath: path, kind: .films).name else { continue }
+            let key = MediaName.film(title: title, year: year).groupKey
+            if !known.contains(key) { result[key] = (title, year) }
+        }
+        return result.keys.sorted().map { ($0, result[$0]!.title, result[$0]!.year) }
+    }
+
+    /// Alle Zuordnungen mit Status (matched, review, notFound, manual, rejected) und vermuteter Nummer.
+    func filmLinks() throws -> [String: (tmdbID: Int?, status: String)] {
+        let statement = try database.prepare("SELECT name_key, tmdb_id, status FROM media_tmdb_links")
+        try statement.bind([])
+        var result: [String: (tmdbID: Int?, status: String)] = [:]
+        while try statement.step() {
+            if let key = statement.text(0) { result[key] = (statement.optionalInt(1), statement.text(2) ?? "") }
+        }
+        return result
+    }
+
+    func setFilmLink(nameKey: String, tmdbID: Int?, status: String, title: String? = nil, year: Int? = nil) throws {
+        try database.prepare("""
+            INSERT INTO media_tmdb_links(name_key, tmdb_id, status, title, year, updated_at) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(name_key) DO UPDATE SET tmdb_id = excluded.tmdb_id, status = excluded.status,
+                title = COALESCE(excluded.title, media_tmdb_links.title), year = COALESCE(excluded.year, media_tmdb_links.year),
+                updated_at = excluded.updated_at
+            """).run([
+                .text(nameKey), tmdbID.map { .int(Int64($0)) } ?? .null, .text(status), .optionalText(title),
+                Self.optionalInt(year), .double(Date().timeIntervalSince1970)
+            ])
+    }
+
+    func saveTMDbMovie(_ movie: TMDbMovie, posterFile: String?) throws {
+        let json = (try? JSONEncoder().encode(movie)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
+        try database.prepare("""
+            INSERT INTO media_tmdb_movies(tmdb_id, data, poster_file, fetched_at) VALUES (?, ?, ?, ?)
+            ON CONFLICT(tmdb_id) DO UPDATE SET data = excluded.data,
+                poster_file = COALESCE(excluded.poster_file, media_tmdb_movies.poster_file), fetched_at = excluded.fetched_at
+            """).run([.int(Int64(movie.id)), .text(json), .optionalText(posterFile), .double(Date().timeIntervalSince1970)])
+    }
+
+    func tmdbMovie(id: Int) throws -> TMDbMovie? {
+        let statement = try database.prepare("SELECT data FROM media_tmdb_movies WHERE tmdb_id = ?")
+        try statement.bind([.int(Int64(id))])
+        guard try statement.step(), let json = statement.text(0) else { return nil }
+        return try? JSONDecoder().decode(TMDbMovie.self, from: Data(json.utf8))
+    }
+
+    /// Namensschlüssel der Fundorte eines Eintrags (für Korrekturen „Anderen Film wählen“).
+    func filmNameKeys(itemID: Int64) throws -> [String] {
+        let statement = try database.prepare("SELECT path FROM media_locations WHERE item_id = ?")
+        try statement.bind([.int(itemID)])
+        var keys = Set<String>()
+        while try statement.step() {
+            guard let path = statement.text(0) else { continue }
+            keys.insert(MediaNaming.name(forPath: path, kind: .films).name.groupKey)
+        }
+        return keys.sorted()
+    }
+
+    /// Einträge mit unsicherer Zuordnung („Filme prüfen“) samt vermuteter TMDb-Nummer.
+    func filmsToReview() throws -> [(itemID: Int64, guess: Int?)] {
+        let review = try filmLinks().filter { $0.value.status == "review" }
+        guard !review.isEmpty else { return [] }
+        let statement = try database.prepare("""
+            SELECT l.item_id, l.path FROM media_locations l JOIN media_libraries b ON b.id = l.library_id
+            WHERE b.kind = 'films'
+            """)
+        try statement.bind([])
+        var result: [Int64: Int?] = [:]
+        while try statement.step() {
+            guard let path = statement.text(1) else { continue }
+            let key = MediaNaming.name(forPath: path, kind: .films).name.groupKey
+            if let link = review[key] { result[statement.int64(0)] = link.tmdbID }
+        }
+        return result.keys.sorted().map { ($0, result[$0] ?? nil) }
+    }
+
+    private func filmLocationPaths() throws -> [String] {
+        let statement = try database.prepare("""
+            SELECT l.path FROM media_locations l JOIN media_libraries b ON b.id = l.library_id WHERE b.kind = 'films'
+            """)
+        try statement.bind([])
+        var paths: [String] = []
+        while try statement.step() { if let path = statement.text(0) { paths.append(path) } }
+        return paths
     }
 
     // MARK: Fundorte
@@ -271,11 +428,12 @@ extension IndexStore {
         try database.transaction {
             let now = Date().timeIntervalSince1970
             let name = scan.candidate.name
+            let key = Self.itemKey(for: name, links: try filmLinkTargets())
             try database.prepare("""
                 INSERT INTO media_items(kind, group_key, title, needs_profile, updated_at) VALUES (?, ?, ?, 1, ?)
                 ON CONFLICT(group_key) DO UPDATE SET needs_profile = 1, updated_at = excluded.updated_at
-                """).run([.text(name.itemKind.rawValue), .text(name.groupKey), .text(scan.title), .double(now)])
-            let itemID = try singleID("SELECT id FROM media_items WHERE group_key = ?", [.text(name.groupKey)])
+                """).run([.text(name.itemKind.rawValue), .text(key), .text(scan.title), .double(now)])
+            let itemID = try singleID("SELECT id FROM media_items WHERE group_key = ?", [.text(key)])
             let previous = try optionalID("SELECT item_id FROM media_locations WHERE path = ?", [.text(scan.candidate.path)])
 
             try database.prepare("""
@@ -369,6 +527,12 @@ extension IndexStore {
                 subtitles: Self.decodeList(locations.text(16)), audioLanguages: Self.decodeList(locations.text(17)),
                 subtitleLanguages: Self.decodeList(locations.text(18)), tracks: [], part: locations.optionalInt(19)
             ))
+        }
+
+        // Filmangaben von TMDb – und die Originalsprache für jede Fassung.
+        if let tmdbID = details.tmdbID, let film = try tmdbMovie(id: tmdbID) {
+            details.film = film
+            for index in details.locations.indices { details.locations[index].originalLanguage = film.originalLanguage }
         }
 
         let tracks = try database.prepare(

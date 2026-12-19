@@ -220,6 +220,7 @@ scripts/build-app.sh --install --open
 - **Netzlaufwerke:** Ist eins nicht eingebunden, bleibt alles durchsuchbar und nichts wird gelöscht; die Mediathek zeigt *Nicht verbunden* mit **Verbinden** (über den Schlüsselbund bzw. die Anmeldung von macOS). Abgeglichen wird beim Einbinden, beim Start (wenn der letzte Abgleich über 12 Stunden her ist) und per **Jetzt abgleichen**. Läuft gerade ein Dokumentabgleich, wartet der Medienabgleich.
 - **Suche:** Passt die Suche genau auf einen Titel, Künstler oder Liedtitel, steht der Eintrag oben (Marke *Titel*). Trifft sie einen Liedtitel, zeigt die Zeile ihn mit ♪ – ein Klick spielt genau diesen Titel.
 - **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
+- 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer stehen in der Karte unter *Filme prüfen*; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr.
 - **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
 - Mappen schlagen keine Alben oder Filme vor.
 - 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Ich würde gern New Wave oder Post Punk hören“, „Was habe ich von Depeche Mode?“ oder „Alben aus den 80ern“ beantwortet der Chat aus deiner **ganzen** Sammlung: Er sammelt passende Alben nach Genre (Genres ohne Angabe übernimmt ein Album von seinem Künstler), Künstler und Jahrzehnt, das Modell wählt daraus 3–5 mit kurzer Begründung – nur Alben, die du hast. Live-Alben und Best-ofs nur auf Wunsch. Unter der Antwort stehen die empfohlenen Alben mit Cover und ▶︎. Folgefragen wie „Noch andere?“ behalten den Wunsch und schlagen nichts doppelt vor. Filme folgen mit der TMDb-Anreicherung.
@@ -377,6 +378,7 @@ MacCortex/
 | 🤖 Modelle | verwaltet von Ollama (`~/.ollama`) |
 
 - Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`) – und auf Netzlaufwerke deiner Mediatheken über die Freigaben von macOS; **Verbinden** bindet sie nur auf deinen Klick ein.
+- **Nur wenn du Filmangaben von TMDb einschaltest:** Für jeden Film gehen Titel und Jahr aus dem Dateinamen an `api.themoviedb.org`, Poster kommen von `image.tmdb.org`. Pfade, Dateinamen und Dokumente verlassen deinen Mac nie. Der Schlüssel liegt im Schlüsselbund. Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.
 - MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
 - Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
 - 🔒 Mappen- und Chat-Datenbank sind nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
@@ -522,7 +524,8 @@ _Suche_
 
 **Mediatheken** 🎬
 - [x] Musik und Filme aus lokalen Ordnern und Netzlaufwerken – ein Eintrag je Album bzw. Film mit allen Fundorten, offline durchsuchbar, Verbinden, Sprachen der Tonspuren, Filter „Filme“/„Musik“, Titel-Treffer, Vorschau mit Cover und Titelliste, Abspielen in VLC
-- [ ] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, deutsche und englische Titel) – optional, mit lokalem Modell als Ersatz; feinere Musik-Genres
+- [x] TMDb-Anreicherung für Filme (Genres, Inhalt, Poster, Originalsprache, Regie, Darsteller, deutsche und englische Titel als ein Eintrag) – optional
+- [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer
 - [x] Musik-Vorschläge im Chat aus der eigenen Sammlung („New Wave hören“, „die besten Heavy-Metal-Alben“)
 - [ ] Film-Vorschläge im Chat („SciFi-Film für heute Abend“) – nach der TMDb-Anreicherung
 - [ ] Gesamtübersicht als PDF und CSV

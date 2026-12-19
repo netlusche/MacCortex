@@ -121,8 +121,16 @@ enum MediaProfile {
     }
 
     /// Angaben aus der bevorzugten Fassung; die Dauer mehrteiliger Filme ist die Summe der Teile.
-    static func summary(ofVersions versions: [MediaVersion]) -> Summary? {
+    /// Mit TMDb-Angaben: Titel in der Sprache der App, Jahr, Genres und – falls unbekannt – Laufzeit von dort.
+    static func summary(ofVersions versions: [MediaVersion], film: TMDbMovie? = nil) -> Summary? {
         guard var summary = summary(of: versions.map(\.primary)) else { return nil }
+        if let film {
+            summary.title = displayTitle(film)
+            summary.year = film.year ?? summary.year
+            if !film.genres.isEmpty { summary.genre = film.genres.joined(separator: ", ") }
+            summary.duration = versions.lazy.compactMap(\.duration).first ?? film.runtime.map { Double($0 * 60) }
+            return summary
+        }
         summary.duration = versions.lazy.compactMap(\.duration).first ?? summary.duration
         // Mehrere CDs: „Heavy Metal Thunder (1)“ aus den Tags der ersten CD → „Heavy Metal Thunder“.
         if versions.first?.isMultiPart == true {
@@ -134,8 +142,13 @@ enum MediaProfile {
 
     // MARK: Text
 
+    /// Titel eines TMDb-Films in der Sprache der App.
+    static func displayTitle(_ film: TMDbMovie) -> String {
+        AppLanguage.running == "de" ? film.title : (film.englishTitle ?? film.title)
+    }
+
     /// Abschnitte des Steckbriefs. Alben: verlustfrei zuerst; Filme: Fassungen in fester Reihenfolge.
-    static func chunks(kind: MediaItemKind, locations: [MediaLocationRecord]) -> [TextChunk] {
+    static func chunks(kind: MediaItemKind, locations: [MediaLocationRecord], film: TMDbMovie? = nil) -> [TextChunk] {
         switch kind {
         case .album:
             let ordered = orderedVersions(locations, kind: .album, preference: .original)
@@ -143,8 +156,8 @@ enum MediaProfile {
             return albumChunks(summary, preferred: preferred, ordered: ordered)
         case .film:
             let ordered = versions(locations, kind: .film)
-            guard let preferred = ordered.first, let summary = summary(ofVersions: ordered) else { return [] }
-            return [TextChunk(location: nil, text: filmText(summary, preferred: preferred.primary, ordered: ordered))]
+            guard let preferred = ordered.first, let summary = summary(ofVersions: ordered, film: film) else { return [] }
+            return [TextChunk(location: nil, text: filmText(summary, preferred: preferred.primary, ordered: ordered, film: film))]
         }
     }
 
@@ -194,13 +207,39 @@ enum MediaProfile {
         return chunks
     }
 
-    private static func filmText(_ summary: Summary, preferred: MediaLocationRecord, ordered: [MediaVersion]) -> String {
+    private static func filmText(
+        _ summary: Summary, preferred: MediaLocationRecord, ordered: [MediaVersion], film: TMDbMovie? = nil
+    ) -> String {
         var lines = [join([String(localized: "Film"), summary.title, summary.year.map(String.init), summary.genre])]
+        if let film {
+            // Beide Titel und die Namen aus den Dateien – damit „Zurück in die Zukunft“ wie „Back to the Future“ findet.
+            var titles: [String] = []
+            if film.originalTitle != summary.title {
+                let language = film.originalLanguage.flatMap(languageName).map { " (\($0))" } ?? ""
+                lines.append(String(localized: "Original title:") + " " + film.originalTitle + language)
+                titles.append(film.originalTitle)
+            }
+            for title in [film.title, film.englishTitle].compactMap({ $0 }) where title != summary.title && !titles.contains(title) {
+                titles.append(title)
+            }
+            let fileTitles = ordered.map(\.primary.title).filter { title in
+                MediaNaming.normalized(title) != MediaNaming.normalized(summary.title)
+                    && !titles.contains { MediaNaming.normalized($0) == MediaNaming.normalized(title) }
+            }
+            let alsoKnown = Array(Set(titles.dropFirst(film.originalTitle != summary.title ? 1 : 0) + fileTitles)).sorted()
+            if !alsoKnown.isEmpty { lines.append(String(localized: "Also known as:") + " " + alsoKnown.joined(separator: " · ")) }
+            if let director = film.director { lines.append(String(localized: "Directed by:") + " " + director) }
+            if !film.cast.isEmpty { lines.append(String(localized: "Starring:") + " " + film.cast.joined(separator: ", ")) }
+        }
         let details = join([
             summary.duration.map(durationText),
-            preferred.width.flatMap { width in preferred.height.map { "\(width)×\($0)" } }
+            preferred.width.flatMap { width in preferred.height.map { "\(width)×\($0)" } },
+            film?.rating.map { String(localized: "Rating") + " " + $0.formatted(.number.precision(.fractionLength(1))) }
         ])
         if !details.isEmpty { lines.append(details) }
+        if let overview = film?.overview {
+            lines.append(String(localized: "Plot:") + " " + String(overview.prefix(900)))
+        }
         lines.append(String(localized: "Versions:") + " " + ordered.map { version in
             var facts = [version.format].compactMap { $0 }
             if version.isOriginalVersion { facts.append(String(localized: "Original Version")) }

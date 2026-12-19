@@ -868,6 +868,16 @@
         }
       }
     },
+    "API key or read access token" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "API-Schlüssel oder Lese-Token"
+          }
+        }
+      }
+    },
     "Above the size limit" : {
       "localizations" : {
         "de" : {
@@ -1188,6 +1198,16 @@
         }
       }
     },
+    "All films are checked." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Filme sind geprüft."
+          }
+        }
+      }
+    },
     "All folders in the index" : {
       "localizations" : {
         "de" : {
@@ -1234,6 +1254,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schon in „%@“"
+          }
+        }
+      }
+    },
+    "Also known as:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch bekannt als:"
           }
         }
       }
@@ -1620,6 +1650,26 @@
     "Chat …" : {
       "shouldTranslate" : false
     },
+    "Check Films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme prüfen"
+          }
+        }
+      }
+    },
+    "Check Films …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filme prüfen …"
+          }
+        }
+      }
+    },
     "Checked" : {
       "localizations" : {
         "de" : {
@@ -1666,6 +1716,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wählen"
+          }
+        }
+      }
+    },
+    "Choose Another Film …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anderen Film wählen …"
           }
         }
       }
@@ -1776,6 +1836,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wähle Ordner, die zur Auswahl hinzukommen sollen."
+          }
+        }
+      }
+    },
+    "Choose the Right Film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den richtigen Film wählen"
           }
         }
       }
@@ -2359,6 +2429,16 @@
         }
       }
     },
+    "Details from TMDb" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Angaben von TMDb"
+          }
+        }
+      }
+    },
     "Details without a document, e.g. family doctor, tax advisor or employer" : {
       "localizations" : {
         "de" : {
@@ -2375,6 +2455,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Angaben, die Angehörige im Notfall brauchen. Leere Felder erscheinen nicht in der Übersicht."
+          }
+        }
+      }
+    },
+    "Directed by:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie:"
           }
         }
       }
@@ -3089,12 +3179,32 @@
         }
       }
     },
+    "Files: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateien: %@"
+          }
+        }
+      }
+    },
     "Film" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Film"
+          }
+        }
+      }
+    },
+    "Film Details from TMDb" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmangaben von TMDb"
           }
         }
       }
@@ -3125,6 +3235,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dokumente suchen"
+          }
+        }
+      }
+    },
+    "Find Film on TMDb …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Film bei TMDb suchen …"
           }
         }
       }
@@ -3185,6 +3305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Zum Beispiel: Wo liegt das Original-Testament? Wen sollen Angehörige zuerst anrufen?"
+          }
+        }
+      }
+    },
+    "For these films TMDb found no clear match. Confirm the suggestion, choose another film or keep the film without details." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Filme hat TMDb keinen eindeutigen Treffer gefunden. Bestätige den Vorschlag, wähle einen anderen Film oder behalte den Film ohne Angaben."
           }
         }
       }
@@ -3282,12 +3412,32 @@
         }
       }
     },
+    "Genres, plot, posters, original language, director and cast for your films – and German and English versions become one entry. Only title and year are sent to TMDb, never paths. You get a free key in your TMDb account under Settings → API." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genres, Inhalt, Poster, Originalsprache, Regie und Darsteller für deine Filme – und deutsche und englische Fassung werden ein Eintrag. An TMDb gehen nur Titel und Jahr, nie Pfade. Einen kostenlosen Schlüssel bekommst du in deinem TMDb-Konto unter Einstellungen → API."
+          }
+        }
+      }
+    },
     "German" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Deutsch"
+          }
+        }
+      }
+    },
+    "Get a TMDb Key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDb-Schlüssel holen"
           }
         }
       }
@@ -3648,6 +3798,26 @@
         }
       }
     },
+    "Keeps the film without details from TMDb." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Behält den Film ohne Angaben von TMDb."
+          }
+        }
+      }
+    },
+    "Key saved and accepted by TMDb." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schlüssel gespeichert und von TMDb angenommen."
+          }
+        }
+      }
+    },
     "Knowledge Index" : {
       "localizations" : {
         "de" : {
@@ -3858,6 +4028,42 @@
         }
       }
     },
+    "Load film details from TMDb" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmangaben von TMDb laden"
+          }
+        }
+      }
+    },
+    "Loading film details from TMDb %lld of %lld …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmangaben von TMDb werden geladen: %lld von %lld …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Loading film details from TMDb %1$lld of %2$lld …"
+          }
+        }
+      }
+    },
+    "Loading film details from TMDb …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmangaben von TMDb werden geladen …"
+          }
+        }
+      }
+    },
     "Local header missing" : {
       "localizations" : {
         "de" : {
@@ -3937,6 +4143,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacCortex schlägt passende Dokumente vor – du entscheidest, was in die Mappe kommt."
+          }
+        }
+      }
+    },
+    "MacCortex was not allowed to read the TMDb key from the keychain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacCortex durfte den TMDb-Schlüssel nicht aus dem Schlüsselbund lesen."
           }
         }
       }
@@ -4344,6 +4560,16 @@
         }
       }
     },
+    "No TMDb key is set." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es ist kein TMDb-Schlüssel eingetragen."
+          }
+        }
+      }
+    },
     "No Text" : {
       "localizations" : {
         "de" : {
@@ -4410,6 +4636,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Kein Embedding-Modell installiert"
+          }
+        }
+      }
+    },
+    "No films found." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Filme gefunden."
           }
         }
       }
@@ -4530,6 +4766,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Zusammenfassung. MacCortex schreibt sie aus den aufgenommenen Dokumenten – mit Verweisen auf die Liste unten."
+          }
+        }
+      }
+    },
+    "None of These" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keiner davon"
           }
         }
       }
@@ -5096,6 +5342,16 @@
         }
       }
     },
+    "Original title:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originaltitel:"
+          }
+        }
+      }
+    },
     "Other apps (e.g. Gemini, Raycast, Alfred) can use the same shortcut. If it doesn’t respond, choose another one." : {
       "localizations" : {
         "de" : {
@@ -5432,6 +5688,16 @@
         }
       }
     },
+    "Plot:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inhalt:"
+          }
+        }
+      }
+    },
     "Preferred" : {
       "localizations" : {
         "de" : {
@@ -5538,6 +5804,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacCortex beenden"
+          }
+        }
+      }
+    },
+    "Rating" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewertung"
           }
         }
       }
@@ -6000,6 +6276,16 @@
         }
       }
     },
+    "Save and Check" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichern und prüfen"
+          }
+        }
+      }
+    },
     "Save the collection with overview and documents as a disk image or ZIP" : {
       "localizations" : {
         "de" : {
@@ -6016,6 +6302,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Notfallmappe mit Übersicht und Dokumenten in Ordnern je Kategorie verschlüsselt sichern"
+          }
+        }
+      }
+    },
+    "Saved in the keychain" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im Schlüsselbund gespeichert"
+          }
+        }
+      }
+    },
+    "Saving …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird gespeichert …"
           }
         }
       }
@@ -6478,6 +6784,16 @@
         }
       }
     },
+    "Show Again" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erneut anzeigen"
+          }
+        }
+      }
+    },
     "Show History" : {
       "localizations" : {
         "de" : {
@@ -6684,6 +7000,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tabellen"
+          }
+        }
+      }
+    },
+    "Starring:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit:"
           }
         }
       }
@@ -7036,6 +7362,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Systemsprache"
+          }
+        }
+      }
+    },
+    "TMDb Key" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDb-Schlüssel"
+          }
+        }
+      }
+    },
+    "TMDb answered with error %lld." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDb hat mit Fehler %lld geantwortet."
+          }
+        }
+      }
+    },
+    "TMDb did not accept the key." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDb hat den Schlüssel nicht angenommen."
+          }
+        }
+      }
+    },
+    "TMDb found no clear match for %lld films." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für %lld Filme hat TMDb keinen eindeutigen Treffer gefunden."
+          }
+        }
+      }
+    },
+    "TMDb found no clear match for 1 film." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für 1 Film hat TMDb keinen eindeutigen Treffer gefunden."
+          }
+        }
+      }
+    },
+    "TMDb sent an unexpected answer." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TMDb hat eine unerwartete Antwort geschickt."
           }
         }
       }
@@ -7458,6 +7844,16 @@
         }
       }
     },
+    "The key could not be saved in the keychain." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Schlüssel konnte nicht im Schlüsselbund gespeichert werden."
+          }
+        }
+      }
+    },
     "The media library “%@” is not available – nothing was changed." : {
       "localizations" : {
         "de" : {
@@ -7660,6 +8056,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seite ist überwiegend Bild oder Scan – Begriffe darin lassen sich nicht markieren."
+          }
+        }
+      }
+    },
+    "This product uses the TMDB API but is not endorsed or certified by TMDB." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert."
           }
         }
       }
@@ -7940,6 +8346,16 @@
         }
       }
     },
+    "Use This Film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diesen Film übernehmen"
+          }
+        }
+      }
+    },
     "Vehicles" : {
       "localizations" : {
         "de" : {
@@ -8142,6 +8558,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schreibe die Zusammenfassung …"
+          }
+        }
+      }
+    },
+    "Wrong Film? Choose Another …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Falscher Film? Anderen wählen …"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jahr"
           }
         }
       }
