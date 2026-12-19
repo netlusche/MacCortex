@@ -125,6 +125,7 @@ struct ChatTurnView: View {
 }
 
 private struct SourceList: View {
+    @Environment(MediaController.self) private var media
     let turnID: ChatTurn.ID
     let sources: [ChatSource]
     let cited: Set<Int>
@@ -144,7 +145,12 @@ private struct SourceList: View {
             }
             .foregroundStyle(.secondary)
             ForEach(groups, id: \.path) { group in
-                SourceFileGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
+                // Alben und Filme mit Cover bzw. Poster und ▶︎ – statt Dateiname und Pfad.
+                if media.isMediaProfile(group.path) {
+                    MediaSourceGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
+                } else {
+                    SourceFileGroup(turnID: turnID, sources: group.sources, cited: cited, isFinal: isFinal)
+                }
             }
         }
         .padding(10)
@@ -312,6 +318,91 @@ private struct SourceFileGroup: View {
                     origin: .chat
                 )
             }
+        }
+    }
+}
+
+/// Album oder Film unter den Quellen einer Antwort: Cover bzw. Poster, Titel, Angaben, ▶︎ – darunter die Fundstellen.
+private struct MediaSourceGroup: View {
+    @Environment(ChatController.self) private var chat
+    @Environment(MediaController.self) private var media
+    let turnID: ChatTurn.ID
+    let sources: [ChatSource]
+    let cited: Set<Int>
+    let isFinal: Bool
+    @State private var hit: MediaHit?
+
+    private static let artworkSize: CGFloat = 32
+
+    private var first: ChatSource { sources[0] }
+    private var anyCited: Bool { sources.contains { cited.contains($0.number) } }
+    /// Steckbrief eines Films ist die Filmdatei, der eines Albums der Ordner.
+    private var kind: MediaItemKind { hit?.kind ?? (MediaNaming.isVideo(first.url) ? .film : .album) }
+
+    private var playLabel: LocalizedStringKey { kind == .film ? "Play Film" : "Play Album" }
+
+    /// Bis der Eintrag geladen ist: der Dateiname ohne Endung bzw. der Albumordner.
+    private var title: String {
+        if let hit { return hit.summary.title }
+        return kind == .film ? first.url.deletingPathExtension().lastPathComponent : first.fileName
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                Button {
+                    chat.showPreview(first, in: turnID)
+                } label: {
+                    HStack(spacing: 8) {
+                        ChatMusicArtwork(source: first, hit: hit, kind: kind, size: Self.artworkSize)
+                            .frame(width: Self.artworkSize)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(title)
+                                .font(.detail.weight(.medium))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            if let hit {
+                                Text(MediaHitText.facts(hit))
+                                    .font(.badge)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                            }
+                        }
+                        Spacer(minLength: 8)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Show in Preview")
+
+                Button {
+                    if let hit { MediaPlayer.play(hit) }
+                } label: {
+                    Image(systemName: "play.fill")
+                }
+                .buttonStyle(.borderless)
+                .disabled(hit?.playableVersion == nil)
+                .help(playLabel)
+            }
+            .opacity(isFinal && !anyCited ? 0.55 : 1)
+
+            FlowLayout(spacing: 4, lineSpacing: 4) {
+                ForEach(sources) { source in
+                    SourceChip(turnID: turnID, source: source, isCited: cited.contains(source.number), isFinal: isFinal)
+                }
+            }
+            .padding(.leading, Self.artworkSize + 8)
+        }
+        .contextMenu {
+            Button("Show in Preview") { chat.showPreview(first, in: turnID) }
+            Button(playLabel) { if let hit { MediaPlayer.play(hit) } }
+                .disabled(hit?.playableVersion == nil)
+            Button("Reveal in Finder") { chat.revealSource(first) }
+            Divider()
+            AddToMediaCollectionMenu.item(hit, kind: kind)
+        }
+        .task(id: first.path) {
+            hit = await media.hit(forPath: first.path)
         }
     }
 }
@@ -557,17 +648,20 @@ private struct SaveAsPlaylistButton: View {
 }
 
 /// Cover einer Musik-Quelle: sofort aus der gemerkten Cover-Datei, sonst aus dem geladenen Eintrag.
+/// Cover bzw. Poster einer Chat-Quelle: gespeichert (sofort da) oder aus dem Eintrag.
 private struct ChatMusicArtwork: View {
     let source: ChatSource
     let hit: MediaHit?
+    var kind: MediaItemKind = .album
+    var size: CGFloat = 28
 
     var body: some View {
         if let artwork = source.artwork {
-            MediaArtwork(file: artwork.isEmpty ? nil : artwork, kind: .album, size: 28)
+            MediaArtwork(file: artwork.isEmpty ? nil : artwork, kind: kind, size: size)
         } else if let hit {
-            MediaArtwork(hit: hit, size: 28)
+            MediaArtwork(hit: hit, size: size)
         } else {
-            RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: 28, height: 28)
+            RoundedRectangle(cornerRadius: 4).fill(.quaternary).frame(width: size, height: size)
         }
     }
 }

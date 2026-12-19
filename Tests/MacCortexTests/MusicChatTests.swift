@@ -708,6 +708,31 @@ struct ChatArtworkTests {
         #expect(filled[2].sources.first?.artwork == nil)
         #expect(ChatArtwork.missingPaths(in: filled).isEmpty)
     }
+
+    /// Filme und Alben zwischen Dokumenten: Poster bzw. Cover nachtragen, Dokumente nicht anfassen.
+    @Test func fillsArtworkOfMediaSourcesInDocumentAnswers() {
+        let film = ChatSource(number: 1, path: "/nas/movies/Contact (1997).mp4", location: nil, text: "Contact", score: 0)
+        let filmAgain = ChatSource(number: 2, path: film.path, location: nil, text: "Regie", score: 0)
+        let noPoster = ChatSource(number: 3, path: "/nas/movies/Unbekannt.avi", location: nil, text: "x", score: 0)
+        let document = ChatSource(number: 4, path: "/Users/a/Notizen.md", location: nil, text: "x", score: 0)
+        let answer = ChatTurn(role: .assistant, text: "[1][3][4]", sources: [film, filmAgain, noPoster, document])
+        let isMedia = { (path: String) in path.hasPrefix("/nas/movies/") }
+
+        let missing = ChatArtwork.missingPaths(in: [answer], isMedia: isMedia)
+        #expect(missing == [film.path, noPoster.path]) // ohne Dokument, ohne Doppelte
+        #expect(ChatArtwork.missingPaths(in: [answer]).isEmpty) // ohne Mediatheken: nichts
+
+        // Film ohne Poster steht mit „“ im Index-Ergebnis; was fehlt, bleibt offen (z. B. Mediathek noch nicht eingelesen).
+        let (filled, changed) = ChatArtwork.filled(
+            [answer], files: [film.path: "contact.jpg"], queried: Set(missing)
+        )
+        #expect(changed == [answer.id])
+        #expect(filled[0].sources.map(\.artwork) == ["contact.jpg", "contact.jpg", nil, nil])
+        let (_, unchanged) = ChatArtwork.filled([answer], files: [:], queried: Set(missing))
+        #expect(unchanged.isEmpty)
+        let (poster, _) = ChatArtwork.filled([answer], files: [noPoster.path: ""], queried: Set(missing))
+        #expect(poster[0].sources[2].artwork == "")
+    }
 }
 
 /// Alben und Filme gehören nicht in Mappen: Ihre Steckbriefe liegen in einer Mediathek.

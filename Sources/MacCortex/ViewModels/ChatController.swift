@@ -652,6 +652,8 @@ final class ChatController {
                 $0.state = .generating
             }
             await persist(turnID, in: chatID)
+            // Alben und Filme unter den Quellen: Cover bzw. Poster gleich mit speichern.
+            await fillArtwork(in: chatID)
 
             let think: Bool? = ollama.selectedChatModel?.supportsThinking == true ? false : nil
             let numCtx = await ollama.contextLengthOverride(for: model)
@@ -788,10 +790,14 @@ final class ChatController {
         }
     }
 
-    /// Ältere Musik-Antworten: Cover-Dateien einmal aus dem Index holen und mit dem Chat speichern.
+    /// Cover bzw. Poster einmal aus dem Index holen und mit dem Chat speichern – für ältere Musik-Antworten
+    /// und für Alben und Filme unter den Quellen anderer Antworten.
     private func fillArtwork(in chatID: UUID) async {
         guard let turns = conversations[chatID], let store = indexing.store else { return }
-        let missing = ChatArtwork.missingPaths(in: turns)
+        let libraryRoots = (try? await store.mediaLibraries().map(\.rootPath)) ?? []
+        let missing = ChatArtwork.missingPaths(in: turns) { path in
+            MediaController.isMediaProfile(path, libraryRoots: libraryRoots)
+        }
         guard !missing.isEmpty, let files = try? await store.mediaArtworkFiles(paths: missing),
               let current = conversations[chatID] else { return }
         let (filled, changed) = ChatArtwork.filled(current, files: files, queried: Set(missing))

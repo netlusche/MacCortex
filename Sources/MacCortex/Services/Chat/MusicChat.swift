@@ -268,26 +268,30 @@ enum MusicSongMatcher {
 /// Cover-Dateien für ältere Musik-Antworten nachtragen – reine Logik, gut testbar. Einmal nachgetragen, zeigt
 /// der Chat die Cover sofort, ohne auf den Index (beim Start oft mit dem Abgleich beschäftigt) zu warten.
 enum ChatArtwork {
-    /// Steckbrief-Pfade der Musik-Antworten, deren Cover noch nicht bekannt ist.
-    static func missingPaths(in turns: [ChatTurn]) -> [String] {
+    /// Steckbrief-Pfade, deren Cover noch nicht bekannt ist: aus Musik-Antworten alle, aus anderen Antworten
+    /// die Quellen, für die `isMedia` gilt (Alben und Filme zwischen Dokumenten).
+    static func missingPaths(in turns: [ChatTurn], isMedia: (String) -> Bool = { _ in false }) -> [String] {
         var seen = Set<String>()
-        return turns.filter { $0.music != nil }
-            .flatMap(\.sources)
-            .filter { !$0.isFolder && $0.artwork == nil && seen.insert($0.path).inserted }
-            .map(\.path)
+        return turns.flatMap { turn in
+            turn.sources.filter { !$0.isFolder && $0.artwork == nil && (turn.music != nil || isMedia($0.path)) }
+        }
+        .filter { seen.insert($0.path).inserted }
+        .map(\.path)
     }
 
     /// Trägt die Cover ein. `queried`: abgefragte Pfade – fehlt einer im Ergebnis, gibt es kein Cover („“).
+    /// In anderen Antworten nur Quellen, die der Index als Album oder Film kennt; Dokumente bleiben ohne Angabe.
     static func filled(
         _ turns: [ChatTurn], files: [String: String], queried: Set<String>
     ) -> (turns: [ChatTurn], changed: [ChatTurn.ID]) {
         var changed: [ChatTurn.ID] = []
         let result = turns.map { turn -> ChatTurn in
-            guard turn.music != nil else { return turn }
             var turn = turn
             var didChange = false
+            let isMusic = turn.music != nil
             turn.sources = turn.sources.map { source in
-                guard !source.isFolder, source.artwork == nil, queried.contains(source.path) else { return source }
+                guard !source.isFolder, source.artwork == nil, queried.contains(source.path),
+                      isMusic || files[source.path] != nil else { return source }
                 var source = source
                 source.artwork = files[source.path] ?? ""
                 didChange = true
