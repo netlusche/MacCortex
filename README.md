@@ -37,9 +37,17 @@ https://github.com/user-attachments/assets/914d9183-ca96-4811-8d51-caa016ecf149
     <td width="50%"><img src="docs/images/collection-en.png" alt="Collection overview with summary"><br><sub>💼 <b>Collections</b> – summary and descriptions by your local model</sub></td>
     <td width="50%"><img src="docs/images/emergency-en.png" alt="Emergency folder checklist"><br><sub>🆘 <b>Emergency folder</b> – important papers by category</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/music-en.png" alt="Chat answer with recommended songs, covers and the album preview"><br><sub>🎵 <b>Music in the chat</b> – songs and albums from your own collection, ready to play</sub></td>
+    <td width="50%"><img src="docs/images/films-en.png" alt="Chat answer with recommended films, posters and film details"><br><sub>🎬 <b>Films in the chat</b> – suggestions from your film library with posters and details</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/media-collections-en.png" alt="Playlist with songs and album preview"><br><sub>📀 <b>Media collections</b> – playlists and film collections, exportable</sub></td>
+    <td width="50%"><img src="docs/images/media-search-en.png" alt="Search results with albums and a film"><br><sub>🔎 <b>Media libraries</b> – albums and films in the search, with track list and preview</sub></td>
+  </tr>
 </table>
 
-<sub>Screenshots show sample documents – all names and numbers are fictional.</sub>
+<sub>Document screenshots show sample documents – all names and numbers are fictional. Media screenshots show a real music and film collection.</sub>
 
 ## 📑 Contents
 

@@ -37,9 +37,17 @@ https://github.com/user-attachments/assets/46ce1af1-718e-4a9a-874a-83baba15f597
     <td width="50%"><img src="docs/images/collection-de.png" alt="Mappen-Übersicht mit Zusammenfassung"><br><sub>💼 <b>Mappen</b> – Zusammenfassung und Beschreibungen vom lokalen Modell</sub></td>
     <td width="50%"><img src="docs/images/emergency-de.png" alt="Checkliste der Notfallmappe"><br><sub>🆘 <b>Notfallmappe</b> – wichtige Unterlagen nach Kategorien</sub></td>
   </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/music-de.png" alt="Chat-Antwort mit empfohlenen Songs, Covern und Album-Vorschau"><br><sub>🎵 <b>Musik im Chat</b> – Songs und Alben aus deiner eigenen Sammlung, direkt abspielbar</sub></td>
+    <td width="50%"><img src="docs/images/films-de.png" alt="Chat-Antwort mit empfohlenen Filmen, Postern und Filmangaben"><br><sub>🎬 <b>Filme im Chat</b> – Vorschläge aus deiner Filmsammlung mit Poster und Angaben</sub></td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/media-collections-de.png" alt="Playlist mit Songs und Album-Vorschau"><br><sub>📀 <b>Mediensammlungen</b> – Playlists und Filmsammlungen, exportierbar</sub></td>
+    <td width="50%"><img src="docs/images/media-search-de.png" alt="Suchergebnisse mit Alben und einem Film"><br><sub>🔎 <b>Mediatheken</b> – Alben und Filme in der Suche, mit Titelliste und Vorschau</sub></td>
+  </tr>
 </table>
 
-<sub>Die Screenshots zeigen Beispieldokumente – alle Namen und Nummern sind erfunden.</sub>
+<sub>Die Dokument-Screenshots zeigen Beispieldokumente – alle Namen und Nummern sind erfunden. Die Medien-Screenshots zeigen eine echte Musik- und Filmsammlung.</sub>
 
 ## 📑 Inhalt
 
