@@ -272,6 +272,16 @@
         }
       }
     },
+    "%lld entries are no longer in your media library – they are left out of the M3U8 playlist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Einträge gibt es nicht mehr in der Mediathek – sie fehlen in der M3U8-Playlist."
+          }
+        }
+      }
+    },
     "%lld entries are not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies." : {
       "localizations" : {
         "de" : {
@@ -328,6 +338,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld Ordner"
+          }
+        }
+      }
+    },
+    "%lld min" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Min."
           }
         }
       }
@@ -744,6 +764,16 @@
         }
       }
     },
+    "1 entry is no longer in your media library – it is left out of the M3U8 playlist." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Eintrag gibt es nicht mehr in der Mediathek – er fehlt in der M3U8-Playlist."
+          }
+        }
+      }
+    },
     "1 entry is not checked – the details were taken automatically from the documents and may contain errors. If in doubt, the document applies." : {
       "localizations" : {
         "de" : {
@@ -960,6 +990,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ein einzelnes Wort ist oft mehrdeutig. Ergänze verwandte Begriffe, damit MacCortex genauer findet."
+          }
+        }
+      }
+    },
+    "A table for Excel, Numbers or LibreOffice." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tabelle für Excel, Numbers oder LibreOffice."
           }
         }
       }
@@ -1500,6 +1540,16 @@
         }
       }
     },
+    "Artist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Künstler"
+          }
+        }
+      }
+    },
     "Ask Only Here" : {
       "localizations" : {
         "de" : {
@@ -1696,6 +1746,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CD %lld"
+          }
+        }
+      }
+    },
+    "CSV Table" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CSV-Tabelle"
           }
         }
       }
@@ -2655,6 +2715,26 @@
         }
       }
     },
+    "Director" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie"
+          }
+        }
+      }
+    },
+    "Director: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Regie: %@"
+          }
+        }
+      }
+    },
     "Directory damaged" : {
       "localizations" : {
         "de" : {
@@ -3315,6 +3395,36 @@
         }
       }
     },
+    "Exported" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exportiert"
+          }
+        }
+      }
+    },
+    "Exporting …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wird exportiert …"
+          }
+        }
+      }
+    },
+    "File" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei"
+          }
+        }
+      }
+    },
     "File ID not found" : {
       "localizations" : {
         "de" : {
@@ -3401,6 +3511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Film"
+          }
+        }
+      }
+    },
+    "Film Collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filmsammlung"
           }
         }
       }
@@ -3525,12 +3645,32 @@
         }
       }
     },
+    "For playing in VLC and other players – on this Mac and wherever the media library is connected the same way." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Abspielen in VLC und anderen Playern – auf diesem Mac und überall, wo die Mediathek genauso eingebunden ist."
+          }
+        }
+      }
+    },
     "For these films TMDb found no clear match. Confirm the suggestion, choose another film or keep the film without details." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Für diese Filme hat TMDb keinen eindeutigen Treffer gefunden. Bestätige den Vorschlag, wähle einen anderen Film oder behalte den Film ohne Angaben."
+          }
+        }
+      }
+    },
+    "For viewing, printing and sharing – without file paths." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Ansehen, Drucken und Weitergeben – ohne Dateipfade."
           }
         }
       }
@@ -3624,6 +3764,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Allgemeine Begriffe – was zu keiner Unterkategorie passt, landet unter „%@“."
+          }
+        }
+      }
+    },
+    "Genre" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genre"
           }
         }
       }
@@ -4320,6 +4470,16 @@
         }
       }
     },
+    "M3U8 Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "M3U8-Playlist"
+          }
+        }
+      }
+    },
     "MacCortex" : {
       "shouldTranslate" : false
     },
@@ -4449,6 +4609,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mediatheken"
+          }
+        }
+      }
+    },
+    "Media Library" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mediathek"
           }
         }
       }
@@ -4589,6 +4759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Musik"
+          }
+        }
+      }
+    },
+    "Music Playlist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Musik-Playlist"
           }
         }
       }
@@ -5132,6 +5312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Noch keine Zusammenfassung. MacCortex schreibt sie aus den aufgenommenen Dokumenten – mit Verweisen auf die Liste unten."
+          }
+        }
+      }
+    },
+    "No." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nr."
           }
         }
       }
@@ -5808,6 +5998,16 @@
         }
       }
     },
+    "PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF"
+          }
+        }
+      }
+    },
     "PDF could not be opened" : {
       "localizations" : {
         "de" : {
@@ -6074,12 +6274,12 @@
         }
       }
     },
-    "Play, rename or delete" : {
+    "Play, rename, export or delete" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abspielen, umbenennen oder löschen"
+            "value" : "Abspielen, umbenennen, exportieren oder löschen"
           }
         }
       }
@@ -6576,16 +6776,6 @@
         }
       }
     },
-    "Rename or delete" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Umbenennen oder löschen"
-          }
-        }
-      }
-    },
     "Rename “%@”" : {
       "localizations" : {
         "de" : {
@@ -6602,6 +6792,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Umbenennen …"
+          }
+        }
+      }
+    },
+    "Rename, export or delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umbenennen, exportieren oder löschen"
           }
         }
       }
@@ -6732,6 +6932,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rechtsklick auf einen Song oder ein Album in der Suche, der Vorschau oder im Chat: „Song zu einer Playlist hinzufügen“ oder „Album zu einer Playlist hinzufügen“."
+          }
+        }
+      }
+    },
+    "Runtime (min)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laufzeit (Min.)"
           }
         }
       }

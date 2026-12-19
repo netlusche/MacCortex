@@ -7,6 +7,7 @@ struct MediaCollectionDetailView: View {
     @State private var selection: Set<Int64> = []
     @State private var isPreviewVisible = true
     @State private var deleting: MediaCollection?
+    @State private var exporting: MediaCollection?
 
     private var collection: MediaCollection? {
         mediaCollections.openCollection?.id == id ? mediaCollections.openCollection : nil
@@ -50,6 +51,9 @@ struct MediaCollectionDetailView: View {
         .mediaCollectionDeleteConfirmation(item: $deleting) { collection in
             Task { await mediaCollections.delete(collection) }
         }
+        .sheet(item: $exporting) { collection in
+            MediaCollectionExportSheet(collection: collection)
+        }
     }
 
     // MARK: Kopf
@@ -77,6 +81,8 @@ struct MediaCollectionDetailView: View {
             }
             Menu {
                 Button("Rename …") { mediaCollections.promptRename(collection) }
+                Button("Export …") { exporting = collection }
+                    .disabled(mediaCollections.entries.isEmpty)
                 Divider()
                 Button("Delete …", role: .destructive) { deleting = collection }
             } label: {
@@ -85,7 +91,7 @@ struct MediaCollectionDetailView: View {
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
             .fixedSize()
-            .help("Rename or delete")
+            .help("Rename, export or delete")
             .accessibilityLabel("Actions for “\(collection.name)”")
         }
         .padding(.horizontal, 20)

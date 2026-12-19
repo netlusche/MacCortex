@@ -208,3 +208,63 @@ struct MusicPlaylistBuilderTests {
         #expect(long.count <= 62)
     }
 }
+
+/// Export als M3U8, CSV und HTML (Vorlage für das PDF).
+@Suite("Mediensammlungen – Export")
+struct MediaCollectionExportTests {
+    private static func albumHit(_ key: String, album: String, tracks: [String]) -> MediaHit {
+        let location = MediaLocationRecord(
+            id: 1, libraryID: 1, libraryName: "Music", language: nil, path: "/Volumes/nas/Music/Patti Smith/\(album)", mtime: 0,
+            size: 0, title: album, artist: "Patti Smith", year: 1976, genre: nil, format: "ALAC", isLossless: true,
+            duration: nil, width: nil, height: nil, subtitles: [],
+            tracks: tracks.enumerated().map { MediaTrack(disc: 1, number: $0 + 1, title: $1, fileName: "0\($0 + 1) \($1).m4a") }
+        )
+        return MediaHit(
+            details: MediaItemDetails(id: 1, kind: .album, groupKey: key, artworkFile: nil, locations: [location]),
+            versions: [MediaVersion(parts: [location])],
+            summary: MediaProfile.Summary(title: album, artist: "Patti Smith", year: 1976, genre: nil, duration: nil)
+        )
+    }
+
+    private static let horses = albumHit("album|patti smith|horses", album: "Horses", tracks: ["Gloria", "Birdland"])
+
+    private static var items: [MediaCollectionExportItem] {
+        let gloria = MediaCollectionCandidate.song(horses.tracks[0], of: horses)
+        let gone = MediaCollectionCandidate(
+            itemKey: "album|x|y", trackTitle: "Weg; \"ganz\" weg", title: "Weg; \"ganz\" weg", artist: "Niemand", album: "Y", year: 1999
+        )
+        return [MediaCollectionExportItem(candidate: gloria, hit: horses), MediaCollectionExportItem(candidate: gone, hit: nil)]
+    }
+
+    @Test func m3uListsFilesAndSkipsMissing() {
+        let (text, skipped) = MediaCollectionExport.m3u(name: "Mix", items: Self.items)
+        #expect(skipped == 1)
+        #expect(text == """
+            #EXTM3U
+            #PLAYLIST:Mix
+            #EXTINF:-1,Patti Smith - Gloria
+            /Volumes/nas/Music/Patti Smith/Horses/01 Gloria.m4a
+
+            """)
+    }
+
+    @Test func csvQuotesFieldsAndStartsWithBOM() {
+        let text = MediaCollectionExport.csv(kind: .music, items: Self.items, separator: ";")
+        #expect(text.hasPrefix("\u{FEFF}"))
+        let lines = text.dropFirst().components(separatedBy: "\r\n")
+        #expect(lines.count == 4 && lines[3].isEmpty)
+        #expect(lines[1] == "1;Gloria;Patti Smith;Horses;1976;/Volumes/nas/Music/Patti Smith/Horses/01 Gloria.m4a")
+        // Trennzeichen und Anführungszeichen im Feld: eingefasst, Anführungszeichen verdoppelt; ohne Datei.
+        #expect(lines[2] == "2;\"Weg; \"\"ganz\"\" weg\";Niemand;Y;1999;")
+        #expect(MediaCollectionExport.csvField("a,b", separator: ";") == "a,b")
+        #expect(MediaCollectionExport.csvField("a,b", separator: ",") == "\"a,b\"")
+    }
+
+    @Test func htmlEscapesTextAndShowsNoPaths() {
+        let html = MediaCollectionExport.html(name: "Rock & Roll <3", kind: .music, items: Self.items)
+        #expect(html.contains("<h1>Rock &amp; Roll &lt;3</h1>"))
+        #expect(html.contains("Gloria"))
+        #expect(html.contains("Weg; &quot;ganz&quot; weg") || html.contains("Weg; \"ganz\" weg"))
+        #expect(!html.contains("/Volumes/"))
+    }
+}

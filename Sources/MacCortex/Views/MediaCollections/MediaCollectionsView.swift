@@ -30,6 +30,7 @@ struct MediaCollectionsView: View {
 private struct MediaCollectionListView: View {
     @Environment(MediaCollectionsController.self) private var mediaCollections
     @State private var deleting: MediaCollection?
+    @State private var exporting: MediaCollection?
 
     var body: some View {
         content
@@ -49,6 +50,11 @@ private struct MediaCollectionListView: View {
             }
             .mediaCollectionDeleteConfirmation(item: $deleting) { collection in
                 Task { await mediaCollections.delete(collection) }
+            }
+            // Jede Ansicht öffnet ihr Export-Fenster selbst – ein an der Liste hängendes Fenster erscheint nicht,
+            // solange eine Sammlung (mit Vorschau-Spalte) offen ist.
+            .sheet(item: $exporting) { collection in
+                MediaCollectionExportSheet(collection: collection)
             }
     }
 
@@ -108,7 +114,7 @@ private struct MediaCollectionListView: View {
                         .menuStyle(.borderlessButton)
                         .menuIndicator(.hidden)
                         .fixedSize()
-                        .help(summary.collection.kind == .music ? "Play, rename or delete" : "Rename or delete")
+                        .help(summary.collection.kind == .music ? "Play, rename, export or delete" : "Rename, export or delete")
                         .accessibilityLabel("Actions for “\(summary.collection.name)”")
                     }
                     .contextMenu { actions(for: summary) }
@@ -131,6 +137,8 @@ private struct MediaCollectionListView: View {
             .disabled(summary.entryCount == 0)
         }
         Button("Rename …") { mediaCollections.promptRename(summary.collection) }
+        Button("Export …") { exporting = summary.collection }
+            .disabled(summary.entryCount == 0)
         Divider()
         Button("Delete …", role: .destructive) { deleting = summary.collection }
     }

@@ -95,25 +95,43 @@ final class MediaCollectionsController {
         guard !keys.isEmpty, let index = indexing.store else { return }
         let preference = settings.filmVersionPreference
         resolveTask = Task { [weak self] in
-            let found: [String: ResolvedItem] = await Task.detached(priority: .userInitiated) {
-                guard let ids = try? await index.mediaItemIDs(groupKeys: keys) else { return [:] }
-                let paths = (try? await index.mediaProfilePaths(itemIDs: Array(ids.values))) ?? [:]
-                var result: [String: ResolvedItem] = [:]
-                for key in keys {
-                    guard let id = ids[key] else {
-                        result[key] = ResolvedItem(hit: nil, profilePath: nil)
-                        continue
-                    }
-                    let hit = try? await SearchService.mediaHit(itemID: id, store: index, preference: preference, query: nil)
-                    result[key] = ResolvedItem(hit: hit, profilePath: paths[id])
-                }
-                return result
-            }.value
+            let found = await Self.resolve(keys: keys, index: index, preference: preference)
             guard let self else { return }
             resolved.merge(found) { _, new in new }
             await expandAlbums()
             await refreshSnapshots()
         }
+    }
+
+    /// Kennungen im Index nachschlagen – abseits des Hauptthreads (Erreichbarkeit der Laufwerke).
+    nonisolated private static func resolve(
+        keys: [String], index: IndexStore, preference: FilmVersionPreference
+    ) async -> [String: ResolvedItem] {
+        await Task.detached(priority: .userInitiated) {
+            guard let ids = try? await index.mediaItemIDs(groupKeys: keys) else { return [:] }
+            let paths = (try? await index.mediaProfilePaths(itemIDs: Array(ids.values))) ?? [:]
+            var result: [String: ResolvedItem] = [:]
+            for key in keys {
+                guard let id = ids[key] else {
+                    result[key] = ResolvedItem(hit: nil, profilePath: nil)
+                    continue
+                }
+                let hit = try? await SearchService.mediaHit(itemID: id, store: index, preference: preference, query: nil)
+                result[key] = ResolvedItem(hit: hit, profilePath: paths[id])
+            }
+            return result
+        }.value
+    }
+
+    /// Für den Export: alle Einträge einer Sammlung samt Eintrag des Index (abgewartet).
+    func exportItems(for collectionID: Int64) async -> [MediaCollectionExportItem] {
+        guard let store, let entries = try? await store.mediaCollectionEntries(collectionID: collectionID) else { return [] }
+        let missing = Array(Set(entries.map(\.itemKey)).subtracting(resolved.keys))
+        if !missing.isEmpty, let index = indexing.store {
+            let found = await Self.resolve(keys: missing, index: index, preference: settings.filmVersionPreference)
+            resolved.merge(found) { _, new in new }
+        }
+        return entries.map { MediaCollectionExportItem(candidate: $0.candidate, hit: resolved[$0.itemKey]?.hit) }
     }
 
     /// Ältere Playlists mit ganzen Alben: jedes Album an seiner Stelle durch seine Songs ersetzen.
