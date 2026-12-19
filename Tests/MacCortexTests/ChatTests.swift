@@ -73,6 +73,32 @@ struct ChatPromptTests {
         #expect(twins.displayFolder(ofFile: "/Volumes/B/Documents/x/y.txt") == "/Volumes/B/Documents/x")
     }
 
+    @Test func flattensTablesForDisplay() {
+        let text = """
+            Deine Singles:
+
+            | **Künstler** | Album | Jahr |
+            |:---|---|---:|
+            | The Cure | *Galore* [200] | 1997 |
+            | Editors | Papillon [50] | |
+
+            Viel Spaß!
+            """
+        #expect(ChatPrompt.displayMarkdown(text) == """
+            Deine Singles:
+
+            **Künstler · Album · Jahr**
+            • The Cure · *Galore* [200] · 1997
+            • Editors · Papillon [50]
+
+            Viel Spaß!
+            """)
+        // Ohne Trennzeile ist es keine Tabelle: bleibt, wie es ist.
+        #expect(ChatPrompt.displayMarkdown("| nur ein Strich\nA | B") == "| nur ein Strich\nA | B")
+        #expect(ChatPrompt.systemPrompt().contains("keine Tabellen"))
+        #expect(MusicPrompt.systemPrompt.contains("Keine Tabellen"))
+    }
+
     @Test func findsCitedNumbers() {
         #expect(ChatPrompt.citedNumbers(in: "A [1], B [2][3] und C [1, 4]. Link [x](y)") == [1, 2, 3, 4])
         #expect(ChatPrompt.citedNumbers(in: "Ohne Verweise") == [])

@@ -122,6 +122,7 @@ enum MusicPrompt {
         - Die Kopfzeile nennt, wie viele Alben der Sammlung insgesamt passen. Ist die Liste kürzer, ist sie nur eine Auswahl: Nenne dann die Gesamtzahl aus der Kopfzeile – nie die Länge der Liste als Gesamtzahl – und sage, dass du eine Auswahl zeigst. Zahlen je Jahr, Genre oder Künstler nimm nur aus der Übersicht, zähle nicht selbst.
         - Passt kein Album aus der Liste zur Frage, sage das klar.
         - Antworte in der Sprache der Frage, knapp, ohne Einleitungsfloskeln.
+        - Keine Tabellen – nutze Aufzählungen.
         """
 
     static func contextMessage(

@@ -151,13 +151,13 @@ enum MarkdownHTML {
         return nil
     }
 
-    private static func isTableSeparator(_ line: String) -> Bool {
+    static func isTableSeparator(_ line: String) -> Bool {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("|"), trimmed.contains("-") else { return false }
         return trimmed.allSatisfy { "|-: ".contains($0) }
     }
 
-    private static func cells(_ line: String) -> [String] {
+    static func cells(_ line: String) -> [String] {
         var trimmed = line.trimmingCharacters(in: .whitespaces)
         if trimmed.hasPrefix("|") { trimmed.removeFirst() }
         if trimmed.hasSuffix("|") { trimmed.removeLast() }

@@ -263,7 +263,7 @@ enum ChatPrompt {
             - Stehen zusätzlich Ordner mit [O1], [O2] … dabei und fragt der Nutzer nach Ordnern oder Ablageorten, antworte mit diesen Ordnern: Schreibe den Ordnerpfad aus und belege ihn mit seinem Verweis, als normalen Text ohne Code-Formatierung, z. B. „Documents/Finanzen/Versicherungen“ [O1]. Nenne keine anderen Ordner. „Dateien im Index“ zählt alle Dateien im Ordner, „davon zum Thema gefunden“ nur die passenden.
             - Fragt der Nutzer, wo etwas Eigenes liegt (z. B. „Wo ist meine Diplomarbeit?“), nenne zuerst den wahrscheinlichsten Ort – die passende Datei oder einen Ordner, dessen Name zur Frage passt – und erst danach kurz andere Funde. Ein passender Ordnername ist ein guter Hinweis, auch wenn darin keine Textstellen zum Thema gefunden wurden (z. B. bei Scans).
             - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(noSources)“ Erfinde nichts. Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
-            - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft.
+            - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft, aber keine Tabellen.
             """
     }
 
@@ -405,9 +405,9 @@ enum ChatPrompt {
     }
 
     /// Block-Markdown für die einfache Inline-Darstellung aufbereiten:
-    /// Aufzählungen (`*`, `-`) → „•“, Überschriften (`#`) → fett.
+    /// Aufzählungen (`*`, `-`) → „•“, Überschriften (`#`) → fett, Tabellen → Zeilen (siehe `flattenedTables`).
     static func displayMarkdown(_ text: String) -> String {
-        text.split(separator: "\n", omittingEmptySubsequences: false).map { line -> String in
+        flattenedTables(text.components(separatedBy: "\n")).map { line -> String in
             let indent = line.prefix { $0 == " " || $0 == "\t" }
             let body = line.dropFirst(indent.count)
             if body.hasPrefix("* ") || body.hasPrefix("- ") {
@@ -420,6 +420,34 @@ enum ChatPrompt {
             }
             return String(line)
         }.joined(separator: "\n")
+    }
+
+    /// Tabellen kann die Inline-Darstellung nicht zeigen (die Striche stünden roh da). Darum: Kopfzeile fett,
+    /// Trennzeile weg, jede Zeile ein Punkt – Zellen mit „ · “ verbunden. Nur mit Kopf- und Trennzeile, wie im Export.
+    static func flattenedTables(_ lines: [String]) -> [String] {
+        var result: [String] = []
+        var index = 0
+        func row(_ line: String) -> String {
+            MarkdownHTML.cells(line).filter { !$0.isEmpty }.joined(separator: " · ")
+        }
+        while index < lines.count {
+            let line = lines[index]
+            guard line.trimmingCharacters(in: .whitespaces).hasPrefix("|"), index + 1 < lines.count,
+                  MarkdownHTML.isTableSeparator(lines[index + 1]) else {
+                result.append(line)
+                index += 1
+                continue
+            }
+            let header = row(line).replacingOccurrences(of: "**", with: "") // schon fett
+            if !header.isEmpty { result.append("**\(header)**") }
+            index += 2
+            while index < lines.count, lines[index].trimmingCharacters(in: .whitespaces).hasPrefix("|") {
+                let cells = row(lines[index])
+                if !cells.isEmpty { result.append("• " + cells) }
+                index += 1
+            }
+        }
+        return result
     }
 
     // MARK: Quellenverweise
