@@ -2066,6 +2066,16 @@
         }
       }
     },
+    "Choosing from %lld films …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wählt aus %lld Filmen …"
+          }
+        }
+      }
+    },
     "Chunks" : {
       "shouldTranslate" : false
     },
@@ -3934,6 +3944,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dazu finde ich keine passenden Alben in deiner Musiksammlung."
+          }
+        }
+      }
+    },
+    "I can’t find any matching films in your film collection." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu finde ich keine passenden Filme in deiner Filmsammlung."
           }
         }
       }
@@ -7298,6 +7318,16 @@
         }
       }
     },
+    "Searching your films …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durchsuche deine Filme …"
+          }
+        }
+      }
+    },
     "Searching your music collection …" : {
       "localizations" : {
         "de" : {
@@ -8756,6 +8786,22 @@
         }
       }
     },
+    "These films were offered to the model: %lld of %lld films in your collection that match the question." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Filme bekam das Modell zur Auswahl: %lld von %lld Filmen deiner Sammlung, die zur Frage passen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "These films were offered to the model: %1$lld of %2$lld films in your collection that match the question."
+          }
+        }
+      }
+    },
     "They appear again under “Suggestions”. Your files remain unchanged." : {
       "localizations" : {
         "de" : {
@@ -9761,6 +9807,16 @@
         }
       }
     },
+    "· %lld matching films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %lld passende Filme"
+          }
+        }
+      }
+    },
     "· %lld of %lld matching albums" : {
       "localizations" : {
         "de" : {
@@ -9773,6 +9829,22 @@
           "stringUnit" : {
             "state" : "new",
             "value" : "· %1$lld of %2$lld matching albums"
+          }
+        }
+      }
+    },
+    "· %lld of %lld matching films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· %1$lld von %2$lld passenden Filmen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "· %1$lld of %2$lld matching films"
           }
         }
       }
@@ -9797,6 +9869,16 @@
         }
       }
     },
+    "· 1 matching film" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· 1 passender Film"
+          }
+        }
+      }
+    },
     "· 1 song" : {
       "localizations" : {
         "de" : {
@@ -9813,6 +9895,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· ausgewählt aus %lld passenden Alben"
+          }
+        }
+      }
+    },
+    "· chosen from %lld matching films" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "· ausgewählt aus %lld passenden Filmen"
           }
         }
       }

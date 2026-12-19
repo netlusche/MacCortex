@@ -700,6 +700,29 @@ extension IndexStore {
         return result
     }
 
+    /// Alle Filme mit Steckbrief samt TMDb-Angaben – für Filmfragen im Chat.
+    func chatFilms() throws -> [ChatFilm] {
+        let statement = try database.prepare("""
+            SELECT i.id, i.title, i.year, f.path, i.artwork_file, m.data FROM media_items i
+            JOIN files f ON f.media_item_id = i.id
+            LEFT JOIN media_tmdb_movies m
+                ON i.group_key LIKE 'film|tmdb:%' AND m.tmdb_id = CAST(substr(i.group_key, 11) AS INTEGER)
+            WHERE i.kind = 'film'
+            """)
+        try statement.bind([])
+        var result: [ChatFilm] = []
+        let decoder = JSONDecoder()
+        while try statement.step() {
+            guard let path = statement.text(3) else { continue }
+            result.append(ChatFilm(
+                itemID: statement.int64(0), title: statement.text(1) ?? "", year: statement.optionalInt(2), path: path,
+                artworkFile: statement.text(4),
+                tmdb: statement.text(5).flatMap { try? decoder.decode(TMDbMovie.self, from: Data($0.utf8)) }
+            ))
+        }
+        return result
+    }
+
     /// Alben und Filme unter den Pfaden (Dokumente fehlen im Ergebnis) – für den Chat-Export.
     func mediaSourceInfos(paths: [String]) throws -> [String: MediaSourceInfo] {
         var result: [String: MediaSourceInfo] = [:]

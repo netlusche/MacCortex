@@ -74,6 +74,17 @@ struct ChatTurnView: View {
                             offeredCount: files.count, matchCount: music.matchCount,
                             canSave: !turn.isInProgress
                         )
+                    } else if let film = turn.film, !files.isEmpty {
+                        // Film-Antwort: die empfohlenen Filme – ohne Zitat die passenden –, mit Poster und ▶︎.
+                        MusicSourceList(
+                            turnID: turn.id,
+                            selection: MusicSourceSelection(
+                                sources: files, cited: ChatPrompt.citedNumbersInOrder(in: turn.text),
+                                isFinal: !turn.isInProgress
+                            ),
+                            offeredCount: files.count, matchCount: film.matchCount,
+                            canSave: false, kind: .film
+                        )
                     } else if !files.isEmpty {
                         SourceList(
                             turnID: turn.id, sources: files, cited: ChatPrompt.citedNumbers(in: turn.text),
@@ -91,16 +102,19 @@ struct ChatTurnView: View {
         switch turn.state {
         case .retrieving:
             Label(
-                turn.isMusicSearch ? "Searching your music collection …"
+                turn.isFilmSearch ? "Searching your films …"
+                    : turn.isMusicSearch ? "Searching your music collection …"
                     : turn.isFolderSearch ? "Searching for matching passages and folders …" : "Searching for matching passages …",
-                systemImage: turn.isMusicSearch ? "music.note.list" : "magnifyingglass"
+                systemImage: turn.isFilmSearch ? "film.stack" : turn.isMusicSearch ? "music.note.list" : "magnifyingglass"
             )
                 .font(.hint)
                 .foregroundStyle(.secondary)
         case .generating where turn.text.isEmpty:
             HStack(spacing: 8) {
                 ProgressView().controlSize(.small)
-                Text(turn.music != nil
+                Text(turn.film != nil
+                     ? "Choosing from \(turn.sources.count) films …"
+                     : turn.music != nil
                      ? "Choosing from \(turn.sources.count) albums …"
                      : "Writing answer from \(turn.sources.count) sources …")
                     .font(.hint)
@@ -458,6 +472,8 @@ private struct MusicSourceList: View {
     let matchCount: Int
     /// „Als Playlist speichern“ anbieten – erst, wenn die Antwort fertig ist.
     let canSave: Bool
+    /// Alben oder Filme.
+    var kind: MediaItemKind = .album
     @State private var expanded = false
 
     var body: some View {
@@ -469,11 +485,13 @@ private struct MusicSourceList: View {
                             .font(.detail.weight(.semibold))
                         Text(summary)
                             .font(.detail)
-                            .help("These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question.")
+                            .help(kind == .film
+                                  ? String(localized: "These films were offered to the model: \(offeredCount) of \(matchCount) films in your collection that match the question.")
+                                  : String(localized: "These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question."))
                     }
                     .foregroundStyle(.secondary)
                     // Nur genannte Alben, nicht ganze Bestandslisten.
-                    if canSave, selection.isCited, selection.albums.count <= MusicPlaylistBuilder.maxAlbums {
+                    if canSave, kind == .album, selection.isCited, selection.albums.count <= MusicPlaylistBuilder.maxAlbums {
                         Spacer(minLength: 8)
                         SaveAsPlaylistButton(
                             turnID: turnID, content: .albums(selection.albums.map(\.number)), sources: selection.albums
@@ -482,7 +500,7 @@ private struct MusicSourceList: View {
                 }
                 LazyVStack(alignment: .leading, spacing: 6) {
                     ForEach(selection.shown(expanded: expanded)) { source in
-                        MusicSourceRow(turnID: turnID, source: source)
+                        MusicSourceRow(turnID: turnID, source: source, kind: kind)
                     }
                 }
                 if selection.hasMore {
@@ -507,6 +525,12 @@ private struct MusicSourceList: View {
 
     /// „· ausgewählt aus 157 passenden Alben“ – oder ohne Zitat „· 157 passende Alben“ bzw. „· 250 von 353 …“.
     private var summary: String {
+        if kind == .film {
+            if matchCount == 1 { return String(localized: "· 1 matching film") }
+            if selection.isCited { return String(localized: "· chosen from \(matchCount) matching films") }
+            if offeredCount < matchCount { return String(localized: "· \(offeredCount) of \(matchCount) matching films") }
+            return String(localized: "· \(matchCount) matching films")
+        }
         if matchCount == 1 { return String(localized: "· 1 matching album") }
         if selection.isCited { return String(localized: "· chosen from \(matchCount) matching albums") }
         if offeredCount < matchCount { return String(localized: "· \(offeredCount) of \(matchCount) matching albums") }
@@ -735,7 +759,18 @@ private struct MusicSourceRow: View {
     @Environment(MediaController.self) private var media
     let turnID: ChatTurn.ID
     let source: ChatSource
+    var kind: MediaItemKind = .album
     @State private var hit: MediaHit?
+
+    private var playLabel: LocalizedStringKey { kind == .film ? "Play Film" : "Play Album" }
+
+    /// Album: „Künstler – Album (Jahr) · Genre“; Film: „Titel (Jahr)“ und grau die Genres.
+    private var label: Text {
+        guard kind == .film else { return Text(MusicSongSection.albumLine(of: source)) }
+        let line = FilmPrompt.titleAndGenres(of: source)
+        guard let genres = line.genres else { return Text(line.title) }
+        return Text(line.title) + Text(verbatim: " · " + genres).foregroundStyle(.secondary)
+    }
 
     var body: some View {
         HStack(spacing: 8) {
@@ -747,8 +782,9 @@ private struct MusicSourceRow: View {
                         .font(.badge.weight(.semibold))
                         .monospacedDigit()
                         .foregroundStyle(Color.accentColor)
-                    ChatMusicArtwork(source: source, hit: hit)
-                    Text(MusicSongSection.albumLine(of: source))
+                    ChatMusicArtwork(source: source, hit: hit, kind: kind)
+                        .frame(width: 28)
+                    label
                         .font(.detail)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -766,14 +802,14 @@ private struct MusicSourceRow: View {
             }
             .buttonStyle(.borderless)
             .disabled(hit?.playableVersion == nil)
-            .help("Play Album")
+            .help(playLabel)
         }
         .contextMenu {
             Button("Show in Preview") { chat.showPreview(source, in: turnID) }
-            Button("Play Album") { if let hit { MediaPlayer.play(hit) } }
+            Button(playLabel) { if let hit { MediaPlayer.play(hit) } }
                 .disabled(hit?.playableVersion == nil)
             Divider()
-            AddToMediaCollectionMenu.item(hit, kind: .album)
+            AddToMediaCollectionMenu.item(hit, kind: kind)
         }
         .task(id: source.path) {
             hit = await media.hit(forPath: source.path)

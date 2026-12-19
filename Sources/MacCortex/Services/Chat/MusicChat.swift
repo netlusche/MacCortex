@@ -273,7 +273,7 @@ enum ChatArtwork {
     static func missingPaths(in turns: [ChatTurn], isMedia: (String) -> Bool = { _ in false }) -> [String] {
         var seen = Set<String>()
         return turns.flatMap { turn in
-            turn.sources.filter { !$0.isFolder && $0.artwork == nil && (turn.music != nil || isMedia($0.path)) }
+            turn.sources.filter { !$0.isFolder && $0.artwork == nil && (turn.isMediaAnswer || isMedia($0.path)) }
         }
         .filter { seen.insert($0.path).inserted }
         .map(\.path)
@@ -288,7 +288,7 @@ enum ChatArtwork {
         let result = turns.map { turn -> ChatTurn in
             var turn = turn
             var didChange = false
-            let isMusic = turn.music != nil
+            let isMusic = turn.isMediaAnswer
             turn.sources = turn.sources.map { source in
                 guard !source.isFolder, source.artwork == nil, queried.contains(source.path),
                       isMusic || files[source.path] != nil else { return source }

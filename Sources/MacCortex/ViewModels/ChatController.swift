@@ -31,10 +31,14 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
     var music: MusicAnswerInfo?
     /// Während der Suche: Es werden Alben gesucht (nur für die Statuszeile).
     var isMusicSearch = false
+    /// Antworten auf Filmfragen: Wunsch und Zahl der passenden Filme (Quellen = Auswahl daraus).
+    var film: FilmAnswerInfo?
+    /// Während der Suche: Es werden Filme gesucht (nur für die Statuszeile).
+    var isFilmSearch = false
 
     init(
         id: UUID = UUID(), role: Role, text: String, sources: [ChatSource] = [], state: State = .done,
-        scope: ChatScope? = nil, isFollowUp: Bool = false, music: MusicAnswerInfo? = nil
+        scope: ChatScope? = nil, isFollowUp: Bool = false, music: MusicAnswerInfo? = nil, film: FilmAnswerInfo? = nil
     ) {
         self.id = id
         self.role = role
@@ -44,9 +48,12 @@ struct ChatTurn: Identifiable, Equatable, Sendable {
         self.scope = scope
         self.isFollowUp = isFollowUp
         self.music = music
+        self.film = film
     }
 
     var isInProgress: Bool { state == .retrieving || state == .generating }
+    /// Antwort auf eine Musik- oder Filmfrage: Ihre Quellen sind Alben bzw. Filme.
+    var isMediaAnswer: Bool { music != nil || film != nil }
 }
 
 @MainActor
@@ -413,6 +420,7 @@ final class ChatController {
         let previousQuestions = previous.filter { $0.role == .user }.map(\.text)
         let previousSources = previous.last.map(ChatPrompt.reusableSources(of:)) ?? PreviousSources()
         let previousMusic = MusicContext(turns: previous)
+        let previousFilm = FilmContext(turns: previous)
         let history = completedHistory(previous)
         let model = settings.chatModel
         let isNewChat = !isCurrentChatSaved
@@ -439,7 +447,8 @@ final class ChatController {
             await self.persist(answer.id, in: chatID, model: model)
             await self.respond(
                 to: question, previousQuestions: previousQuestions, previousSources: previousSources, history: history,
-                chatID: chatID, turnID: answer.id, model: model, scope: scope, previousMusic: previousMusic
+                chatID: chatID, turnID: answer.id, model: model, scope: scope, previousMusic: previousMusic,
+                previousFilm: previousFilm
             )
             await self.persist(answer.id, in: chatID, model: model)
             self.responseTask = nil
@@ -592,7 +601,8 @@ final class ChatController {
 
     private func respond(
         to question: String, previousQuestions: [String], previousSources: PreviousSources, history: [ChatMessage],
-        chatID: UUID, turnID: ChatTurn.ID, model: String, scope: ChatScope, previousMusic: MusicContext = MusicContext()
+        chatID: UUID, turnID: ChatTurn.ID, model: String, scope: ChatScope, previousMusic: MusicContext = MusicContext(),
+        previousFilm: FilmContext = FilmContext()
     ) async {
         guard let store = indexing.store else {
             update(turnID, in: chatID) { $0.state = .failed(String(localized: "The index is not available.")) }
@@ -618,6 +628,19 @@ final class ChatController {
         do {
             // Ordnerfragen: zusätzlich passende Ordner als [O1] …; bei eindeutigen weniger Fundstellen.
             let folderQuestion = FolderQuestion.analyze(question, previousQuestions: previousQuestions)
+            // Filmfragen („Welche Science-Fiction-Filme habe ich?“): Kandidaten aus der ganzen Sammlung – vor Musik,
+            // damit „Musikfilme“ Filme bleiben.
+            if folderQuestion.intent == .none, service.scope.scope.isAll,
+               FilmQuestion.mightBeFilmQuestion(question, inFilmConversation: previousFilm.request != nil) {
+                let films = try await store.chatFilms()
+                if let request = filmRequest(for: question, previous: previousFilm, films: films) {
+                    try await respondToFilm(
+                        question: question, request: request, films: films, previous: previousFilm, history: history,
+                        service: service, store: store, chatID: chatID, turnID: turnID, model: model
+                    )
+                    return
+                }
+            }
             // Musikfragen („Schlag mir Heavy-Metal-Alben vor“): Kandidaten aus der ganzen Sammlung.
             if folderQuestion.intent == .none, service.scope.scope.isAll,
                let request = try await musicRequest(for: question, previous: previousMusic, store: store) {
@@ -730,6 +753,65 @@ final class ChatController {
         let numCtx = await ollama.contextLengthOverride(for: model)
         var lastSave = Date.now
         for try await chunk in service.answerMusic(
+            model: model, question: question, sources: found.sources, matchCount: found.matchCount,
+            overview: found.overview, request: request, history: history, think: think, numCtx: numCtx
+        ) {
+            let content = chunk.content
+            if !content.isEmpty { update(turnID, in: chatID) { $0.text += content } }
+            if Date.now.timeIntervalSince(lastSave) > 2 {
+                lastSave = .now
+                await persist(turnID, in: chatID)
+            }
+        }
+        try Task.checkCancellation()
+        update(turnID, in: chatID) {
+            $0.text = $0.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            $0.state = .done
+        }
+    }
+
+    // MARK: Filmfragen
+
+    /// Ist die Frage eine Filmfrage? Genres und Personen kommen aus der Sammlung.
+    private func filmRequest(for question: String, previous: FilmContext, films: [ChatFilm]) -> FilmRequest? {
+        guard !films.isEmpty else { return nil }
+        return FilmQuestion.analyze(
+            question, vocabulary: FilmCandidates.vocabulary(films), previous: previous.request,
+            isFollowUp: previous.request != nil && FilmQuestion.isFollowUp(question)
+        )
+    }
+
+    private func respondToFilm(
+        question: String, request: FilmRequest, films: [ChatFilm], previous: FilmContext, history: [ChatMessage],
+        service: ChatService, store: IndexStore, chatID: UUID, turnID: ChatTurn.ID, model: String
+    ) async throws {
+        update(turnID, in: chatID) { $0.isFilmSearch = true }
+        // Schon Empfohlenes nicht noch einmal vorlegen (nur bei Folgefragen) – außer „Kannst du alle auflisten?“.
+        let excluded = request.listsAll != true && (request == previous.request || FilmQuestion.isFollowUp(question))
+            ? Set(try await store.mediaItemIDs(paths: previous.recommendedPaths).values)
+            : []
+        let found = try await service.filmSources(
+            for: request, question: question, films: films, excluding: excluded, index: search.currentIndex
+        )
+        guard !found.sources.isEmpty else {
+            update(turnID, in: chatID) {
+                $0.text = FilmPrompt.noFilmsAnswer
+                $0.state = .noSources
+                $0.film = FilmAnswerInfo(request: request, matchCount: 0)
+            }
+            return
+        }
+        update(turnID, in: chatID) {
+            $0.sources = found.sources
+            $0.film = FilmAnswerInfo(request: request, matchCount: found.matchCount)
+            $0.state = .generating
+        }
+        await persist(turnID, in: chatID)
+
+        let think: Bool? = ollama.selectedChatModel?.supportsThinking == true ? false : nil
+        let numCtx = await ollama.contextLengthOverride(for: model)
+        var lastSave = Date.now
+        for try await chunk in service.answerFilm(
             model: model, question: question, sources: found.sources, matchCount: found.matchCount,
             overview: found.overview, request: request, history: history, think: think, numCtx: numCtx
         ) {
