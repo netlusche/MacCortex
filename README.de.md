@@ -54,7 +54,7 @@ https://github.com/user-attachments/assets/65b47a20-3fa7-41e1-9ea3-c88fac68d7bb
 - [✨ Funktionen](#-funktionen)
 - [📋 Voraussetzungen](#-voraussetzungen)
 - [🚀 Installation](#-installation)
-- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Vorschau](#vorschau) · [Mediatheken](#mediatheken) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Mediensammlungen](#mediensammlungen) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
+- [🧭 Benutzung](#-benutzung) – [Übersicht](#übersicht) · [Tastenkürzel](#tastenkürzel) · [Dateinamen und Kopien](#dateinamen-und-kopien) · [Vorschau](#vorschau) · [Mediatheken](#mediatheken) · [Chat](#chat) · [Mappen](#mappen) · [Notfallmappe](#notfallmappe) · [Mediensammlungen](#mediensammlungen) · [Menüleiste & Start bei Anmeldung](#menüleiste--start-bei-anmeldung)
 - [📄 Unterstützte Formate](#-unterstützte-formate)
 - [⚙️ So funktioniert es](#%EF%B8%8F-so-funktioniert-es)
 - [🔐 Daten & Datenschutz](#-daten--datenschutz)
@@ -70,14 +70,14 @@ https://github.com/user-attachments/assets/65b47a20-3fa7-41e1-9ea3-c88fac68d7bb
 | Funktion | Was dahintersteckt |
 |---|---|
 | 🔒 **100 % lokal** | Embeddings und Antworten kommen von deiner eigenen [Ollama](https://ollama.com)-Instanz. Keine Cloud, kein Konto, kein Tracking. |
-| 📚 **13 Dateiformate** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. |
+| 📚 **13 Dateiformate und Bilder** | Text, Markdown, PDF, Word (inkl. altem `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument – gelesen mit **macOS-Bordmitteln**, ohne Parser von Drittanbietern. Text in **Bildern** und in Folien aus Bildern erkennt Apple Vision direkt auf dem Mac. Alle übrigen Dateien (z. B. ZIP, EPUB, Google-Verknüpfungen) findest du über ihren **Namen**. |
 | 🧩 **Strukturbewusstes Chunking** | Absätze und Sätze bei Fließtext, ein Chunk pro Folie (inkl. Sprechernotizen), Zeilenblöcke mit wiederholter Kopfzeile bei Tabellen. |
 | ⚡ **Inkrementeller & automatischer Sync** | Änderungsdatum, Größe und SHA-256-Hash – nur geänderte Inhalte werden neu eingebettet. Neue und geänderte Dateien werden im laufenden Betrieb erkannt und etwa 30 Sekunden nach der letzten Änderung abgeglichen. Verschobene, umbenannte und kopierte Dateien werden am Inhalt erkannt und ohne erneutes Einlesen übernommen; Mappen und Chat-Quellen folgen dem neuen Ort. Cloud-Platzhalter werden übersprungen, nie heruntergeladen. |
-| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum; **ähnliche Dokumente** per Rechtsklick. |
+| 🔍 **Hybride Suche** | Dokumente nach Bedeutung **und** nach exakten Begriffen finden (Namen, Nummern, Abkürzungen) – auch sprachübergreifend. Relevanz, Fundstelle („Seite 4“, „Folie 2“), hervorgehobener Auszug, Plakette *„wörtlich“*, Änderungsdatum der Datei und **Im Finder anzeigen**. Filter nach Dateityp, Ordner und Zeitraum; **ähnliche Dokumente** per Rechtsklick. **Dateinamen** zählen mit (auch mit Tippfehlern), **identische Kopien** erscheinen als ein Eintrag – die lokale Kopie vorne. |
 | 🎯 **Vorschau mit Sprung zur Fundstelle** | Seitenleiste in Suche und Chat: PDFs springen zur Seite und markieren die Suchbegriffe, Text-, Markdown-, Word-, RTF- und ODT-Dateien scrollen zur hervorgehobenen Passage. PowerPoint, Tabellen und iWork per Quick Look mit Fundstelle darüber. |
 | 🎬 **Mediatheken** | Musik und Filme durchsuchbar machen – aus lokalen Ordnern oder von Netzlaufwerken (auch wenn sie gerade nicht eingebunden sind). Ein Eintrag je Album bzw. Film mit allen Fundorten, Cover, Titelliste, Sprachen der Tonspuren; abspielen in VLC. |
 | 🎵 **Mediensammlungen** | Musik-Playlists und Filmsammlungen aus deinen Mediatheken – Songs, Alben oder Filme per Rechtsklick hinzufügen (oder eine Chat-Antwort als Playlist speichern), frei ordnen, in VLC am Stück abspielen, **exportieren** als M3U8, CSV oder PDF. |
-| 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
+| 💬 **Chat mit deinen Dokumenten** | Antworten auf Basis deiner Dateien mit **klickbaren Quellen** `[1]` – und ein ehrliches „nichts gefunden“ statt erfundener Antworten. Findet auch Dateien, deren Inhalt nicht gelesen wird, über ihren Namen und nennt auf Nachfrage alle Orte einer Datei. Chats bleiben gespeichert, lassen sich durchsuchen und anpinnen. |
 | 💼 **Mappen** | Thema eingeben – MacCortex schlägt passende Dokumente vor, du entscheidest, was hineinkommt. Mappen bleiben gespeichert, lassen sich später aktualisieren und auf Wunsch auf bestimmte Ordner beschränken. Dazu eine Übersicht mit Kurzbeschreibungen und einer Zusammenfassung mit Quellenverweisen, geschrieben von deinem lokalen Modell und bearbeitbar. **Export** als verschlüsseltes Disk-Image oder ZIP (AES-256) oder unverschlüsselt, mit der Übersicht als PDF, HTML und Markdown. |
 | 🆘 **Notfallmappe** | Wichtige persönliche Unterlagen nach Kategorien und Unterkategorien sammeln – mit Checkliste, Suchbereich je Kategorie und einer Notfall-Übersicht mit Anbieter, Nummern und Kontakten, die dein lokales Modell aus den Dokumenten übernimmt (nur wörtlich Belegtes) und du prüfst. **Export** verschlüsselt, mit Ordnern je Kategorie. |
 | ⌨️ **Globaler Hotkey & Menüleiste** | Suche aus jeder App aufrufen (Standard <kbd>⌥</kbd> <kbd>Leertaste</kbd>), Menüleisten-Symbol, optional Start bei Anmeldung ohne Fenster. |
@@ -161,7 +161,13 @@ git clone https://github.com/netlusche/MacCortex.git
 cd MacCortex
 ```
 
-Einmalig eine lokale Signatur-Identität anlegen – damit bleiben Ordnerzugriffe und Anmeldeobjekt über Updates hinweg erhalten:
+Einmalig eine Signatur-Identität einrichten – damit erkennt macOS MacCortex über Updates hinweg als dieselbe App (Ordnerzugriffe, Anmeldeobjekt, Schlüsselbund). **Empfohlen:** ein kostenloses **Apple-Development-Zertifikat** – in Xcode unter *Einstellungen → Accounts* mit deiner Apple-ID anmelden und bei deinem Team unter *Manage Certificates …* über „+“ *Apple Development* anlegen. Das Build-Skript nimmt es automatisch. Fehlt auf dem Mac das Zwischenzertifikat „Apple Worldwide Developer Relations – G3“ (von [apple.com/certificateauthority](https://www.apple.com/certificateauthority/)), lege es im Anmelde-Schlüsselbund ab:
+
+```bash
+security import ~/Downloads/AppleWWDRCAG3.cer -k ~/Library/Keychains/login.keychain-db
+```
+
+Ohne Apple-ID geht es mit einer lokalen Identität – dann fragt macOS nach jedem Neubau einmal nach dem Schlüsselbund (siehe [Fehlerbehebung](#-fehlerbehebung)):
 
 ```bash
 scripts/create-signing-identity.sh
@@ -188,7 +194,7 @@ scripts/build-app.sh --install --open
 | Karte | Inhalt |
 |---|---|
 | 🖥️ **Ollama** | Verbindungsstatus, Version, Embedding-Modell, installierte Modelle |
-| 📚 **Wissensindex** | Dateien, Chunks, letzter Sync, Größe der Datenbank, Status des automatischen Abgleichs, Fortschritt mit Pause/Abbruch (bei großen Abgleichen mit Restzeit), Index zurücksetzen |
+| 📚 **Wissensindex** | Dateien, Chunks, letzter Sync, Größe der Datenbank, Status des automatischen Abgleichs, Fortschritt mit Pause/Abbruch (bei großen Abgleichen mit Restzeit), Index zurücksetzen; darunter die Zahl weiterer Dateien, die nur über ihren Namen auffindbar sind |
 | 📁 **Ordner** | Ordner ein-/ausschalten, hinzufügen oder entfernen (ausgeschaltete Ordner werden aus dem Index genommen) |
 | ⚠️ **Hinweise** | Dateien mit Fehlern, ohne Text (z. B. Scans), nur in der Cloud oder zu groß |
 
@@ -210,15 +216,22 @@ scripts/build-app.sh --install --open
 ### Suchfilter
 
 - Unter dem Suchfeld stehen drei ruhige Kapseln: **Alle Typen**, **Alle Ordner** und **Jederzeit**. Ein gewählter Filter färbt die Kapsel blau; ✕ hebt ihn wieder auf. Filter gelten für jede weitere Suche, solange MacCortex läuft.
-- **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote), Tabellen (Excel, Numbers, OpenDocument) sowie **Filme** und **Musik** aus den Mediatheken – nur Typen, die im Index vorkommen.
+- **Dateityp:** PDF, Textdokumente (Word, Pages, OpenDocument, RTF), Notizen & Text (Markdown, Text), Präsentationen (PowerPoint, Keynote), Tabellen (Excel, Numbers, OpenDocument), **Bilder** (JPEG, PNG, HEIC …) sowie **Filme** und **Musik** aus den Mediatheken – nur Typen, die im Index vorkommen.
 - **Ordner:** einer der eingelesenen Ordner, ein zuletzt benutzter Ordner (gemeinsam mit dem Chat) oder *Ordner wählen …*. Auch ein übergeordneter Ordner, der eingelesene Ordner enthält, geht (z. B. der Benutzerordner); Ordner außerhalb des Index werden nicht übernommen, ein Hinweis sagt das. Rechtsklick auf einen Treffer → **Nur in diesem Ordner suchen**. Sind mehrere Ordner gewählt, listet das Menü sie auf: Jeder lässt sich aus der Auswahl entfernen oder zum einzigen machen. Unten wird aus *Ordner wählen …* **Ordner hinzufügen …**, sobald Ordner gewählt sind – das ergänzt die Auswahl. Auch die **Mediatheken** und Ordner darin stehen zur Wahl; ein Album oder Film passt, wenn irgendeine seiner Fassungen im Ordner liegt (z. B. `Music/Depeche Mode` als Künstlerfilter).
 - **Zeitraum:** letzte 7 Tage, 30 Tage, 12 Monate, dieses Jahr, letztes Jahr oder *Eigener Zeitraum …* – nach dem **Änderungsdatum** der Datei (Kopieren oder Verschieben kann es ändern), nicht nach einem Datum im Dokument. Bei Alben und Filmen zählt, wann sie in die Sammlung kamen (Datum der ältesten Fassung) – nicht das Erscheinungsjahr; das findet die Suche (z. B. „1983“).
 - Passt nichts, holt **Filter entfernen** alle Treffer zurück. Vorschau und große Vorschau zeigen die gefilterten Treffer.
 
+### Dateinamen und Kopien
+
+- **Dateinamen:** Die Suche vergleicht deine Wörter auch mit den Dateinamen – Groß-/Kleinschreibung und Umlaute egal, kurze Teile wie „II“ zählen mit. Ein passender Name gibt Pluspunkte; ganz nach oben rücken höchstens zwei Dateien und nur bei einer klaren Namenssuche: mindestens zwei Wörter, alle im Namen, und sie decken den Großteil des Namens ab (Plakette *Dateiname*). Bei „Rechnung“ entscheidet weiter der Inhalt.
+- **Tippfehler:** Kommt ein Wort in keinem Dateinamen vor, werden kleine Tippfehler toleriert („Sheat“ → „Sheet“, „Kanbn“ → „Kanban“) – ab 5 Buchstaben einer, ab 9 zwei. Richtig geschriebene Wörter bleiben genau: „Vertrag“ findet keinen „Vortrag“.
+- **Dateien ohne gelesenen Inhalt** – Bilder ohne Text, Dateien nur in der Cloud oder über der Größengrenze, Archive, E-Books, HTML, Google-Verknüpfungen – findest du über ihren Namen. Die Zeile sagt *Nur der Dateiname wird durchsucht*; die Vorschau zeigt die Datei per Quick Look, Dateien nur in der Cloud werden dafür nicht heruntergeladen. Technische Dateien (Schriften, Datenbanken, Caches) bleiben außen vor.
+- **Identische Kopien** (gleicher Inhalt an mehreren Orten) erscheinen als **ein** Eintrag mit *Auch an N weiteren Orten* zum Aufklappen; ein Klick zeigt die Kopie im Finder. Vorne steht immer die **lokale** Kopie – vor iCloud Drive und Cloud-Anbietern (Google Drive, OneDrive …), diese vor Laufwerken unter `/Volumes`; bei mehreren lokalen Kopien die mit dem kürzeren Pfad. Das gilt auch für *Ähnliche Dokumente*, die Quellen im Chat und neue Vorschläge in Mappen.
+
 ### Ähnliche Dokumente
 
 - Rechtsklick auf einen Treffer der Suche, eine Quelle im Chat oder ein Dokument in einer Mappe → **Ähnliche Dokumente** – oder der gleichnamige Knopf oben in der Vorschau. Die Suche zeigt dann inhaltlich verwandte Dokumente – andere Fassungen, dieselbe Dokumentart aus anderen Jahren, Material zum Thema –, im Suchfeld steht „Ähnlich wie …“ als Kapsel. Das Ausgangsdokument bleibt oben stehen, markiert als *Ausgangsdokument* und in der Vorschau geöffnet.
-- Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal. Die Filter gelten auch hier.
+- Funktioniert ohne Ollama, nur mit den gespeicherten Vektoren (etwa 0,2–0,3 s). Identische Kopien des Dokuments bleiben weg, gleiche Inhalte erscheinen einmal – mit ihren weiteren Orten. Die Filter gelten auch hier.
 - ✕ an der Kapsel oder <kbd>esc</kbd> führt zurück zur vorigen Suche mit Treffern und Auswahl; Tippen startet eine neue Suche.
 
 ### Mediatheken
@@ -229,7 +242,7 @@ scripts/build-app.sh --install --open
 - **Netzlaufwerke:** Ist eins nicht eingebunden, bleibt alles durchsuchbar und nichts wird gelöscht; die Mediathek zeigt *Nicht verbunden* mit **Verbinden** (über den Schlüsselbund bzw. die Anmeldung von macOS). Abgeglichen wird beim Einbinden, beim Start (wenn der letzte Abgleich über 12 Stunden her ist) und per **Jetzt abgleichen**. Läuft gerade ein Dokumentabgleich, wartet der Medienabgleich.
 - **Suche:** Passt die Suche genau auf einen Titel, Künstler oder Liedtitel, steht der Eintrag oben (Marke *Titel*). Trifft sie einen Liedtitel, zeigt die Zeile ihn mit ♪ – ein Klick spielt genau diesen Titel.
 - **Abspielen:** Doppelklick, ▶︎, Rechtsklick oder die Vorschau – in **VLC** (Album als Playlist, mehrteilige Filme mit allen Teilen), ohne VLC im QuickTime Player. In der Vorschau lässt sich jeder Titel und jede Fassung einzeln abspielen.
-- 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer und Filme, die TMDb nicht gefunden hat, stehen in der Karte unter *Filme prüfen* – Vorschlag bestätigen, den richtigen Film suchen oder ohne Angaben lassen; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr.
+- 🎞️ **Filmangaben von TMDb** (optional): *Einstellungen → Filmangaben von TMDb* einschalten und einen kostenlosen [TMDb-Schlüssel](https://www.themoviedb.org/settings/api) eintragen (gespeichert im Schlüsselbund). Dann lädt MacCortex je Film Genres, Inhalt, Poster, Laufzeit, Bewertung, Originaltitel und **Originalsprache**, Regie und Hauptdarsteller – deutsch und englisch betitelte Fassungen („Alien“, „Alien – Das unheimliche Wesen …“) werden **ein** Eintrag, und die Suche findet Filme auch über Darsteller oder den Titel in der anderen Sprache. Unsichere Treffer und Filme, die TMDb nicht gefunden hat, stehen in der Karte unter *Filme prüfen* – Vorschlag bestätigen, den richtigen Film suchen oder ohne Angaben lassen; ein falscher Film lässt sich in der Vorschau korrigieren (*Falscher Film? Anderen wählen …*). An TMDb gehen nur Titel und Jahr. Für den Schlüssel brauchst du ein kostenloses TMDb-Konto. **Ohne Schlüssel** erkennt MacCortex Filme an ihren Dateinamen – durchsuchbar und abspielbar, nur ohne Poster, Genres und Inhalt; Filmfragen im Chat nach Genre oder Personen brauchen die Angaben von TMDb.
 - **Ähnliche Dokumente** zu einem Album zeigt nur Alben, zu einem Film nur Filme.
 - Alben und Filme gehören nicht in Mappen – dafür gibt es die [Mediensammlungen](#mediensammlungen).
 - 🎧 **Musik im Chat:** Fragen wie „Schlag mir die 3 empfehlenswertesten Heavy-Metal-Alben vor“, „Was habe ich von Depeche Mode?“, „Welche Singles habe ich?“ oder „Welche Songs von The Smiths empfiehlst du mir?“ beantwortet der Chat aus deiner **ganzen** Sammlung – in der Sprache deiner Frage. Er sammelt passende Alben nach Genre, Künstler, Jahrzehnt oder Art (Sampler, Best-ofs, Singles), das Modell wählt daraus einige mit kurzer Begründung – nur, was du hast. Fragst du nach **Songs**, empfiehlt es einzelne Titel aus den Titellisten. Unter der Antwort stehen die Alben bzw. Songs mit Cover und ▶︎ (die ersten 8, der Rest über *Alle anzeigen*); ein Klick zeigt das Album in der Vorschau, den Song markiert. **Als Playlist speichern** legt sie in eine [Mediensammlung](#mediensammlungen). Folgefragen wie „Noch andere?“ oder „Kannst du alle auflisten?“ behalten den Wunsch.
@@ -241,6 +254,7 @@ scripts/build-app.sh --install --open
 - **PDF:** Sprung zur Seite der Fundstelle, Suchbegriffe gelb markiert. Bei Seiten, die überwiegend Bild oder Scan sind, wird die Seite angezeigt, Begriffe lassen sich dort aber nicht markieren.
 - **Text, Markdown, Word, RTF, ODT:** das Dokument wie auf Papier, gescrollt zur hellblau hinterlegten Passage.
 - **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look ab Dokumentanfang – ein Sprung zur Folie bzw. Zeile ist dort technisch nicht möglich; Fundstelle und Auszug stehen darüber.
+- **Bilder:** Quick Look, darüber der erkannte Text. Dateien, die nur über ihren Namen bekannt sind, zeigt Quick Look ohne Fundstelle; liegen sie nur in der Cloud, steht dort ein Hinweis, statt sie herunterzuladen.
 - In der Suche zeigt ein Klick auf eine der „weiteren Stellen“ genau diese Stelle.
 - 🔎 **Große Vorschau:** Knopf *Vergrößern* oben in der Vorschau, Doppelklick auf ihren Kopf oder <kbd>⌘</kbd> <kbd>Y</kbd> – das Dokument erscheint groß über der App, Texte als gut lesbare Papierspalte. Oben stehen *Öffnen*, *Im Finder anzeigen* und (in Suche und Chat) *Zu einer Mappe hinzufügen*; mit ‹ › bzw. <kbd>←</kbd> <kbd>→</kbd> blätterst du durch die Treffer, die Fundstellen einer Antwort oder die Dokumente einer Mappe – die Auswahl dahinter wandert mit. <kbd>esc</kbd>, <kbd>Leertaste</kbd>, ✕ oder ein Klick daneben schließt sie.
 
@@ -249,6 +263,8 @@ scripts/build-app.sh --install --open
 - Antworten stützen sich **ausschließlich** auf bis zu 8 passende Stellen aus deinen Dokumenten.
 - Jede Aussage trägt einen Verweis wie `[1]` – ein Klick zeigt die Stelle in der Vorschau-Seitenleiste; „Öffnen“ und „Im Finder anzeigen“ gibt es im Kontextmenü der Quelle.
 - Quellen sind nach Datei gruppiert, zitierte Stellen hervorgehoben.
+- 🖼️ **Dateien über ihren Namen:** Passt der Name einer Datei, deren Inhalt nicht gelesen wird (Bild ohne Text, nur in der Cloud, E-Book, ZIP …), klar zur Frage, nimmt der Chat sie mit – „Habe ich das Buch Die drei Fragezeichen und der schwarze Skorpion?“ findet so das E-Book. Die Antwort nennt die Datei und sagt, dass ihr Inhalt unbekannt ist; in den Quellen steht der Grund darunter.
+- 📍 **Kopien:** Liegt eine Quelle an mehreren Orten, steht *Auch an N weiteren Orten* darunter. Fragst du, wo etwas liegt („Wo liegt überall das PSM II Cheat Sheet?“), nennt die Antwort alle Orte.
 - Findet sich nichts Passendes, sagt MacCortex das – **ohne** das Sprachmodell aufzurufen.
 - 💬 **Folgefragen** („Und 1900?“, „Fass das zusammen“, „Wann habe ich sie abgegeben?“) behalten den Bezug zur vorigen Frage: Gesucht wird mit der Vorfrage, und die in der vorigen Antwort zitierten Quellen stehen vorn – im Quellenkasten steht dann „mit Bezug auf die vorige Frage“. Bringt eine Frage ein neues Thema mit („Wo liegt die Sparrenburg?“ nach einer Frage zu Scrum), sucht MacCortex nur danach. Entschieden wird ohne zusätzlichen Modellaufruf: Steht das Neue in keinem Dokument zusammen mit dem vorigen Thema, ist es ein neues Thema.
 - 📤 **Chat exportieren:** Teilen-Symbol oben in der Chat-Leiste oder Rechtsklick auf einen Chat im Verlauf → *Als Markdown exportieren …* bzw. *Als PDF exportieren …*. Die Datei enthält Fragen und Antworten und je Antwort die zitierten Quellen mit Fundstelle und Ordner – Ordner wie in der App ab dem eingelesenen Ordner, ohne vollständige Pfade. Im PDF springen die Verweise [1] zur Quelle darunter. Alben und Filme erscheinen mit Titel – im PDF mit Cover bzw. Poster – statt mit Pfad.
@@ -327,20 +343,23 @@ Musik-Playlists und Filmsammlungen aus deinen Mediatheken – Musik und Filme we
 | 📘 Word | `.docx` `.doc` | AppKit / TextKit | Absätze |
 | 📄 Rich Text | `.rtf` | AppKit / TextKit | Absätze |
 | 📙 OpenDocument Text | `.odt` | AppKit / TextKit | Absätze |
-| 📊 PowerPoint | `.pptx` | Eigener ZIP- + XML-Leser | Folien & Sprechernotizen |
+| 📊 PowerPoint | `.pptx` | Eigener ZIP- + XML-Leser · **Vision-OCR** für Folien aus Bildern | Folien & Sprechernotizen |
 | 📈 Excel | `.xlsx` | Eigener ZIP- + XML-Leser | Blätter, Zeilen, Kopfzeile |
 | 📈 OpenDocument Tabelle | `.ods` | Eigener ZIP- + XML-Leser | Blätter, Zeilen, Kopfzeile |
 | 🍏 Pages · Keynote · Numbers | `.pages` `.key` `.numbers` | Spotlight-Importer (`mdimport`) | Reiner Text |
+| 🖼️ Bilder | `.jpg` `.jpeg` `.png` `.heic` `.heif` `.tif` `.tiff` `.webp` `.gif` `.bmp` | **Vision-OCR** (abschaltbar) | Erkannter Text |
+
+Alle übrigen Dateien in den Ordnern sind über ihren **Namen** auffindbar – ohne technische Dateien wie Schriften, Datenbanken und Caches.
 
 > [!IMPORTANT]
-> **Bekannte Grenzen:** Gescannte Seiten werden mit Apple Vision direkt auf dem Mac erkannt (Deutsch & Englisch bevorzugt, bis zu 150 OCR-Seiten pro PDF) – Handschrift und schlechte Scans können Fehler enthalten. Datumsangaben aus Excel erscheinen als Zahl. iWork-Dokumente werden ohne Folien-/Blattstruktur indexiert. Dateien über 50 MB (einstellbar) werden übersprungen.
+> **Bekannte Grenzen:** Gescannte Seiten werden mit Apple Vision direkt auf dem Mac erkannt (Deutsch & Englisch bevorzugt, bis zu 150 OCR-Seiten pro PDF) – Handschrift und schlechte Scans können Fehler enthalten. Das gilt auch für Bilder und Folien aus Bildern; Fotos ohne Text und Bilder nur in der Cloud bleiben über ihren Namen auffindbar. Die Texterkennung für Bilder lässt sich unter *Einstellungen → Indexierung → Text in Bildern erkennen* ausschalten. Datumsangaben aus Excel erscheinen als Zahl. iWork-Dokumente werden ohne Folien-/Blattstruktur indexiert. Dateien über 50 MB (einstellbar) werden übersprungen.
 
 ## ⚙️ So funktioniert es
 
 ```mermaid
 flowchart TB
     A["📁 Ordner"] --> B["🔎 Scanner<br/>Datum · Größe · SHA-256"]
-    B --> C["📄 Extraktion<br/>PDFKit · TextKit · XML · Spotlight"]
+    B --> C["📄 Extraktion<br/>PDFKit · TextKit · XML · Spotlight · Vision"]
     C --> D["✂️ Chunking<br/>~1.000 Zeichen · Überlappung"]
     D --> E["🧮 Embeddings<br/>bge-m3 über Ollama"]
     E --> F[("🗄️ SQLite-Index")]
@@ -349,11 +368,11 @@ flowchart TB
     G --> I["💬 RAG-Chat<br/>Ollama-Chat-Modell"]
 ```
 
-- **Scanner** – durchläuft die aktiven Ordner und überspringt versteckte Dateien, Office-Sperrdateien, ausgeschlossene Ordner (`node_modules`, `DerivedData`, `.Trash` …) sowie Cloud-Platzhalter (iCloud, Google Drive, OneDrive).
+- **Scanner** – durchläuft die aktiven Ordner und überspringt versteckte Dateien, Office-Sperrdateien, ausgeschlossene Ordner (`node_modules`, `DerivedData`, `.Trash` …) sowie Cloud-Platzhalter (iCloud, Google Drive, OneDrive). Bilder werden per Texterkennung gelesen; alle übrigen Dateien kommen nur mit ihrem Namen in den Index.
 - **Änderungserkennung** – Datum und Größe unverändert → übersprungen; geändert → Hash-Prüfung; gleicher Hash → nur Metadaten aktualisiert.
 - **Versionierte Verarbeitung** – jedes Format hat einen Verarbeitungsstand. Wird die Extraktion verbessert (z. B. OCR), werden betroffene Dateien automatisch neu extrahiert – neu eingebettet aber nur, wenn sich ihr Inhalt tatsächlich ändert.
 - **Index** – eine SQLite-Datei mit Dateien, Chunks und Float32-Embeddings; jede Datei wird atomar geschrieben.
-- **Suche** – exakte Cosinus-Ähnlichkeit im Arbeitsspeicher (Accelerate) **plus** SQLite-FTS5-Stichwortsuche, zusammengeführt per Reciprocal Rank Fusion. Rein semantische Treffer brauchen eine Mindestrelevanz; Treffer, die die Suchbegriffe wörtlich enthalten, bleiben immer erhalten. Tipp: Exakte Wortfolgen in Anführungszeichen setzen.
+- **Suche** – exakte Cosinus-Ähnlichkeit im Arbeitsspeicher (Accelerate) **plus** SQLite-FTS5-Stichwortsuche, zusammengeführt per Reciprocal Rank Fusion. Rein semantische Treffer brauchen eine Mindestrelevanz; Treffer, die die Suchbegriffe wörtlich enthalten, bleiben immer erhalten. Dazu kommt der Dateiname als dritte Rangliste; identische Kopien werden zu einem Eintrag. Tipp: Exakte Wortfolgen in Anführungszeichen setzen.
 - **Chat** – die besten Stellen werden zu nummerierten Quellen in einem strengen System-Prompt; die Antwort wird von Ollama gestreamt.
 
 <details>
@@ -399,6 +418,7 @@ MacCortex/
 
 - Keine Netzwerkzugriffe außer auf dein lokales Ollama (`localhost:11434`) – und auf Netzlaufwerke deiner Mediatheken über die Freigaben von macOS; **Verbinden** bindet sie nur auf deinen Klick ein.
 - **Nur wenn du Filmangaben von TMDb einschaltest:** Für jeden Film gehen Titel und Jahr aus dem Dateinamen an `api.themoviedb.org`, Poster kommen von `image.tmdb.org`. Pfade, Dateinamen und Dokumente verlassen deinen Mac nie. Der Schlüssel liegt im Schlüsselbund. Dieses Produkt nutzt die TMDB-API, ist aber nicht von TMDB unterstützt oder zertifiziert.
+- Die Texterkennung (Scans, Bilder, Folien aus Bildern) läuft mit Apple Vision vollständig auf deinem Mac.
 - MacCortex **liest** deine Dateien nur – es ändert, verschiebt oder löscht sie nie.
 - Die App läuft **ohne App-Sandbox**, damit sie deine Ordner direkt lesen kann; macOS fragt trotzdem nach, bevor es Zugriff auf geschützte Orte gewährt.
 - 🔒 Mappen- und Chat-Datenbank sind nicht eigens verschlüsselt. Weil eine Notfallmappe Vertragsnummern und Kontakte enthält, schalte **FileVault** ein (*Systemeinstellungen → Datenschutz & Sicherheit → FileVault*) – dann ist sie zusammen mit deinem ganzen Mac geschützt.
@@ -457,9 +477,21 @@ Die App ist vermutlich nur ad hoc signiert. Einmalig `scripts/create-signing-ide
 </details>
 
 <details>
+<summary><b>macOS fragt beim Start nach dem Kennwort für den Schlüsselbund</b></summary>
+
+MacCortex liest beim Start den TMDb-Schlüssel aus dem Schlüsselbund. Ist die App mit der lokalen Identität oder ad hoc signiert, hält der Schlüsselbund jeden Neubau für eine neue App und fragt einmal nach deinem Anmeldekennwort – **Immer erlauben** gilt dann bis zum nächsten Neubau. Dauerhaft hilft ein Apple-Development-Zertifikat (siehe [Installation](#-installation)): Dann erkennt der Schlüsselbund MacCortex an der Team-ID wieder.
+</details>
+
+<details>
+<summary><b>Ein Bild wird nicht (mit seinem Text) gefunden</b></summary>
+
+Prüfe *Einstellungen → Indexierung → Text in Bildern erkennen*. Bilder, die nur in der Cloud liegen, liest MacCortex erst, wenn sie heruntergeladen sind; bis dahin findest du sie über ihren Namen. Auch Fotos ohne erkennbaren Text sind nur über den Namen auffindbar. Handschrift und sehr kleine Schrift erkennt Vision oft nicht zuverlässig.
+</details>
+
+<details>
 <summary><b>Dateien erscheinen als „Nur in der Cloud“</b></summary>
 
-Das sind nicht heruntergeladene Platzhalter aus iCloud Drive, Google Drive oder OneDrive. MacCortex löst bewusst keine Downloads aus. Die Dateien im Finder herunterladen (oder *Mac-Speicher optimieren* ausschalten) und erneut synchronisieren.
+Das sind nicht heruntergeladene Platzhalter aus iCloud Drive, Google Drive oder OneDrive. MacCortex löst bewusst keine Downloads aus. Die Dateien im Finder herunterladen (oder *Mac-Speicher optimieren* ausschalten) und erneut synchronisieren. Über ihren Namen findest du sie auch so – in der Suche und im Chat.
 </details>
 
 <details>
@@ -569,6 +601,18 @@ _Medien überall_ 📀
 - [x] TMDb findet mehr Filme (Titel mit Umlauten, Zusätze im Dateinamen); *Filme prüfen* zeigt auch Filme ohne Treffer
 - [x] Neue Screenshots und Demo-Video (16:9)
 
+**v0.13 – in Arbeit**
+
+_Alles finden_ 🔎
+- [x] Suche über Dateinamen – auch für Bilder, Archive, E-Books und Dateien nur in der Cloud; klare Namenstreffer ganz oben
+- [x] Tippfehler bei Dateinamen werden toleriert („Sheat“ → „Sheet“), richtig geschriebene Wörter bleiben genau
+- [x] 🖼️ OCR für Bilddateien (JPEG, PNG, HEIC, TIFF, WebP …) und für Folien, die nur aus Bildern bestehen – abschaltbar
+- [x] Identische Kopien als ein Eintrag mit weiteren Orten – die lokale Kopie vorne (Suche, Chat, Ähnliche Dokumente, Mappen)
+- [x] Chat findet Dateien ohne gelesenen Inhalt über ihren Namen und nennt auf Nachfrage alle Orte einer Datei
+
+_Unter der Haube_
+- [x] Signierung mit Apple-Development-Zertifikat – keine Schlüsselbund-Abfrage nach jedem Neubau
+
 **Mediatheken – als Nächstes** 🎬
 - [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer
 - [ ] Gesamtübersicht als PDF und CSV
@@ -584,12 +628,11 @@ _Medien überall_ 📀
 - [ ] 🧮 Geringerer Speicherbedarf des Suchindex (platzsparenderes Zahlenformat) – erst, wenn er spürbar wird
 - [ ] 📧 Google Workspace (Mail & Kalender über OAuth 2)
 - [ ] ✅ Apple Erinnerungen (EventKit) & 🗒️ Apple Notizen
-- [ ] 🖼️ OCR für Bilddateien (`.jpg` `.png` `.heic` `.tiff`) – optional, abschaltbar
 - [ ] 🛠️ Chat mit Werkzeugen (Tool Calling) – das Modell durchsucht Ordner und Index selbst. ⚠️ Risiko: Mit lokalen Modellen deutlich langsamer und weniger verlässlich (falsche oder erfundene Werkzeugaufrufe, lange Antwortzeiten) und ein größerer Umbau des Chats – nur, falls die Ordnerfragen nicht ausreichen
 
 ## 📦 Veröffentlichung (für Maintainer)
 
-Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY`; `scripts/make-dmg.sh` erzeugt das Disk Image. Hardened Runtime und Notarisierung folgen noch.
+Für die Weitergabe über den eigenen Mac hinaus (z. B. als `.dmg`-Download) muss MacCortex mit einer **Developer ID** signiert und von Apple **notarisiert** werden (Apple Developer Program). Der Betrieb ohne App-Sandbox ist außerhalb des Mac App Store erlaubt. Das Build-Skript akzeptiert bereits eine andere Identität über `MACCORTEX_SIGN_IDENTITY` (ohne diese Angabe nimmt es ein vorhandenes Apple-Development-Zertifikat, sonst die lokale Identität); `scripts/make-dmg.sh` erzeugt das Disk Image. Hardened Runtime und Notarisierung folgen noch.
 
 **Übersetzungen:** Die Texte im Code sind englisch und dienen als Schlüssel des String Catalogs `Resources/Localizable.xcstrings`; Deutsch ist die Übersetzung (`Resources/de.lproj/InfoPlist.strings` für die Zugriffstexte). `scripts/build-app.sh` kompiliert den Katalog in die App. Nach neuen oder geänderten Texten `scripts/l10n.py sync` ausführen (baut, übernimmt neue Texte in den Katalog und nennt fehlende Übersetzungen), die deutschen Werte ergänzen (in Xcode oder mit `scripts/l10n.py set`) und mit `scripts/l10n.py check` prüfen; auch `swift test` prüft den Katalog.
 

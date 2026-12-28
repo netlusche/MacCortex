@@ -54,7 +54,7 @@ https://github.com/user-attachments/assets/33ec591c-f380-47fa-8b95-6e99341594ba
 - [✨ Features](#-features)
 - [📋 Requirements](#-requirements)
 - [🚀 Installation](#-installation)
-- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [Preview](#preview) · [Media libraries](#media-libraries) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Media collections](#media-collections) · [Menu bar & launch at login](#menu-bar--launch-at-login)
+- [🧭 Usage](#-usage) — [Overview](#overview) · [Keyboard shortcuts](#keyboard-shortcuts) · [File names and copies](#file-names-and-copies) · [Preview](#preview) · [Media libraries](#media-libraries) · [Chat](#chat) · [Collections](#collections) · [Emergency folder](#emergency-folder) · [Media collections](#media-collections) · [Menu bar & launch at login](#menu-bar--launch-at-login)
 - [📄 Supported formats](#-supported-formats)
 - [⚙️ How it works](#%EF%B8%8F-how-it-works)
 - [🔐 Data & privacy](#-data--privacy)
@@ -70,14 +70,14 @@ https://github.com/user-attachments/assets/33ec591c-f380-47fa-8b95-6e99341594ba
 | Feature | What you get |
 |---|---|
 | 🔒 **100 % local** | Embeddings and answers come from your own [Ollama](https://ollama.com) instance. No cloud, no account, no tracking. |
-| 📚 **13 file formats** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. |
+| 📚 **13 file formats and images** | Text, Markdown, PDF, Word (incl. legacy `.doc`), RTF, PowerPoint, Excel, Pages, Keynote, Numbers, OpenDocument — read with **built-in macOS technologies**, no third-party parsers. Text in **images** and in picture-only slides is recognised on your Mac by Apple Vision. All other files (e.g. ZIP, EPUB, Google shortcuts) can be found by their **name**. |
 | 🧩 **Structure-aware chunking** | Paragraphs and sentences for prose, one chunk per slide (incl. speaker notes), row blocks with a repeated header for spreadsheets. |
 | ⚡ **Incremental & automatic sync** | Modification date, size and SHA-256 hash — only changed content is re-embedded. New and changed files are picked up while the app runs and synced about 30 seconds after the last change. Moved, renamed and copied files are recognised by their content and taken over without re-reading; collections and chat sources follow the new location. Cloud placeholders are skipped, never downloaded. |
-| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range; **similar documents** by right-click. |
+| 🔍 **Hybrid search** | Find documents by meaning **and** by exact terms (names, numbers, abbreviations) — even across languages. Relevance score, location (“Page 4”, “Slide 2”), highlighted excerpt, a *verbatim* badge, the file’s modification date and **Show in Finder**. Filters for file type, folder and time range; **similar documents** by right-click. **File names** count too (even with typos), **identical copies** appear as one entry — the local copy first. |
 | 🎯 **Preview that jumps to the passage** | Sidebar in search and chat: PDFs jump to the page and highlight the search terms; text, Markdown, Word, RTF and ODT files scroll to the highlighted passage. PowerPoint, spreadsheets and iWork via Quick Look with the location shown above. |
 | 🎬 **Media libraries** | Make music and films searchable — from local folders or network drives (even while they are not connected). One entry per album or film with all its locations, cover, track list and audio languages; play in VLC. |
 | 🎵 **Media collections** | Music playlists and film collections from your libraries — add songs, albums or films by right-click (or save a chat answer as a playlist), arrange them freely, play them in VLC in one go, **export** as M3U8, CSV or PDF. |
-| 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Chats are saved, searchable and can be pinned. |
+| 💬 **Chat with your documents** | Retrieval-augmented answers with **clickable citations** `[1]` — and an honest “nothing found” instead of made-up answers. Also finds files whose content isn’t read by their name, and names every location of a file when asked. Chats are saved, searchable and can be pinned. |
 | 💼 **Collections** | Enter a topic — MacCortex suggests matching documents, you decide what goes in. Collections are saved, can be refreshed later and can be limited to specific folders. An overview with short descriptions and a summary with source references, written by your local model and editable. **Export** as an encrypted disk image or ZIP (AES-256) or unencrypted, including the overview as PDF, HTML and Markdown. |
 | 🆘 **Emergency folder** | Gather important personal documents by category and subcategory — with a checklist, a search scope per category and an emergency overview with provider, numbers and contacts that your local model takes from the documents (only what is literally there) and you review. **Export** encrypted, with a folder per category. |
 | ⌨️ **Global hotkey & menu bar** | Bring up the search from any app (default <kbd>⌥</kbd> <kbd>Space</kbd>), menu bar icon, optional launch at login without a window. |
@@ -161,7 +161,13 @@ git clone https://github.com/netlusche/MacCortex.git
 cd MacCortex
 ```
 
-Create a local signing identity once — this keeps folder permissions and the login item intact across updates:
+Set up a signing identity once — so macOS recognises MacCortex as the same app across updates (folder permissions, login item, keychain). **Recommended:** a free **Apple Development certificate** — sign in with your Apple ID in Xcode under *Settings → Accounts* and add *Apple Development* with “+” under *Manage Certificates …* for your team. The build script picks it up automatically. If your Mac lacks the intermediate certificate “Apple Worldwide Developer Relations – G3” (from [apple.com/certificateauthority](https://www.apple.com/certificateauthority/)), add it to the login keychain:
+
+```bash
+security import ~/Downloads/AppleWWDRCAG3.cer -k ~/Library/Keychains/login.keychain-db
+```
+
+Without an Apple ID a local identity works too — macOS then asks once for the keychain after every rebuild (see [Troubleshooting](#-troubleshooting)):
 
 ```bash
 scripts/create-signing-identity.sh
@@ -188,7 +194,7 @@ scripts/build-app.sh --install --open
 | Card | What it shows |
 |---|---|
 | 🖥️ **Ollama** | Connection status, version, embedding model, installed models |
-| 📚 **Knowledge index** | Files, chunks, last sync, database size, automatic sync status, progress with pause/cancel (with remaining time for large syncs), reset index |
+| 📚 **Knowledge index** | Files, chunks, last sync, database size, automatic sync status, progress with pause/cancel (with remaining time for large syncs), reset index; below, the number of other files that are found by their name only |
 | 📁 **Folders** | Switch folders on/off, add or remove them (switched-off folders are removed from the index) |
 | ⚠️ **Notices** | Files with errors, without text (e.g. scans), cloud-only or too large |
 
@@ -210,15 +216,22 @@ scripts/build-app.sh --install --open
 ### Search filters
 
 - Below the search field are three quiet chips: **All Types**, **All Folders** and **Any Time**. A chosen filter turns the chip blue; ✕ removes it again. Filters apply to every further search while MacCortex is running.
-- **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote), spreadsheets (Excel, Numbers, OpenDocument) as well as **Films** and **Music** from your media libraries — only types that are in your index.
+- **File type:** PDF, text documents (Word, Pages, OpenDocument, RTF), notes & text (Markdown, text), presentations (PowerPoint, Keynote), spreadsheets (Excel, Numbers, OpenDocument), **images** (JPEG, PNG, HEIC …) as well as **Films** and **Music** from your media libraries — only types that are in your index.
 - **Folder:** one of your indexed folders, a recently used folder (shared with the chat) or *Choose Folders …*. A parent folder that contains indexed folders works too (e.g. your home folder); folders outside the index are not taken and a note says so. Right-click a result → **Search Only in This Folder**. With several folders chosen, the menu lists them: each can be removed from the selection or made the only one. At the bottom, *Choose Folders …* becomes **Add Folders …** once folders are chosen and extends the selection. Your **media libraries** and folders inside them can be chosen too; an album or film matches if any of its versions lies in the folder (e.g. `Music/Depeche Mode` as an artist filter).
 - **Time range:** last 7 days, 30 days, 12 months, this year, last year or a *Custom Range …* — by the date the file was last **modified** (copying or moving files can change it), not a date inside the document. For albums and films it is when they came into your collection (date of the oldest version) — not the release year; search finds that (e.g. “1983”).
 - If nothing matches, **Remove Filters** brings back all results. Preview and large preview show the filtered results.
 
+### File names and copies
+
+- **File names:** search also compares your words with file names — case and umlauts don’t matter, short parts like “II” count. A matching name earns extra points; at most two files move right to the top, and only for a clear file-name search: at least two words, all in the name, covering most of it (badge *file name*). For “invoice” the content still decides.
+- **Typos:** if a word appears in no file name, small typos are tolerated (“Sheat” → “Sheet”, “Kanbn” → “Kanban”) — one from 5 letters, two from 9. Correctly spelled words stay exact: “Vertrag” (contract) doesn’t find “Vortrag” (talk).
+- **Files whose content isn’t read** — images without text, files only in the cloud or above the size limit, archives, e-books, HTML, Google shortcuts — are found by their name. The row says *Only the file name is searched*; the preview shows the file with Quick Look without downloading cloud-only files. Technical files (fonts, databases, caches) are left out.
+- **Identical copies** (the same content in several places) appear as **one** entry with *Also in N other locations* to expand; a click reveals the copy in Finder. The **local** copy always comes first — before iCloud Drive and cloud providers (Google Drive, OneDrive …), which come before drives under `/Volumes`; among several local copies the one with the shorter path. This applies to *Similar Documents*, chat sources and new suggestions in collections as well.
+
 ### Similar documents
 
 - Right-click a search result, a chat source or a document in a collection → **Similar Documents** — or use the same button at the top of the preview. Search then lists documents close in content — other versions, the same kind of document from other years, related material — and the search field shows “Similar to …” as a chip. The document you started from stays on top, marked *Source Document* and shown in the preview.
-- Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once. Filters apply here too.
+- Works without Ollama, from the stored vectors only (about 0.2–0.3 s). Identical copies of the document are left out, identical contents appear once — with their other locations. Filters apply here too.
 - ✕ on the chip or <kbd>esc</kbd> returns to the previous search with its results and selection; typing starts a new search.
 
 ### Media libraries
@@ -229,7 +242,7 @@ scripts/build-app.sh --install --open
 - **Network drives:** if one is not connected, everything stays searchable and nothing is deleted; the library shows *Not Connected* with **Connect** (using the keychain or the macOS sign-in). Libraries are synced when the drive is mounted, at launch (if the last sync is more than 12 hours ago) and with **Sync Now**. While documents are being synced, the media sync waits.
 - **Search:** if the search exactly matches a title, artist or track title, the entry comes first (badge *Title*). If it matches a track, the row shows it with ♪ — a click plays exactly that track.
 - **Play:** double-click, ▶︎, right-click or the preview — in **VLC** (an album as a playlist, multi-part films with all parts), without VLC in QuickTime Player. In the preview every track and every version can be played on its own.
-- 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches and films TMDb couldn’t find are listed in the card under *Check Films* — confirm the suggestion, search for the right film or keep it without details; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb.
+- 🎞️ **Film details from TMDb** (optional): switch on *Settings → Film Details from TMDb* and enter a free [TMDb key](https://www.themoviedb.org/settings/api) (stored in the keychain). MacCortex then loads genres, plot, poster, running time, rating, original title and **original language**, director and main cast for each film — versions with German and English titles (“Alien”, “Alien – Das unheimliche Wesen …”) become **one** entry, and search finds films by cast or by their title in the other language. Uncertain matches and films TMDb couldn’t find are listed in the card under *Check Films* — confirm the suggestion, search for the right film or keep it without details; a wrong film can be corrected in the preview (*Wrong Film? Choose Another …*). Only title and year are sent to TMDb. You need a free TMDb account for the key. **Without a key**, MacCortex recognises films by their file names — searchable and playable, just without poster, genres and plot; film questions in the chat by genre or people need the TMDb details.
 - **Similar Documents** for an album shows only albums, for a film only films.
 - Albums and films don’t go into collections — they have their own [media collections](#media-collections).
 - 🎧 **Music in the chat:** questions like “Suggest the 3 most recommendable heavy metal albums”, “What do I have by Depeche Mode?”, “Which singles do I have?” or “Which Smiths songs do you recommend?” are answered from your **whole** collection — in the language of your question. The chat gathers matching albums by genre, artist, decade or kind (samplers, best-ofs, singles), and the model picks a few with a short reason — only what you own. Ask for **songs** and it recommends single tracks from the albums’ track lists. Below the answer the albums or songs appear with cover and ▶︎ (the first 8, the rest via *Show All*); a click shows the album in the preview with the song highlighted. **Save as Playlist** puts them into a [media collection](#media-collections). Follow-ups like “Any others?” or “Can you list them all?” keep the wish.
@@ -241,6 +254,7 @@ scripts/build-app.sh --install --open
 - **PDF:** jumps to the page of the passage, search terms highlighted in yellow. Pages that are mostly an image or a scan are shown, but terms can’t be highlighted there.
 - **Text, Markdown, Word, RTF, ODT:** the document as on paper, scrolled to the passage highlighted in light blue.
 - **PowerPoint, Excel, Pages, Keynote, Numbers:** Quick Look from the start of the document — jumping to a slide or row isn’t technically possible there; location and excerpt are shown above.
+- **Images:** Quick Look with the recognised text above. Files known by their name only are shown with Quick Look without a passage; for cloud-only files a note appears instead of downloading them.
 - In search, clicking one of the “weitere Stellen” (further passages) shows exactly that passage.
 - 🔎 **Large preview:** the *Enlarge* button at the top of the preview, a double-click on its header or <kbd>⌘</kbd> <kbd>Y</kbd> — the document appears large on top of the app, text as an easy-to-read paper column. At the top: *Open*, *Reveal in Finder* and (in Search and Chat) *Add to a Collection*; ‹ › or <kbd>←</kbd> <kbd>→</kbd> step through the results, the passages of an answer or the documents of a collection — the selection behind follows. <kbd>esc</kbd>, <kbd>Space</kbd>, ✕ or a click outside closes it.
 
@@ -249,6 +263,8 @@ scripts/build-app.sh --install --open
 - Answers are based **only** on up to 8 matching passages from your documents.
 - Every statement carries a citation like `[1]` — click it to see the passage in the preview sidebar; “Open” and “Show in Finder” are in the source’s context menu.
 - Sources are grouped by file, cited passages are highlighted.
+- 🖼️ **Files by their name:** if the name of a file whose content isn’t read (an image without text, cloud-only, an e-book, a ZIP …) clearly matches the question, the chat includes it — “Do I have the book Die drei Fragezeichen und der schwarze Skorpion?” finds the e-book that way. The answer names the file and says its content is unknown; the reason is shown below the source.
+- 📍 **Copies:** if a source exists in several places, *Also in N other locations* appears below it. Ask where something is (“Where is the PSM II cheat sheet stored?”) and the answer names every location.
 - If nothing relevant is found, MacCortex says so **without** calling the language model.
 - 💬 **Follow-up questions** (“And 1900?”, “Summarize that”, “When did I hand it in?”) keep the context of the previous question: the search includes the previous question, and the sources cited in the previous answer come first — the sources box then says “with reference to the previous question”. If a question brings up a new topic (“Where is the Sparrenburg?” after a question about Scrum), MacCortex searches for that alone. This is decided without an extra model call: if the new thing doesn’t appear in any document together with the previous topic, it’s a new topic.
 - 📤 **Export a chat:** the share button at the top of the chat or a right-click on a chat in the history → *Export as Markdown …* or *Export as PDF …*. The file contains the questions and answers and, for each answer, the cited sources with location and folder — folders as shown in the app, starting at the indexed folder, without full paths. In the PDF, references like [1] jump to the source below. Albums and films appear with their title — in the PDF with cover or poster — instead of a path.
@@ -327,20 +343,23 @@ Music playlists and film collections from your media libraries — music and fil
 | 📘 Word | `.docx` `.doc` | AppKit / TextKit | Paragraphs |
 | 📄 Rich Text | `.rtf` | AppKit / TextKit | Paragraphs |
 | 📙 OpenDocument Text | `.odt` | AppKit / TextKit | Paragraphs |
-| 📊 PowerPoint | `.pptx` | Built-in ZIP + XML reader | Slides & speaker notes |
+| 📊 PowerPoint | `.pptx` | Built-in ZIP + XML reader · **Vision OCR** for picture-only slides | Slides & speaker notes |
 | 📈 Excel | `.xlsx` | Built-in ZIP + XML reader | Sheets, rows, header |
 | 📈 OpenDocument Spreadsheet | `.ods` | Built-in ZIP + XML reader | Sheets, rows, header |
 | 🍏 Pages · Keynote · Numbers | `.pages` `.key` `.numbers` | Spotlight importers (`mdimport`) | Plain text |
+| 🖼️ Images | `.jpg` `.jpeg` `.png` `.heic` `.heif` `.tif` `.tiff` `.webp` `.gif` `.bmp` | **Vision OCR** (can be switched off) | Recognised text |
+
+All other files in your folders can be found by their **name** — except technical files such as fonts, databases and caches.
 
 > [!IMPORTANT]
-> **Known limitations:** scanned pages are recognised on-device with Apple Vision (German & English preferred, up to 150 OCR pages per PDF) — handwriting and poor scans may contain errors. Excel dates appear as serial numbers. iWork documents are indexed without slide/sheet structure. Files larger than 50 MB (configurable) are skipped.
+> **Known limitations:** scanned pages are recognised on-device with Apple Vision (German & English preferred, up to 150 OCR pages per PDF) — handwriting and poor scans may contain errors. The same applies to images and picture-only slides; photos without text and cloud-only images remain findable by their name. Text recognition for images can be switched off under *Settings → Indexing → Recognize text in images*. Excel dates appear as serial numbers. iWork documents are indexed without slide/sheet structure. Files larger than 50 MB (configurable) are skipped.
 
 ## ⚙️ How it works
 
 ```mermaid
 flowchart TB
     A["📁 Folders"] --> B["🔎 Scanner<br/>date · size · SHA-256"]
-    B --> C["📄 Extraction<br/>PDFKit · TextKit · XML · Spotlight"]
+    B --> C["📄 Extraction<br/>PDFKit · TextKit · XML · Spotlight · Vision"]
     C --> D["✂️ Chunking<br/>~1,000 chars · overlap"]
     D --> E["🧮 Embeddings<br/>bge-m3 via Ollama"]
     E --> F[("🗄️ SQLite index")]
@@ -349,11 +368,11 @@ flowchart TB
     G --> I["💬 RAG chat<br/>Ollama chat model"]
 ```
 
-- **Scanner** — walks the enabled folders, skips hidden files, Office lock files, excluded folders (`node_modules`, `DerivedData`, `.Trash` …) and cloud placeholders (iCloud, Google Drive, OneDrive).
+- **Scanner** — walks the enabled folders, skips hidden files, Office lock files, excluded folders (`node_modules`, `DerivedData`, `.Trash` …) and cloud placeholders (iCloud, Google Drive, OneDrive). Images are read with text recognition; all other files enter the index with their name only.
 - **Change detection** — unchanged date and size → skipped; changed → hash check; same hash → only metadata updated.
 - **Versioned processing** — every format has a processing version. When extraction improves (e.g. OCR), affected files are re-extracted automatically; they are only re-embedded if their extracted content actually changed.
 - **Index** — one SQLite file with files, chunks and Float32 embeddings; each file is written atomically.
-- **Search** — exact cosine similarity in memory (Accelerate) **plus** SQLite FTS5 keyword search, merged with Reciprocal Rank Fusion. Semantic-only hits need a minimum relevance; hits that contain the search terms verbatim are always kept. Tip: put exact phrases in quotes.
+- **Search** — exact cosine similarity in memory (Accelerate) **plus** SQLite FTS5 keyword search, merged with Reciprocal Rank Fusion. Semantic-only hits need a minimum relevance; hits that contain the search terms verbatim are always kept. The file name is added as a third ranking; identical copies become one entry. Tip: put exact phrases in quotes.
 - **Chat** — the best passages become numbered sources in a strict system prompt; answers stream from Ollama.
 
 <details>
@@ -399,6 +418,7 @@ MacCortex/
 
 - No network access except to your local Ollama (`localhost:11434`) — and to the network drives of your media libraries through the shares of macOS; **Connect** mounts them only when you click it.
 - **Only if you switch on film details from TMDb:** for each film, title and year from the file name are sent to `api.themoviedb.org`, posters come from `image.tmdb.org`. Paths, file names and documents never leave your Mac. The key is kept in the keychain. This product uses the TMDB API but is not endorsed or certified by TMDB.
+- Text recognition (scans, images, picture-only slides) runs entirely on your Mac with Apple Vision.
 - MacCortex **only reads** your files — it never changes, moves or deletes them.
 - The app runs **without App Sandbox** so it can read your folders directly; macOS still asks before granting access to protected locations.
 - 🔒 The collections and chat databases are not encrypted by MacCortex itself. Since an emergency folder contains contract numbers and contacts, turn on **FileVault** (*System Settings → Privacy & Security → FileVault*) — then it is protected together with your whole Mac.
@@ -457,9 +477,21 @@ The app is probably signed ad hoc. Run `scripts/create-signing-identity.sh` once
 </details>
 
 <details>
+<summary><b>macOS asks for the keychain password at launch</b></summary>
+
+At launch MacCortex reads the TMDb key from the keychain. If the app is signed with the local identity or ad hoc, the keychain treats every rebuild as a new app and asks once for your login password — **Always Allow** then holds until the next rebuild. An Apple Development certificate fixes this for good (see [Installation](#-installation)): the keychain then recognises MacCortex by its team ID.
+</details>
+
+<details>
+<summary><b>An image isn’t found (by its text)</b></summary>
+
+Check *Settings → Indexing → Recognize text in images*. Images that are only in the cloud are read once they are downloaded; until then you find them by their name. Photos without recognisable text can likewise be found by their name only. Vision often doesn’t recognise handwriting and very small print reliably.
+</details>
+
+<details>
 <summary><b>Files are listed as “Nur in der Cloud” (cloud only)</b></summary>
 
-These are placeholders from iCloud Drive, Google Drive or OneDrive that are not downloaded. MacCortex deliberately does not trigger downloads. Download the files in Finder (or turn off *Optimise Mac Storage*) and sync again.
+These are placeholders from iCloud Drive, Google Drive or OneDrive that are not downloaded. MacCortex deliberately does not trigger downloads. Download the files in Finder (or turn off *Optimise Mac Storage*) and sync again. You can still find them by their name — in search and in the chat.
 </details>
 
 <details>
@@ -569,6 +601,18 @@ _Media everywhere_ 📀
 - [x] TMDb finds more films (titles with umlauts, extras in file names); *Check Films* also lists films without a match
 - [x] New screenshots and demo video (16:9)
 
+**v0.13 — in progress**
+
+_Find everything_ 🔎
+- [x] Search by file name — also for images, archives, e-books and cloud-only files; clear name matches right at the top
+- [x] Typos in file names are tolerated (“Sheat” → “Sheet”), correctly spelled words stay exact
+- [x] 🖼️ OCR for image files (JPEG, PNG, HEIC, TIFF, WebP …) and for picture-only slides — can be switched off
+- [x] Identical copies as one entry with their other locations — the local copy first (search, chat, similar documents, collections)
+- [x] The chat finds files whose content isn’t read by their name and names every location of a file when asked
+
+_Under the hood_
+- [x] Signing with an Apple Development certificate — no keychain prompt after every rebuild
+
 **Media libraries — next** 🎬
 - [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
 - [ ] Complete overview as PDF and CSV
@@ -584,12 +628,11 @@ _Media everywhere_ 📀
 - [ ] 🧮 Lower memory use of the search index (more compact number format) — only once it becomes noticeable
 - [ ] 📧 Google Workspace (Mail & Calendar via OAuth 2)
 - [ ] ✅ Apple Reminders (EventKit) & 🗒️ Apple Notes
-- [ ] 🖼️ OCR for image files (`.jpg` `.png` `.heic` `.tiff`) — optional, switchable
 - [ ] 🛠️ Chat with tools (tool calling) — the model explores folders and the index on its own. ⚠️ Risk: with local models much slower and less reliable (wrong or made-up tool calls, long response times) and a larger rework of the chat — only if folder questions turn out not to be enough
 
 ## 📦 Distribution (maintainers)
 
-For distribution outside your own Mac (e.g. as a `.dmg` download) MacCortex needs to be signed with a **Developer ID** and **notarized** by Apple (Apple Developer Program). Running without App Sandbox is fine outside the Mac App Store. The build script already accepts another identity via `MACCORTEX_SIGN_IDENTITY`; `scripts/make-dmg.sh` creates the disk image. Hardened runtime and notarization are still to come.
+For distribution outside your own Mac (e.g. as a `.dmg` download) MacCortex needs to be signed with a **Developer ID** and **notarized** by Apple (Apple Developer Program). Running without App Sandbox is fine outside the Mac App Store. The build script already accepts another identity via `MACCORTEX_SIGN_IDENTITY` (without it, it uses an available Apple Development certificate, otherwise the local identity); `scripts/make-dmg.sh` creates the disk image. Hardened runtime and notarization are still to come.
 
 **Translations:** texts in the code are English and serve as keys of the String Catalog `Resources/Localizable.xcstrings`; German is the translation (`Resources/de.lproj/InfoPlist.strings` for the permission texts). `scripts/build-app.sh` compiles the catalog into the app. After adding or changing texts, run `scripts/l10n.py sync` (builds, adds new texts to the catalog and lists missing translations), add the German values (in Xcode or with `scripts/l10n.py set`) and check with `scripts/l10n.py check`; `swift test` also verifies the catalog.
 
