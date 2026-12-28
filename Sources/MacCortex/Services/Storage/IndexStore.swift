@@ -273,7 +273,9 @@ actor IndexStore {
 
     /// Alle Dateien (ohne Steckbriefe der Mediatheken), deren Name die Anfrage trifft – für die Rangliste nach
     /// Dateinamen. Berücksichtigt Ordner, Dateityp und Zeitraum des Suchfilters; ein Filter auf Medien schließt alle aus.
-    func fileNameHits(query words: [String], filter: ResolvedSearchFilter) throws -> [FileNameMatch.Hit] {
+    func fileNameHits(
+        query words: [String], filter: ResolvedSearchFilter, requiringHalf: Bool = true
+    ) throws -> [FileNameMatch.Hit] {
         guard !words.isEmpty else { return [] }
         let clause = Self.filterClause(filter)
         let conditions = ["f.media_kind IS NULL"] + clause.conditions
@@ -296,7 +298,7 @@ actor IndexStore {
         // Tippfehler nur bei Suchwörtern, die in keinem Dateinamen des Suchbereichs vorkommen.
         let tolerant = FileNameMatch.unknownWords(words, vocabulary: vocabulary)
         return rows.compactMap { row in
-            FileNameMatch.score(query: words, nameWords: row.words, tolerant: tolerant)
+            FileNameMatch.score(query: words, nameWords: row.words, tolerant: tolerant, requiringHalf: requiringHalf)
                 .map { FileNameMatch.Hit(
                     path: row.path, size: row.size, mtime: row.mtime, status: row.status, hasChunks: row.hasChunks, score: $0
                 ) }

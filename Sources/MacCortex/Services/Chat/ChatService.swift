@@ -12,8 +12,11 @@ struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     /// Musik: Cover-Datei des Albums (in MacCortex' Cover-Ordner) – damit der Chat das Cover ohne Index zeigt.
     /// "" = Album ohne Cover; nil = noch nicht bekannt (ältere Chats, Dokumente).
     var artwork: String? = nil
-    /// Identische Kopien an anderen Orten (siehe `CopyPreference`) – nur für die Anzeige; fehlt in älteren Chats.
+    /// Identische Kopien an anderen Orten (siehe `CopyPreference`); fehlt in älteren Chats.
     var otherLocations: [String]? = nil
+    /// Gesetzt, wenn nur der Dateiname bekannt ist (z. B. ein Bild ohne Text, eine Datei nur in der Cloud) –
+    /// die Quelle kam über ihren Namen dazu, `text` beschreibt das für das Modell.
+    var unsearchedContent: FileStatus? = nil
 
     var id: String { reference }
     var isFolder: Bool { folder != nil }
@@ -56,7 +59,8 @@ extension [ChatSource] {
             let path = remap.mapped(source.path) ?? source.path
             return ChatSource(
                 number: source.number, path: path, location: source.location, text: source.text, score: source.score,
-                folder: source.folder, otherLocations: source.otherLocations.map { $0.map { remap.mapped($0) ?? $0 } }
+                folder: source.folder, otherLocations: source.otherLocations.map { $0.map { remap.mapped($0) ?? $0 } },
+                unsearchedContent: source.unsearchedContent
             )
         }
     }
@@ -78,6 +82,8 @@ struct ChatService: Sendable {
     var candidateChunks = 40
     var maxSources = 8
     var characterBudget = 8_000
+    /// Höchstens so viele Dateien, die nur über ihren Namen zur Frage passen (siehe `nameSources`).
+    var maxNameSources = 3
     var historyLimit = 6
 
     /// Fundstellen zu einer Frage – und ob sie als Folgefrage behandelt wurde.
@@ -153,6 +159,65 @@ struct ChatService: Sendable {
         return try await preferringLocalCopies(sources)
     }
 
+    /// Dateien ohne gelesenen Inhalt (Bilder ohne Text, Dateien nur in der Cloud, Archive, E-Books …), deren Name
+    /// klar zur Frage passt (`FileNameMatch.isChatMatch`) – sonst sähe der Chat sie nie. Kopien mit gleichem Namen und
+    /// gleicher Größe werden eine Quelle, die lokale vorne. Heißt eine der Quellen in `existing` genauso (meist dieselbe
+    /// Datei, z. B. eine Kopie nur in der Cloud), kommt die Datei dort zu den weiteren Orten statt als eigene Quelle.
+    func nameSources(question: String, existing: [ChatSource]) async throws -> (new: [ChatSource], existing: [ChatSource]) {
+        let found = try await nameSources(question: question, excluding: existing)
+        var updated = existing
+        var new: [ChatSource] = []
+        for source in found {
+            guard let index = updated.firstIndex(where: { !$0.isFolder && $0.fileName.lowercased() == source.fileName.lowercased() })
+            else {
+                new.append(source)
+                continue
+            }
+            let target = updated[index]
+            let others = (target.otherLocations ?? []) + [source.path] + (source.otherLocations ?? [])
+            for position in updated.indices where updated[position].path == target.path {
+                let current = updated[position]
+                updated[position] = ChatSource(
+                    number: current.number, path: current.path, location: current.location, text: current.text,
+                    score: current.score, folder: current.folder, artwork: current.artwork,
+                    otherLocations: CopyPreference.ordered(others.filter { $0 != current.path }),
+                    unsearchedContent: current.unsearchedContent
+                )
+            }
+        }
+        return (new, updated)
+    }
+
+    func nameSources(question: String, excluding existing: [ChatSource]) async throws -> [ChatSource] {
+        let words = FileNameMatch.chatQueryWords(question)
+        guard words.count >= 2 else { return [] }
+        var filter = ResolvedSearchFilter()
+        filter.folders = scope.folders
+        let hits = try await store.fileNameHits(query: words, filter: filter, requiringHalf: false)
+            .filter { $0.status != .indexed && FileNameMatch.isChatMatch($0.score) && scope.contains($0.path) }
+        let known = Set(existing.flatMap { [$0.path] + ($0.otherLocations ?? []) })
+
+        var groups: [(key: String, hits: [FileNameMatch.Hit])] = []
+        for hit in FileNameMatch.ranked(hits) {
+            let key = (hit.path as NSString).lastPathComponent.lowercased() + "|\(hit.size)"
+            if let index = groups.firstIndex(where: { $0.key == key }) {
+                groups[index].hits.append(hit)
+            } else {
+                groups.append((key, [hit]))
+            }
+        }
+        // Steht eine der Kopien schon unter den Quellen, entfällt die ganze Gruppe.
+        groups = Array(groups.filter { !$0.hits.contains { known.contains($0.path) } }.prefix(maxNameSources))
+        return groups.map { group in
+            let order = CopyPreference.ordered(group.hits.map(\.path))
+            let status = group.hits.first { $0.path == order[0] }?.status ?? group.hits[0].status
+            return ChatSource(
+                number: 0, path: order[0], location: nil, text: ChatPrompt.nameOnlyNote(for: status, path: order[0]),
+                score: 0, otherLocations: order.count > 1 ? Array(order.dropFirst()) : nil, unsearchedContent: status
+            )
+        }
+    }
+
     /// Jede Quelle zeigt auf die bevorzugte Kopie (lokal statt Cloud) und kennt ihre weiteren Orte.
     /// Der Text bleibt derselbe – identische Kopien haben identische Abschnitte.
     func preferringLocalCopies(_ sources: [ChatSource]) async throws -> [ChatSource] {
@@ -165,7 +230,8 @@ struct ChatService: Sendable {
             let order = CopyPreference.ordered([source.path] + group)
             return ChatSource(
                 number: source.number, path: order[0], location: source.location, text: source.text, score: source.score,
-                folder: source.folder, artwork: source.artwork, otherLocations: Array(order.dropFirst())
+                folder: source.folder, artwork: source.artwork, otherLocations: Array(order.dropFirst()),
+                unsearchedContent: source.unsearchedContent
             )
         }
     }
@@ -287,9 +353,11 @@ enum ChatPrompt {
             - Nutze nur die Informationen aus den nummerierten Quellen in der letzten Nachricht. Ergänze kein Allgemeinwissen.
             - Belege jede Aussage mit der passenden Quellennummer in eckigen Klammern, z. B. [1] oder [2][3].
             - Nenne einen Speicherort nur, wenn nach dem Ablageort gefragt ist oder ein Dateiname genau zur Frage passt. Nenne nur Ordner, die bei den Quellen stehen – erfinde keine. Behaupte nicht, du hättest keinen Zugriff auf die Ordner: Du siehst die passenden Ausschnitte daraus.
+            - „Auch gespeichert in“ nennt identische Kopien derselben Datei an anderen Orten. Zähle diese Orte nur auf, wenn nach dem Ablageort gefragt ist.
+            - Steht bei einer Quelle „Nur der Dateiname ist bekannt“, gibt es diese Datei, aber ihr Inhalt ist dir unbekannt. Nenne sie, wenn ihr Name zur Frage passt, und sage dazu, dass du ihren Inhalt nicht kennst. Erfinde nichts über ihren Inhalt.
             - Stehen zusätzlich Ordner mit [O1], [O2] … dabei und fragt der Nutzer nach Ordnern oder Ablageorten, antworte mit diesen Ordnern: Schreibe den Ordnerpfad aus und belege ihn mit seinem Verweis, als normalen Text ohne Code-Formatierung, z. B. „Documents/Finanzen/Versicherungen“ [O1]. Nenne keine anderen Ordner. „Dateien im Index“ zählt alle Dateien im Ordner, „davon zum Thema gefunden“ nur die passenden.
             - Fragt der Nutzer, wo etwas Eigenes liegt (z. B. „Wo ist meine Diplomarbeit?“), nenne zuerst den wahrscheinlichsten Ort – die passende Datei oder einen Ordner, dessen Name zur Frage passt – und erst danach kurz andere Funde. Ein passender Ordnername ist ein guter Hinweis, auch wenn darin keine Textstellen zum Thema gefunden wurden (z. B. bei Scans).
-            - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(noSources)“ Erfinde nichts. Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
+            - Wenn weder Quellen noch Ordner die Frage beantworten, sage klar: „\(noSources)“ Erfinde nichts und vermute keine Gründe, warum etwas fehlt (etwa nicht eingelesene Ordner). Beginne nicht mit diesem Satz, wenn Quellen oder Ordner die Frage zumindest teilweise beantworten.
             - Antworte in der Sprache der Frage, knapp und gut strukturiert. Nutze Aufzählungen, wenn es hilft, aber keine Tabellen.
             """
     }
@@ -382,6 +450,7 @@ enum ChatPrompt {
         let files = sources.filter { !$0.isFolder }.map { source in
             "[\(source.number)] Datei: \(source.fileName)" + (source.location.map { " · \($0)" } ?? "")
                 + "\nSpeicherort der Datei: \(roots.displayFolder(ofFile: source.path))"
+                + copiesLine(source, roots: roots)
                 + "\n" + source.text
         }
         let folders = sources.compactMap { source in source.folder.map { folderBlock(source, $0, roots: roots) } }
@@ -394,12 +463,38 @@ enum ChatPrompt {
         return (parts + [question]).joined(separator: "\n\n")
     }
 
+    /// Identische Kopien als eine Zeile: höchstens drei Orte, dann „und N weitere“.
+    static func copiesLine(_ source: ChatSource, roots: IndexRoots) -> String {
+        guard let others = source.otherLocations, !others.isEmpty else { return "" }
+        let shown = others.prefix(3).map { roots.displayFolder(ofFile: $0) }
+        let more = others.count > 3 ? " und \(others.count - 3) weitere" : ""
+        return "\nAuch gespeichert in: " + shown.joined(separator: "; ") + more
+    }
+
+    /// Was das Modell zu einer Datei erfährt, von der nur der Name bekannt ist (Daten des Prompts, deshalb deutsch).
+    static func nameOnlyNote(for status: FileStatus, path: String) -> String {
+        let reason: String
+        switch status {
+        case .cloudOnly: reason = "sie liegt nur in der Cloud und ist nicht heruntergeladen"
+        case .tooLarge: reason = "sie ist größer als die eingestellte Grenze"
+        case .noText: reason = "sie enthält keinen lesbaren Text"
+        case .failed: reason = "sie konnte nicht gelesen werden"
+        case .nameOnly, .indexed:
+            let fileExtension = (path as NSString).pathExtension
+            reason = DocumentKind(fileExtension: fileExtension) == .image
+                ? "es ist ein Bild ohne erkannten Text"
+                : "das Format .\(fileExtension.lowercased()) wird nicht gelesen"
+        }
+        return "Nur der Dateiname ist bekannt – der Inhalt wurde nicht gelesen (\(reason))."
+    }
+
     /// Dateiquellen neu durchnummerieren (1, 2, …) – z. B. nachdem Dateien vorangestellt wurden.
     static func renumbered(_ sources: [ChatSource]) -> [ChatSource] {
         sources.enumerated().map { offset, source in
             ChatSource(
                 number: offset + 1, path: source.path, location: source.location, text: source.text,
-                score: source.score, folder: source.folder, otherLocations: source.otherLocations
+                score: source.score, folder: source.folder, otherLocations: source.otherLocations,
+                unsearchedContent: source.unsearchedContent
             )
         }
     }

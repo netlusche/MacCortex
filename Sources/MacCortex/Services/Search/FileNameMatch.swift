@@ -60,14 +60,16 @@ enum FileNameMatch {
         words(in: (fileName as NSString).deletingPathExtension)
     }
 
-    /// Bewertung eines Dateinamens; nil, wenn weniger als die Hälfte der Suchwörter vorkommt.
-    /// `tolerant`: Suchwörter, bei denen Tippfehler zählen (siehe `unknownWords`).
-    static func score(query: [String], fileName: String, tolerant: Set<String> = []) -> Score? {
-        score(query: query, nameWords: nameWords(fileName), tolerant: tolerant)
+    /// Bewertung eines Dateinamens; nil, wenn weniger als die Hälfte der Suchwörter vorkommt
+    /// (mit `requiringHalf: false` genügt ein Wort). `tolerant`: Suchwörter, bei denen Tippfehler zählen.
+    static func score(query: [String], fileName: String, tolerant: Set<String> = [], requiringHalf: Bool = true) -> Score? {
+        score(query: query, nameWords: nameWords(fileName), tolerant: tolerant, requiringHalf: requiringHalf)
     }
 
     /// Wie `score(query:fileName:tolerant:)`, mit schon zerlegtem Namen (`nameWords`).
-    static func score(query: [String], nameWords name: [String], tolerant: Set<String> = []) -> Score? {
+    static func score(
+        query: [String], nameWords name: [String], tolerant: Set<String> = [], requiringHalf: Bool = true
+    ) -> Score? {
         guard !query.isEmpty, !name.isEmpty else { return nil }
         func hits(_ word: String, _ nameWord: String) -> Bool {
             matches(word, nameWord) || (tolerant.contains(word) && matchesWithTypo(word, nameWord))
@@ -75,12 +77,35 @@ enum FileNameMatch {
         let exact = query.filter { word in name.contains { matches(word, $0) } }
         let fuzzy = query.filter { word in !exact.contains(word) && tolerant.contains(word) && name.contains { hits(word, $0) } }
         let matchedQuery = exact.count + fuzzy.count
-        guard matchedQuery * 2 >= query.count, matchedQuery > 0 else { return nil }
+        guard matchedQuery > 0, !requiringHalf || matchedQuery * 2 >= query.count else { return nil }
         let coveredName = name.filter { nameWord in query.contains { hits($0, nameWord) } }.count
         return Score(
             matchedQueryWords: matchedQuery, queryWords: query.count, fuzzyQueryWords: fuzzy.count,
             coverage: Double(coveredName) / Double(name.count)
         )
+    }
+
+    // MARK: Chat
+
+    /// Wörter, die in Chatfragen fast immer vorkommen und über eine Datei nichts sagen („Wo liegt …“, „Ich suche …“).
+    static let chatFillers: Set<String> = [
+        "wo", "liegt", "liegen", "suche", "suchen", "finde", "finden", "findest", "etwas", "irgendwo", "bitte", "gerne",
+        "dokument", "dokumente", "dokumenten", "datei", "dateien", "ordner", "buch", "bucher", "ebook", "ueberall", "uberall",
+        "alle", "alles", "mir", "zeig", "zeige", "gib", "where", "find", "file", "files", "document", "documents", "book",
+        "folder", "show", "look", "looking", "something", "everywhere", "please", "all",
+        // Kurze Funktionswörter, die die allgemeinen Füllwörter nicht abdecken.
+        "in", "im", "an", "am", "es", "da", "so", "ob", "on", "my", "me", "is", "of", "to", "a", "i"
+    ]
+
+    /// Inhaltswörter einer Chatfrage – ohne Füllwörter.
+    static func chatQueryWords(_ question: String) -> [String] {
+        queryWords(question).filter { !chatFillers.contains($0) }
+    }
+
+    /// Passt der Name klar zur Chatfrage? Mindestens zwei Inhaltswörter und mindestens zwei Drittel der Frage.
+    /// Allgemeine Fragen („Was steht im Mietvertrag?“) und nur halb passende Namen holen so keine Dateien herein.
+    static func isChatMatch(_ score: Score) -> Bool {
+        score.matchedQueryWords >= 2 && score.matchedQueryWords * 3 >= score.queryWords * 2
     }
 
     /// Suchwörter, die in keinem der Wörter vorkommen – weder genau noch als Wortanfang. Nur bei ihnen

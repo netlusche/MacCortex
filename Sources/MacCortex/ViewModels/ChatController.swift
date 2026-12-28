@@ -494,7 +494,8 @@ final class ChatController {
             path: source.path,
             location: source.location,
             passageText: source.text,
-            terms: SnippetBuilder.terms(in: question(answeredBy: turnID) ?? "")
+            terms: SnippetBuilder.terms(in: question(answeredBy: turnID) ?? ""),
+            unsearchedContent: source.unsearchedContent
         )
     }
 
@@ -678,7 +679,9 @@ final class ChatController {
             let folders = try await service.retrieveFolders(for: folderQuestion, index: index)
             // Ortsfragen: die Datei aus dem passenden Ordner zuerst, falls die Suche sie nicht schon gefunden hat.
             let lead = await service.leadSources(paths: folders.leadFiles, excluding: files)
-            let sources = ChatPrompt.renumbered(lead + files) + folders.folders
+            // Dateien ohne gelesenen Inhalt, deren Name klar zur Frage passt (z. B. ein Bild ohne Text) – zuerst.
+            let names = try await service.nameSources(question: question, existing: lead + files)
+            let sources = ChatPrompt.renumbered(names.new + names.existing) + folders.folders
             guard !sources.isEmpty else {
                 let answer = ChatPrompt.noSourcesAnswer(in: service.scope.scope)
                 update(turnID, in: chatID) {

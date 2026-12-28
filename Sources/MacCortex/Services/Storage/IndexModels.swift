@@ -1,7 +1,7 @@
 import Foundation
 
 /// Ergebnis der Verarbeitung einer Datei.
-enum FileStatus: String, Sendable, CaseIterable {
+enum FileStatus: String, Sendable, CaseIterable, Codable {
     case indexed
     case noText = "no_text"
     case failed

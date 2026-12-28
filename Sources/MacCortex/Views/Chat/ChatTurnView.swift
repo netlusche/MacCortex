@@ -321,6 +321,13 @@ private struct SourceFileGroup: View {
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                             .truncationMode(.middle)
+                        // Nur über den Namen dazugekommen – der Inhalt ist nicht gelesen.
+                        if let status = first.unsearchedContent {
+                            Text(NameOnlyNote.text(for: status))
+                                .font(.badge)
+                                .foregroundStyle(.tertiary)
+                                .lineLimit(1)
+                        }
                     }
                 }
                 .contentShape(Rectangle())
@@ -365,8 +372,9 @@ private struct SourceFileGroup: View {
                 search.showSimilar(to: first.path)
                 coordinator.show(.search)
             }
+            .disabled(first.unsearchedContent != nil)
             // Alben und Filme gehören nicht in Mappen – dann auch kein Trennstrich.
-            if !media.isMediaProfile(first.path) {
+            if !media.isMediaProfile(first.path), first.unsearchedContent == nil {
                 Divider()
                 AddToCollectionMenu(
                     document: CollectionDocument(path: first.path, location: first.location, passage: first.text),

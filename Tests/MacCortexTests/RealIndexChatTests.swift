@@ -77,13 +77,16 @@ struct RealIndexChatTests {
                 let folderStart = Date()
                 let retrieval = try await chat.retrieveFolders(for: folderQuestion, index: index)
                 let lead = await chat.leadSources(paths: retrieval.leadFiles, excluding: files)
+                let names = try await chat.nameSources(question: question, existing: lead + files)
                 let folders = retrieval.folders
-                let sources = ChatPrompt.renumbered(lead + files) + folders
+                let sources = ChatPrompt.renumbered(names.new + names.existing) + folders
                 print("\n=== \(question)\(found.isFollowUp ? "   (Folgefrage)" : "")")
                 print("  Absicht: \(folderQuestion.intent) · Thema: „\(folderQuestion.topic)“ · Notfall: \(folderQuestion.isEmergency)"
                       + " · Ordnersuche \(String(format: "%.1f", Date().timeIntervalSince(folderStart))) s")
                 for source in sources where !source.isFolder {
-                    print("  [\(source.number)] \(source.fileName) · \(chat.roots.displayFolder(ofFile: source.path))")
+                    let mark = source.unsearchedContent != nil ? " (nur Name)" : ""
+                    let copies = source.otherLocations.map { $0.isEmpty ? "" : " +\($0.count) Orte" } ?? ""
+                    print("  [\(source.number)] \(source.fileName)\(mark)\(copies) · \(chat.roots.displayFolder(ofFile: source.path))")
                 }
                 for source in folders {
                     if let info = source.folder { print("  " + ChatPrompt.folderBlock(source, info, roots: chat.roots).replacingOccurrences(of: "\n", with: "\n      ")) }
