@@ -6,6 +6,9 @@ import Foundation
 /// Ganz nach oben rückt eine Datei nur bei einer klaren Namenssuche: mindestens zwei Wörter, alle im Namen,
 /// und sie decken einen großen Teil des Namens ab („PSM II Cheat Sheet“ → „PSM II Cheat Sheet - 2017er Guide.png“).
 /// Bei „Rechnung“ entscheidet dagegen der Inhalt; passende Namen bekommen nur Pluspunkte.
+///
+/// Tippfehler („Sheat“, „Rechnug“) werden toleriert – aber nur bei Suchwörtern, die in keinem Dateinamen
+/// vorkommen. Ein richtig geschriebenes Wort bleibt exakt: „Vertrag“ findet nicht „Vortrag“.
 enum FileNameMatch {
     /// Ganz oben höchstens so viele Dateien.
     static let maxPinned = 2
@@ -20,6 +23,8 @@ enum FileNameMatch {
         /// Suchwörter, die im Namen vorkommen.
         let matchedQueryWords: Int
         let queryWords: Int
+        /// Davon nur mit Tippfehler-Toleranz gefunden – genaue Treffer stehen davor.
+        var fuzzyQueryWords = 0
         /// Anteil der Wörter im Namen, die ein Suchwort trifft.
         let coverage: Double
 
@@ -56,17 +61,74 @@ enum FileNameMatch {
     }
 
     /// Bewertung eines Dateinamens; nil, wenn weniger als die Hälfte der Suchwörter vorkommt.
-    static func score(query: [String], fileName: String) -> Score? {
-        guard !query.isEmpty else { return nil }
-        let name = nameWords(fileName)
-        guard !name.isEmpty else { return nil }
-        let matchedQuery = query.filter { word in name.contains { matches(word, $0) } }.count
+    /// `tolerant`: Suchwörter, bei denen Tippfehler zählen (siehe `unknownWords`).
+    static func score(query: [String], fileName: String, tolerant: Set<String> = []) -> Score? {
+        score(query: query, nameWords: nameWords(fileName), tolerant: tolerant)
+    }
+
+    /// Wie `score(query:fileName:tolerant:)`, mit schon zerlegtem Namen (`nameWords`).
+    static func score(query: [String], nameWords name: [String], tolerant: Set<String> = []) -> Score? {
+        guard !query.isEmpty, !name.isEmpty else { return nil }
+        func hits(_ word: String, _ nameWord: String) -> Bool {
+            matches(word, nameWord) || (tolerant.contains(word) && matchesWithTypo(word, nameWord))
+        }
+        let exact = query.filter { word in name.contains { matches(word, $0) } }
+        let fuzzy = query.filter { word in !exact.contains(word) && tolerant.contains(word) && name.contains { hits(word, $0) } }
+        let matchedQuery = exact.count + fuzzy.count
         guard matchedQuery * 2 >= query.count, matchedQuery > 0 else { return nil }
-        let coveredName = name.filter { nameWord in query.contains { matches($0, nameWord) } }.count
+        let coveredName = name.filter { nameWord in query.contains { hits($0, nameWord) } }.count
         return Score(
-            matchedQueryWords: matchedQuery, queryWords: query.count,
+            matchedQueryWords: matchedQuery, queryWords: query.count, fuzzyQueryWords: fuzzy.count,
             coverage: Double(coveredName) / Double(name.count)
         )
+    }
+
+    /// Suchwörter, die in keinem der Wörter vorkommen – weder genau noch als Wortanfang. Nur bei ihnen
+    /// zählen Tippfehler.
+    static func unknownWords(_ query: [String], vocabulary: Set<String>) -> Set<String> {
+        Set(query.filter { word in
+            allowedErrors(word) > 0 && !vocabulary.contains(word) && !vocabulary.contains { $0.hasPrefix(word) }
+        })
+    }
+
+    /// Erlaubte Tippfehler: ab 5 Buchstaben einer, ab 9 zwei; Zahlen und kürzere Wörter nur genau.
+    static func allowedErrors(_ word: String) -> Int {
+        if word.allSatisfy(\.isNumber) || word.count < 5 { return 0 }
+        return word.count < 9 ? 1 : 2
+    }
+
+    /// Gleicher erster Buchstabe und höchstens `allowedErrors` Fehler – gegen das ganze Wort oder seinen Anfang
+    /// gleicher Länge (zusammengesetzte Wörter: „Versicherrung“ → „Versicherungsschein“).
+    static func matchesWithTypo(_ queryWord: String, _ nameWord: String) -> Bool {
+        let limit = allowedErrors(queryWord)
+        guard limit > 0, queryWord.first == nameWord.first, !nameWord.allSatisfy(\.isNumber) else { return false }
+        let query = Array(queryWord), name = Array(nameWord)
+        if editDistance(query, name, limit: limit) <= limit { return true }
+        return name.count > query.count && editDistance(query, Array(name.prefix(query.count)), limit: limit) <= limit
+    }
+
+    /// Abstand nach Damerau-Levenshtein (vertauschte Nachbarn zählen als ein Fehler); bricht ab, sobald `limit`
+    /// sicher überschritten ist, und liefert dann `limit + 1`.
+    static func editDistance(_ a: [Character], _ b: [Character], limit: Int) -> Int {
+        guard abs(a.count - b.count) <= limit else { return limit + 1 }
+        if a.isEmpty || b.isEmpty { return max(a.count, b.count) }
+        var previous2 = [Int](repeating: 0, count: b.count + 1)
+        var previous = Array(0...b.count)
+        var current = [Int](repeating: 0, count: b.count + 1)
+        for i in 1...a.count {
+            current[0] = i
+            var rowMinimum = current[0]
+            for j in 1...b.count {
+                let cost = a[i - 1] == b[j - 1] ? 0 : 1
+                var value = min(previous[j] + 1, current[j - 1] + 1, previous[j - 1] + cost)
+                if i > 1, j > 1, a[i - 1] == b[j - 2], a[i - 2] == b[j - 1] { value = min(value, previous2[j - 2] + 1) }
+                current[j] = value
+                rowMinimum = min(rowMinimum, value)
+            }
+            if rowMinimum > limit { return limit + 1 }
+            (previous2, previous, current) = (previous, current, previous2)
+        }
+        return previous[b.count]
     }
 
     /// Kurze Wörter („II“, „QS“) nur exakt, längere auch als Wortanfang („Sheet“ → „Sheets“).
@@ -81,6 +143,7 @@ enum FileNameMatch {
             if a.score.matchedQueryWords != b.score.matchedQueryWords {
                 return a.score.matchedQueryWords > b.score.matchedQueryWords
             }
+            if a.score.fuzzyQueryWords != b.score.fuzzyQueryWords { return a.score.fuzzyQueryWords < b.score.fuzzyQueryWords }
             if abs(a.score.coverage - b.score.coverage) > 1e-9 { return a.score.coverage > b.score.coverage }
             if a.mtime != b.mtime { return a.mtime > b.mtime }
             return a.path < b.path

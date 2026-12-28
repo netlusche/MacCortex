@@ -53,6 +53,59 @@ struct FileNameSearchTests {
         #expect(FileNameMatch.score(query: ["psm", "agile", "budget", "plan"], fileName: "PSM.png") == nil)
     }
 
+    // MARK: Tippfehler
+
+    private let vocabulary: Set<String> = ["psm", "ii", "cheat", "sheet", "2017er", "guide", "vertrag", "vortrag", "konto",
+                                           "kontakt", "versicherungsschein", "rechnung", "2024"]
+
+    @Test func typosCountOnlyForWordsThatNoFileNameContains() {
+        let unknown = FileNameMatch.unknownWords(["sheat", "vertrag", "konto", "rechnug", "versich", "ii", "2025"], vocabulary: vocabulary)
+        // „versich“ ist Wortanfang, „ii“ zu kurz, „2025“ eine Zahl – nur echte Unbekannte bleiben.
+        #expect(unknown == ["sheat", "rechnug"])
+    }
+
+    @Test func recognizesTyposButNotOtherRealWords() {
+        #expect(FileNameMatch.matchesWithTypo("sheat", "sheet"))
+        #expect(FileNameMatch.matchesWithTypo("rechnug", "rechnungen"))
+        #expect(FileNameMatch.matchesWithTypo("lebenslauff", "lebenslauf"))
+        #expect(FileNameMatch.matchesWithTypo("versicherrung", "versicherungsschein"))
+        #expect(FileNameMatch.matchesWithTypo("kanbna", "kanban")) // vertauschte Buchstaben
+        // Anderer Anfangsbuchstabe, zu kurz, Zahlen: nie.
+        #expect(!FileNameMatch.matchesWithTypo("sheat", "wheat"))
+        #expect(!FileNameMatch.matchesWithTypo("plan", "plon"))
+        #expect(!FileNameMatch.matchesWithTypo("20245", "20246"))
+        #expect(!FileNameMatch.matchesWithTypo("sheat", "shop"))
+    }
+
+    @Test func correctlySpelledWordsStayExact() throws {
+        let tolerant = FileNameMatch.unknownWords(["vertrag"], vocabulary: vocabulary)
+        #expect(FileNameMatch.score(query: ["vertrag"], fileName: "Vortrag Agile.pptx", tolerant: tolerant) == nil)
+        #expect(try #require(FileNameMatch.score(query: ["vertrag"], fileName: "Vertrag 2024.pdf", tolerant: tolerant)).matchesAll)
+    }
+
+    @Test func aTypoStillPinsButExactMatchesComeFirst() throws {
+        let query = FileNameMatch.queryWords("PSM II Cheat Sheat")
+        let tolerant = FileNameMatch.unknownWords(query, vocabulary: vocabulary)
+        let name = "PSM II Cheat Sheet - 2017er Guide.png"
+        let typo = try #require(FileNameMatch.score(query: query, fileName: name, tolerant: tolerant))
+        #expect(typo.matchesAll)
+        #expect(typo.fuzzyQueryWords == 1)
+        #expect(typo.isPinned)
+
+        let exact = try #require(FileNameMatch.score(query: ["psm", "ii", "cheat", "sheat"], fileName: "PSM II Cheat Sheat.png"))
+        let hits = [
+            FileNameMatch.Hit(path: "/a/" + name, size: 1, mtime: 2, status: .indexed, hasChunks: true, score: typo),
+            FileNameMatch.Hit(path: "/b/PSM II Cheat Sheat.png", size: 1, mtime: 1, status: .nameOnly, hasChunks: false, score: exact)
+        ]
+        #expect(FileNameMatch.ranked(hits).map(\.path) == ["/b/PSM II Cheat Sheat.png", "/a/" + name])
+    }
+
+    @Test func editDistanceStopsEarly() {
+        #expect(FileNameMatch.editDistance(Array("sheat"), Array("sheet"), limit: 1) == 1)
+        #expect(FileNameMatch.editDistance(Array("abcd"), Array("badc"), limit: 2) == 2)
+        #expect(FileNameMatch.editDistance(Array("sheat"), Array("xxxxx"), limit: 1) == 2)
+    }
+
     @Test func shortWordsMatchExactlyLongerOnesAsPrefix() {
         #expect(FileNameMatch.matches("ii", "ii"))
         #expect(!FileNameMatch.matches("ii", "iii"))
@@ -125,6 +178,10 @@ struct FileNameSearchTests {
         // Unverändert: nichts zu tun.
         summary = try await pipeline.run(configuration: configuration, embedder: embedder) { _ in }
         #expect(!summary.changedAnything)
+
+        // Mit Tippfehler: „Sheat“ kommt in keinem Dateinamen vor, „Sheet“ wird gefunden.
+        let typo = try await store.fileNameHits(query: FileNameMatch.queryWords("PSM Cheat Sheat"), filter: .none)
+        #expect(typo.map { ($0.path as NSString).lastPathComponent } == [image.lastPathComponent])
 
         // Auffindbar über den Namen, auch mit Ordnerfilter – nicht außerhalb des Ordners.
         let words = FileNameMatch.queryWords("PSM II Cheat Sheet")

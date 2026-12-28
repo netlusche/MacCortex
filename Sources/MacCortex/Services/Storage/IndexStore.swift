@@ -282,18 +282,25 @@ actor IndexStore {
             WHERE \(conditions.joined(separator: " AND "))
             """)
         try statement.bind(clause.values)
-        var hits: [FileNameMatch.Hit] = []
+        var rows: [(path: String, size: Int64, mtime: Double, status: FileStatus, hasChunks: Bool, words: [String])] = []
+        var vocabulary = Set<String>()
         while try statement.step() {
-            guard let path = statement.text(0),
-                  let score = FileNameMatch.score(query: words, fileName: (path as NSString).lastPathComponent)
-            else { continue }
-            hits.append(FileNameMatch.Hit(
-                path: path, size: statement.int64(1), mtime: statement.double(2),
-                status: FileStatus(rawValue: statement.text(3) ?? "") ?? .failed,
-                hasChunks: statement.int(4) > 0, score: score
+            guard let path = statement.text(0) else { continue }
+            let nameWords = FileNameMatch.nameWords((path as NSString).lastPathComponent)
+            rows.append((
+                path, statement.int64(1), statement.double(2),
+                FileStatus(rawValue: statement.text(3) ?? "") ?? .failed, statement.int(4) > 0, nameWords
             ))
+            vocabulary.formUnion(nameWords)
         }
-        return hits
+        // Tippfehler nur bei Suchwörtern, die in keinem Dateinamen des Suchbereichs vorkommen.
+        let tolerant = FileNameMatch.unknownWords(words, vocabulary: vocabulary)
+        return rows.compactMap { row in
+            FileNameMatch.score(query: words, nameWords: row.words, tolerant: tolerant)
+                .map { FileNameMatch.Hit(
+                    path: row.path, size: row.size, mtime: row.mtime, status: row.status, hasChunks: row.hasChunks, score: $0
+                ) }
+        }
     }
 
     /// SQL-Bedingungen (je eine geklammert, mit UND zu verknüpfen) für Ordner, Endungen und Zeitraum über `files f`.
