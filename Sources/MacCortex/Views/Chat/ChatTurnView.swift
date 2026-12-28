@@ -528,27 +528,20 @@ private struct MusicSourceList: View {
     var body: some View {
         if !selection.albums.isEmpty {
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
-                    HStack(spacing: 6) {
-                        Text("From Your Collection")
-                            .font(.detail.weight(.semibold))
-                        Text(summary)
-                            .font(.detail)
-                            .help(kind == .film
-                                  ? String(localized: "These films were offered to the model: \(offeredCount) of \(matchCount) films in your collection that match the question.")
-                                  : String(localized: "These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question."))
-                    }
-                    .foregroundStyle(.secondary)
+                MediaListHeader(
+                    title: "From Your Collection", summary: summary,
+                    help: kind == .film
+                        ? String(localized: "These films were offered to the model: \(offeredCount) of \(matchCount) films in your collection that match the question.")
+                        : String(localized: "These albums were offered to the model: \(offeredCount) of \(matchCount) albums in your collection that match the question.")
+                ) {
                     // Nur genannte Alben, nicht ganze Bestandslisten.
                     if canSave, kind == .album, selection.isCited, selection.albums.count <= MusicPlaylistBuilder.maxAlbums {
-                        Spacer(minLength: 8)
                         SaveAsPlaylistButton(
                             turnID: turnID, content: .albums(selection.albums.map(\.number)), sources: selection.albums
                         )
                     }
                     // Filme: die genannten – bei einer Auflistung ohne Zitat alle gezeigten.
                     if canSave, kind == .film, selection.albums.count <= FilmCollectionBuilder.maxFilms {
-                        Spacer(minLength: 8)
                         SaveAsFilmCollectionButton(turnID: turnID, sources: selection.albums)
                     }
                 }
@@ -592,6 +585,51 @@ private struct MusicSourceList: View {
     }
 }
 
+/// Kopfzeile einer Medienliste unter einer Antwort: in einer Zeile, wenn sie hineinpasst – sonst oben der Titel mit
+/// dem Knopf, darunter die Zählung. Kein Teil bricht mitten im Text um; zu Langes wird mit „…“ gekürzt.
+private struct MediaListHeader<Accessory: View>: View {
+    let title: LocalizedStringKey
+    /// „· ausgewählt aus 157 passenden Filmen“ – in der zweizeiligen Fassung ohne den Punkt vorne.
+    let summary: String
+    var help: String?
+    @ViewBuilder let accessory: () -> Accessory
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                titleText
+                summaryText(summary)
+                Spacer(minLength: 8)
+                accessory()
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 6) {
+                    titleText
+                    Spacer(minLength: 8)
+                    accessory()
+                }
+                summaryText(summary.hasPrefix("· ") ? String(summary.dropFirst(2)) : summary)
+            }
+        }
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .font(.detail.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+    }
+
+    private func summaryText(_ text: String) -> some View {
+        Text(text)
+            .font(.detail)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .help(help ?? text)
+    }
+}
+
 /// Songs aus einer Antwort auf eine Songfrage – mit Cover und ▶︎ für den einzelnen Song. Findet sich kein Song,
 /// kommen die Alben wie bei anderen Musikfragen. Die Titel stehen schon in den Quellen (Titellisten): Die Liste
 /// erscheint sofort, Cover und Abspielen lädt jede Zeile selbst nach.
@@ -630,15 +668,10 @@ private struct MusicSongSection: View {
 
     private func songList(_ songs: [MusicSongMatcher.Song]) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 6) {
-                HStack(spacing: 6) {
-                    Text("Songs From Your Collection")
-                        .font(.detail.weight(.semibold))
-                    Text(songs.count == 1 ? "· 1 song" : "· \(songs.count) songs")
-                        .font(.detail)
-                }
-                .foregroundStyle(.secondary)
-                Spacer(minLength: 8)
+            MediaListHeader(
+                title: "Songs From Your Collection",
+                summary: songs.count == 1 ? String(localized: "· 1 song") : String(localized: "· \(songs.count) songs")
+            ) {
                 SaveAsPlaylistButton(turnID: turnID, content: .songs(songs), sources: sources)
             }
             LazyVStack(alignment: .leading, spacing: 6) {
