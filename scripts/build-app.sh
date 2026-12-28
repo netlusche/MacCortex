@@ -7,8 +7,9 @@
 #   scripts/build-app.sh --install  # bauen und installieren (für „Beim Anmelden starten“): ersetzt die
 #                                   # vorhandene App in /Applications (z. B. aus dem DMG), sonst ~/Applications
 #
-# Signatur: mit der Identität „MacCortex Local Signing“ (siehe scripts/create-signing-identity.sh),
-# andernfalls ad hoc. Eine andere Identität (z. B. später die Developer ID) über MACCORTEX_SIGN_IDENTITY.
+# Signatur, in dieser Reihenfolge: die Identität aus MACCORTEX_SIGN_IDENTITY (z. B. später die Developer ID),
+# sonst ein gültiges „Apple Development“-Zertifikat, sonst „MacCortex Local Signing“
+# (siehe scripts/create-signing-identity.sh), andernfalls ad hoc.
 # Die App wird OHNE Entitlements ausgeliefert, d. h. ohne App-Sandbox.
 
 set -euo pipefail
@@ -56,7 +57,11 @@ for bundle in "$BIN_DIR"/*.bundle(N); do
   cp -R "$bundle" "$APP_DIR/Contents/Resources/"
 done
 
-SIGN_IDENTITY="${MACCORTEX_SIGN_IDENTITY:-MacCortex Local Signing}"
+# Ein gültiges „Apple Development“-Zertifikat (kostenlos über die Apple-ID in Xcode) hat Vorrang:
+# Über seine Team-ID erkennt der Schlüsselbund die App nach jedem Neubau wieder – ohne Kennwort-Abfrage.
+APPLE_DEV_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+  | sed -n 's/.*"\(Apple Development: .*\)"$/\1/p' | head -n 1 || true)"
+SIGN_IDENTITY="${MACCORTEX_SIGN_IDENTITY:-${APPLE_DEV_IDENTITY:-MacCortex Local Signing}}"
 if security find-identity -p codesigning 2>/dev/null | grep -qF "\"$SIGN_IDENTITY\""; then
   echo "▸ Signieren mit „$SIGN_IDENTITY“ (ohne Sandbox) …"
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$APP_DIR"
