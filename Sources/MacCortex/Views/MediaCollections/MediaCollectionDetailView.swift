@@ -259,7 +259,7 @@ private struct MediaCollectionEntryRow: View {
         }
         if candidate.kind == .films {
             var parts: [String] = []
-            if let genres = hit?.details.film?.genres, !genres.isEmpty { parts.append(genres.prefix(3).joined(separator: ", ")) }
+            if let genres = hit?.details.film?.localizedGenres(), !genres.isEmpty { parts.append(genres.prefix(3).joined(separator: ", ")) }
             if let minutes = hit?.details.film?.runtime ?? hit?.summary.duration.map({ Int($0 / 60) }), minutes > 0 {
                 parts.append(Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
             }

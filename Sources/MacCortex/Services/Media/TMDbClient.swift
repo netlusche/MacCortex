@@ -28,6 +28,38 @@ struct TMDbMovie: Sendable, Equatable, Codable {
     var director: String?
     var cast: [String]
     var posterPath: String?
+    /// Handlung auf Englisch (aus den Übersetzungen); fehlt bei Angaben, die vor Version 2 geladen wurden.
+    var englishOverview: String? = nil
+
+    /// Handlung in der Sprache der App – sonst in der anderen Sprache, lieber etwas als nichts.
+    func localizedOverview(language: String = AppLanguage.running) -> String? {
+        language == "de" ? (overview ?? englishOverview) : (englishOverview ?? overview)
+    }
+
+    /// Genres in der Sprache der App. Gespeichert (und intern verglichen) werden die deutschen Namen von TMDb.
+    func localizedGenres(language: String = AppLanguage.running) -> [String] {
+        language == "de" ? genres : genres.map(TMDbGenre.english)
+    }
+}
+
+/// Die Genres von TMDb: gespeichert mit ihren deutschen Namen, für die englische Oberfläche übersetzt.
+enum TMDbGenre {
+    static let englishNames: [String: String] = [
+        "Abenteuer": "Adventure", "Action": "Action", "Animation": "Animation", "Dokumentarfilm": "Documentary",
+        "Drama": "Drama", "Familie": "Family", "Fantasy": "Fantasy", "Historie": "History", "Horror": "Horror",
+        "Komödie": "Comedy", "Kriegsfilm": "War", "Krimi": "Crime", "Liebesfilm": "Romance", "Musik": "Music",
+        "Mystery": "Mystery", "Science Fiction": "Science Fiction", "TV-Film": "TV Movie", "Thriller": "Thriller",
+        "Western": "Western"
+    ]
+
+    /// Ein unbekanntes Genre bleibt, wie es ist.
+    static func english(_ german: String) -> String { englishNames[german] ?? german }
+
+    /// „Komödie, Krimi“ → „Comedy, Crime“ in der englischen Oberfläche.
+    static func localizedList(_ list: String, language: String = AppLanguage.running) -> String {
+        guard language != "de" else { return list }
+        return list.components(separatedBy: ", ").map(english).joined(separator: ", ")
+    }
 }
 
 enum TMDbError: LocalizedError, Equatable {
@@ -173,7 +205,8 @@ struct TMDbClient: Sendable {
             .first?.data
         let englishTitle = english?.title.flatMap { $0.isEmpty ? nil : $0 }
             ?? (movie.original_language == "en" ? movie.original_title : nil)
-        let overview = movie.overview.flatMap { $0.isEmpty ? nil : $0 } ?? english?.overview.flatMap { $0.isEmpty ? nil : $0 }
+        let englishOverview = english?.overview.flatMap { $0.isEmpty ? nil : $0 }
+        let overview = movie.overview.flatMap { $0.isEmpty ? nil : $0 } ?? englishOverview
         let cast = (movie.credits?.cast ?? []).sorted { ($0.order ?? 99) < ($1.order ?? 99) }.prefix(5).map(\.name)
         return TMDbMovie(
             id: movie.id, title: movie.title ?? movie.original_title ?? "", englishTitle: englishTitle,
@@ -182,7 +215,7 @@ struct TMDbClient: Sendable {
             overview: overview, runtime: movie.runtime.flatMap { $0 > 0 ? $0 : nil },
             rating: movie.vote_average.flatMap { $0 > 0 ? $0 : nil },
             director: movie.credits?.crew?.first { $0.job == "Director" }?.name, cast: Array(cast),
-            posterPath: movie.poster_path
+            posterPath: movie.poster_path, englishOverview: englishOverview
         )
     }
 }

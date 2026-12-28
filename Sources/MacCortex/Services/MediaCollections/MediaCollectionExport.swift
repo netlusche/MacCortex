@@ -107,7 +107,7 @@ enum MediaCollectionExport {
                 let film = item.hit?.details.film
                 rows.append([
                     String(index + 1), candidate.title, candidate.year.map(String.init) ?? "",
-                    film?.genres.joined(separator: ", ") ?? "", runtimeMinutes(item).map(String.init) ?? "",
+                    film?.localizedGenres().joined(separator: ", ") ?? "", runtimeMinutes(item).map(String.init) ?? "",
                     film?.director ?? "", version?.label ?? "", version?.primary.path ?? ""
                 ])
             }
@@ -150,11 +150,11 @@ enum MediaCollectionExport {
                 lines.append("<p class=\"file\">\(escape(title))</p>")
                 let film = item.hit?.details.film
                 var facts: [String] = []
-                if let genres = film?.genres, !genres.isEmpty { facts.append(genres.prefix(3).joined(separator: ", ")) }
+                if let genres = film?.localizedGenres(), !genres.isEmpty { facts.append(genres.prefix(3).joined(separator: ", ")) }
                 if let minutes = runtimeMinutes(item) { facts.append(String(localized: "\(minutes) min")) }
                 if let director = film?.director { facts.append(String(localized: "Director: \(director)")) }
                 if !facts.isEmpty { lines.append("<p>\(escape(facts.joined(separator: " · ")))</p>") }
-                if let overview = film?.overview, !overview.isEmpty {
+                if let overview = film?.localizedOverview(), !overview.isEmpty {
                     lines.append("<p class=\"overview\">\(escape(overview))</p>")
                 }
             }

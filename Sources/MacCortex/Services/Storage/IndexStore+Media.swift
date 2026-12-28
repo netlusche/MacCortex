@@ -374,6 +374,23 @@ extension IndexStore {
             """).run([.int(Int64(movie.id)), .text(json), .optionalText(posterFile), .double(Date().timeIntervalSince1970)])
     }
 
+    /// Stand der gespeicherten Filmangaben. 2: mit englischer Handlung (`TMDbMovie.englishOverview`).
+    static let filmDetailsVersion = 2
+
+    /// Filme, deren Angaben mit einem älteren Stand geladen wurden – leer, wenn alle aktuell sind.
+    func tmdbMoviesNeedingRefresh() throws -> [Int] {
+        guard try meta(.filmDetailsVersion).flatMap(Int.init) ?? 1 < Self.filmDetailsVersion else { return [] }
+        let statement = try database.prepare("SELECT tmdb_id FROM media_tmdb_movies ORDER BY tmdb_id")
+        try statement.bind([])
+        var ids: [Int] = []
+        while try statement.step() { ids.append(statement.int(0)) }
+        return ids
+    }
+
+    func markTMDbMoviesRefreshed() throws {
+        try setMeta(.filmDetailsVersion, String(Self.filmDetailsVersion))
+    }
+
     func tmdbMovie(id: Int) throws -> TMDbMovie? {
         let statement = try database.prepare("SELECT data FROM media_tmdb_movies WHERE tmdb_id = ?")
         try statement.bind([.int(Int64(id))])

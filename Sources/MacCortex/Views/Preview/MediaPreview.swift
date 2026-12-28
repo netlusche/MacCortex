@@ -75,7 +75,7 @@ struct MediaPreview: View {
             }
             if let director = film.director { detailLine("Directed by:", director) }
             if !film.cast.isEmpty { detailLine("Starring:", film.cast.joined(separator: ", ")) }
-            if let overview = film.overview {
+            if let overview = film.localizedOverview() {
                 Text(overview)
                     .font(.hint)
                     .fixedSize(horizontal: false, vertical: true)

@@ -69,6 +69,8 @@ struct FilmEnrichment: Sendable {
         var review = 0
         var notFound = 0
         var failed = 0
+        /// Neu geladene Angaben bereits zugeordneter Filme (nach einem neuen Stand, z. B. englische Handlung).
+        var refreshed = 0
     }
 
     let store: IndexStore
@@ -81,8 +83,9 @@ struct FilmEnrichment: Sendable {
     /// Sucht alle Filme, die noch keine Zuordnung haben, und führt danach gleiche Filme zusammen.
     func run(progress: @Sendable (Int, Int) async -> Void) async throws -> Summary {
         try await store.resetNotFoundFilmLinksIfNeeded()
-        let pending = try await store.filmNamesWithoutLink()
         var summary = Summary()
+        summary.refreshed = try await refreshStoredMovies(progress: progress)
+        let pending = try await store.filmNamesWithoutLink()
         for (index, film) in pending.enumerated() {
             await gate.waitIfPaused()
             try Task.checkCancellation()
@@ -129,6 +132,20 @@ struct FilmEnrichment: Sendable {
     /// Unsichere Zuordnung bestätigen.
     func confirm(itemID: Int64, tmdbID: Int) async throws {
         try await correct(itemID: itemID, tmdbID: tmdbID)
+    }
+
+    /// Einmal je neuem Stand der Filmangaben: alle gespeicherten Filme neu laden (Poster bleiben).
+    /// Scheitert ein Abruf, bleibt der alte Stand vermerkt – der nächste Lauf versucht es erneut.
+    func refreshStoredMovies(progress: @Sendable (Int, Int) async -> Void) async throws -> Int {
+        let outdated = try await store.tmdbMoviesNeedingRefresh()
+        for (index, id) in outdated.enumerated() {
+            await gate.waitIfPaused()
+            try Task.checkCancellation()
+            await progress(index, outdated.count)
+            try await store.saveTMDbMovie(try await client.movie(id: id), posterFile: nil)
+        }
+        try await store.markTMDbMoviesRefreshed()
+        return outdated.count
     }
 
     /// Angaben und Poster laden, falls noch nicht gespeichert.

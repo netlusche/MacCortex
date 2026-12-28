@@ -93,4 +93,6 @@ enum IndexMetaKey: String {
     case mediaGroupingVersion = "media_grouping_version"
     /// Stand der TMDb-Suche (2: Titel mit Umlauten werden in üblicher Form gesucht – „nicht gefunden“ einmal neu).
     case filmSearchVersion = "film_search_version"
+    /// Stand der gespeicherten Filmangaben (2: mit englischer Handlung) – steigt er, werden alle einmal neu geladen.
+    case filmDetailsVersion = "film_details_version"
 }

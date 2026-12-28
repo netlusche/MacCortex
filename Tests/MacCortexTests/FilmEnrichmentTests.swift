@@ -215,7 +215,8 @@ struct FilmEnrichmentTests {
         #expect(text.contains("Ridley Scott"))
         #expect(text.contains("Sigourney Weaver"))
         #expect(text.contains("Horror, Science Fiction"))
-        #expect(text.contains("Die Besatzung der Nostromo"))
+        // Die Handlung steht in der Sprache der App (im Testlauf meist Englisch).
+        #expect(text.contains(AppLanguage.running == "de" ? "Die Besatzung der Nostromo" : "The crew"))
 
         // Von Hand „Keiner davon“: die Fassungen werden wieder getrennte Einträge ohne Angaben.
         try await enrichment.correct(itemID: itemID, tmdbID: nil)

@@ -127,7 +127,7 @@ enum MediaProfile {
         if let film {
             summary.title = displayTitle(film)
             summary.year = film.year ?? summary.year
-            if !film.genres.isEmpty { summary.genre = film.genres.joined(separator: ", ") }
+            if !film.genres.isEmpty { summary.genre = film.localizedGenres().joined(separator: ", ") }
             summary.duration = versions.lazy.compactMap(\.duration).first ?? film.runtime.map { Double($0 * 60) }
             return summary
         }
@@ -237,7 +237,7 @@ enum MediaProfile {
             film?.rating.map { String(localized: "Rating") + " " + $0.formatted(.number.precision(.fractionLength(1))) }
         ])
         if !details.isEmpty { lines.append(details) }
-        if let overview = film?.overview {
+        if let overview = film?.localizedOverview() {
             lines.append(String(localized: "Plot:") + " " + String(overview.prefix(900)))
         }
         lines.append(String(localized: "Versions:") + " " + ordered.map { version in

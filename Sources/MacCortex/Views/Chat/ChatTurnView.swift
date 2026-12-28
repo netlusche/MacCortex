@@ -843,7 +843,7 @@ private struct MusicSourceRow: View {
         guard kind == .film else { return Text(MusicSongSection.albumLine(of: source)) }
         let line = FilmPrompt.titleAndGenres(of: source)
         guard let genres = line.genres else { return Text(line.title) }
-        return Text(line.title) + Text(verbatim: " · " + genres).foregroundStyle(.secondary)
+        return Text(line.title) + Text(verbatim: " · " + TMDbGenre.localizedList(genres)).foregroundStyle(.secondary)
     }
 
     var body: some View {
