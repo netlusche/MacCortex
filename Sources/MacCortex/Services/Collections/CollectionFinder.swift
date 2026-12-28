@@ -133,7 +133,7 @@ struct CollectionFinder: Sendable {
                 isKeywordMatch: keywordMatch.contains(path)
             ))
         }
-        return candidates
+        return candidates.map { $0.preferringLocalCopy() }
     }
 }
 

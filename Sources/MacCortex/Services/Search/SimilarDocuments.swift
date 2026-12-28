@@ -53,10 +53,9 @@ struct SimilarDocumentFinder: Sendable {
         )
         let shownIDs = ranked.flatMap { $0.chunkIDs.prefix(1 + extraPassages) }
         let details = try await store.chunkDetails(ids: shownIDs)
-        let dates = try await store.modificationDates(paths: ranked.map(\.path))
         let themeScore = Dictionary(themeHits.map { ($0.chunkID, $0.score) }, uniquingKeysWith: { first, _ in first })
 
-        return ranked.compactMap { candidate in
+        let results: [DocumentResult] = ranked.compactMap { candidate in
             let passages = candidate.chunkIDs.prefix(1 + extraPassages).compactMap { id -> SearchPassage? in
                 guard let detail = details[id] else { return nil }
                 return SearchPassage(id: id, location: detail.location, text: detail.text, score: themeScore[id] ?? candidate.score)
@@ -64,10 +63,16 @@ struct SimilarDocumentFinder: Sendable {
             guard let first = passages.first else { return nil }
             // Die Relevanz der Zeile ist die Ähnlichkeit des Dokuments, nicht die des einzelnen Abschnitts.
             let best = SearchPassage(id: first.id, location: first.location, text: first.text, score: candidate.score)
-            var result = DocumentResult(path: candidate.path, best: best, more: Array(passages.dropFirst()))
-            result.modified = dates[candidate.path].map { Date(timeIntervalSince1970: $0) }
-            return result
+            return DocumentResult(path: candidate.path, best: best, more: Array(passages.dropFirst()))
         }
+        // Identische Kopien als ein Eintrag mit weiteren Orten, die lokale Kopie vorne.
+        let known = try await store.copies(of: results.map(\.path))
+        var collapsed = CopyPreference.collapse(results, hashes: known.hashes, copies: known.copies)
+        let dates = try await store.modificationDates(paths: collapsed.map(\.path))
+        for index in collapsed.indices {
+            collapsed[index].modified = dates[collapsed[index].path].map { Date(timeIntervalSince1970: $0) }
+        }
+        return collapsed
     }
 
     /// Das Ausgangsdokument als Zeile über den ähnlichen – mit dem Anfang des Dokuments als Stelle.

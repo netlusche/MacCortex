@@ -295,8 +295,11 @@ private struct SourceFileGroup: View {
     let cited: Set<Int>
     let isFinal: Bool
 
+    @State private var showLocations = false
+
     private var first: ChatSource { sources[0] }
     private var anyCited: Bool { sources.contains { cited.contains($0.number) } }
+    private var otherLocations: [String] { first.otherLocations ?? [] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -332,6 +335,27 @@ private struct SourceFileGroup: View {
                 }
             }
             .padding(.leading, 20)
+
+            // Identische Kopien an anderen Orten – aufklappbar, wie in der Suche.
+            if !otherLocations.isEmpty {
+                Button {
+                    withAnimation(.easeInOut(duration: 0.2)) { showLocations.toggle() }
+                } label: {
+                    Label(CopyLocationList.title(count: otherLocations.count),
+                          systemImage: showLocations ? "chevron.down" : "chevron.right")
+                        .font(.badge)
+                        .foregroundStyle(.secondary)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .padding(.leading, 20)
+
+                if showLocations {
+                    CopyLocationList(paths: otherLocations)
+                        .padding(.leading, 34)
+                        .transition(.opacity)
+                }
+            }
         }
         .contextMenu {
             Button("Show in Preview") { chat.showPreview(first, in: turnID) }

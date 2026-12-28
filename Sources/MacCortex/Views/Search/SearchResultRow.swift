@@ -133,32 +133,13 @@ struct SearchResultRow: View {
         .padding(.top, 2)
 
         if showLocations {
-            VStack(alignment: .leading, spacing: 4) {
-                ForEach(result.otherLocations, id: \.self) { path in
-                    Button {
-                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                    } label: {
-                        Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
-                            .font(.detail)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .truncationMode(.middle)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .help("Reveal in Finder")
-                }
-            }
-            .padding(.leading, 14)
-            .transition(.opacity)
+            CopyLocationList(paths: result.otherLocations)
+                .padding(.leading, 14)
+                .transition(.opacity)
         }
     }
 
-    private var locationsTitle: String {
-        result.otherLocations.count == 1
-            ? String(localized: "Also in 1 other location")
-            : String(localized: "Also in \(result.otherLocations.count) other locations")
-    }
+    private var locationsTitle: String { CopyLocationList.title(count: result.otherLocations.count) }
 
     private var moreTitle: String {
         if showMore { return String(localized: "Hide more passages") }
@@ -215,6 +196,41 @@ struct SourceBadge: View {
             .foregroundStyle(.secondary)
             .background(.quaternary, in: Capsule())
             .help("The documents below are similar to this one.")
+    }
+}
+
+/// Weitere Orte einer Datei (identische Kopien): Symbol für lokal, Cloud oder Laufwerk, dazu der Ordner.
+/// Ein Klick zeigt die Kopie im Finder.
+struct CopyLocationList: View {
+    let paths: [String]
+
+    static func title(count: Int) -> String {
+        count == 1
+            ? String(localized: "Also in 1 other location")
+            : String(localized: "Also in \(count) other locations")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            ForEach(paths, id: \.self) { path in
+                Button {
+                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                } label: {
+                    Label {
+                        Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    } icon: {
+                        Image(systemName: CopyPreference.location(of: path).systemImage)
+                    }
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Reveal in Finder")
+            }
+        }
     }
 }
 

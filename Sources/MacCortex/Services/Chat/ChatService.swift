@@ -12,6 +12,8 @@ struct ChatSource: Sendable, Identifiable, Equatable, Codable {
     /// Musik: Cover-Datei des Albums (in MacCortex' Cover-Ordner) – damit der Chat das Cover ohne Index zeigt.
     /// "" = Album ohne Cover; nil = noch nicht bekannt (ältere Chats, Dokumente).
     var artwork: String? = nil
+    /// Identische Kopien an anderen Orten (siehe `CopyPreference`) – nur für die Anzeige; fehlt in älteren Chats.
+    var otherLocations: [String]? = nil
 
     var id: String { reference }
     var isFolder: Bool { folder != nil }
@@ -45,12 +47,16 @@ struct FolderRetrieval: Sendable {
 extension [ChatSource] {
     /// Dieselben Quellen mit nachgezogenen Pfaden – nil, wenn keine betroffen ist.
     func remapped(_ remap: PathRemap) -> [ChatSource]? {
-        guard contains(where: { remap.mapped($0.path) != nil }) else { return nil }
+        func affected(_ source: ChatSource) -> Bool {
+            ([source.path] + (source.otherLocations ?? [])).contains { remap.mapped($0) != nil }
+        }
+        guard contains(where: affected) else { return nil }
         return map { source in
-            guard let path = remap.mapped(source.path) else { return source }
+            guard affected(source) else { return source }
+            let path = remap.mapped(source.path) ?? source.path
             return ChatSource(
                 number: source.number, path: path, location: source.location, text: source.text, score: source.score,
-                folder: source.folder
+                folder: source.folder, otherLocations: source.otherLocations.map { $0.map { remap.mapped($0) ?? $0 } }
             )
         }
     }
@@ -143,7 +149,25 @@ struct ChatService: Sendable {
     private func select(_ ranked: [RetrievedChunk], count: Int, budget: Int) async throws -> [ChatSource] {
         let matches = ranked.map { VectorIndex.Match(chunkID: $0.id, score: $0.similarity) }
         let details = try await store.chunkDetails(ids: matches.map(\.chunkID))
-        return ChatPrompt.selectSources(matches: matches, details: details, maxSources: count, characterBudget: budget)
+        let sources = ChatPrompt.selectSources(matches: matches, details: details, maxSources: count, characterBudget: budget)
+        return try await preferringLocalCopies(sources)
+    }
+
+    /// Jede Quelle zeigt auf die bevorzugte Kopie (lokal statt Cloud) und kennt ihre weiteren Orte.
+    /// Der Text bleibt derselbe – identische Kopien haben identische Abschnitte.
+    func preferringLocalCopies(_ sources: [ChatSource]) async throws -> [ChatSource] {
+        let files = sources.filter { !$0.isFolder }
+        guard !files.isEmpty else { return sources }
+        let known = try await store.copies(of: files.map(\.path))
+        return sources.map { source in
+            guard !source.isFolder, let hash = known.hashes[source.path], let group = known.copies[hash], group.count > 1
+            else { return source }
+            let order = CopyPreference.ordered([source.path] + group)
+            return ChatSource(
+                number: source.number, path: order[0], location: source.location, text: source.text, score: source.score,
+                folder: source.folder, artwork: source.artwork, otherLocations: Array(order.dropFirst())
+            )
+        }
     }
 
     /// Quellen der vorigen Antwort, die noch taugen: Dateien, die es noch gibt – und die im Bereich liegen.
@@ -375,7 +399,7 @@ enum ChatPrompt {
         sources.enumerated().map { offset, source in
             ChatSource(
                 number: offset + 1, path: source.path, location: source.location, text: source.text,
-                score: source.score, folder: source.folder
+                score: source.score, folder: source.folder, otherLocations: source.otherLocations
             )
         }
     }

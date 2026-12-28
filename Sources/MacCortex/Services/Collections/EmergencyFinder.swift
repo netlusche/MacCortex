@@ -201,11 +201,22 @@ struct EmergencyFinder: Sendable {
             }
             if added { addedByName[match.category, default: 0] += 1 }
         }
-        return merged
+        return merged.map { $0.preferringLocalCopy() }
     }
 }
 
 extension CollectionCandidate {
+    /// Die bevorzugte Kopie (lokal, kürzerer Pfad) als Vorschlag, die übrigen als Kopien (siehe `CopyPreference`).
+    func preferringLocalCopy() -> CollectionCandidate {
+        guard !copies.isEmpty else { return self }
+        let order = CopyPreference.ordered(allPaths)
+        guard order[0] != path else { return self }
+        return CollectionCandidate(
+            path: order[0], score: score, location: location, passage: passage, isKeywordMatch: isKeywordMatch,
+            copies: Array(order.dropFirst()), category: category, folderMatch: folderMatch
+        )
+    }
+
     func withPassage(_ passage: String) -> CollectionCandidate {
         CollectionCandidate(
             path: path, score: score, location: location, passage: passage, isKeywordMatch: isKeywordMatch,

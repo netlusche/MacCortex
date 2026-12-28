@@ -190,9 +190,11 @@ struct CollectionFinderTests {
     }
 
     @Test func groupsIdenticalFilesByHash() {
+        let icloud = NSHomeDirectory() + "/Library/Mobile Documents/com~apple~CloudDocs/x.md"
+        let local = NSHomeDirectory() + "/Documents/x.md"
         let details: [Int64: ChunkDetail] = [
-            1: ChunkDetail(id: 1, path: "/iCloud/x.md", ordinal: 0, location: nil, text: "x"),
-            2: ChunkDetail(id: 2, path: "/Documents/x.md", ordinal: 0, location: nil, text: "x"),
+            1: ChunkDetail(id: 1, path: icloud, ordinal: 0, location: nil, text: "x"),
+            2: ChunkDetail(id: 2, path: local, ordinal: 0, location: nil, text: "x"),
             3: ChunkDetail(id: 3, path: "/y.pdf", ordinal: 0, location: nil, text: "y"),
             4: ChunkDetail(id: 4, path: "/z.txt", ordinal: 0, location: nil, text: "z")
         ]
@@ -200,14 +202,15 @@ struct CollectionFinderTests {
             RetrievedChunk(id: id, similarity: similarity, isKeywordMatch: false, fusedScore: 0)
         }
         let merged = CollectionFinder.merge(
-            rankings: [[chunk(2, 0.7), chunk(1, 0.7), chunk(3, 0.6), chunk(4, 0.5)]],
+            rankings: [[chunk(1, 0.7), chunk(2, 0.7), chunk(3, 0.6), chunk(4, 0.5)]],
             details: details,
-            hashes: ["/iCloud/x.md": "H", "/Documents/x.md": "H", "/y.pdf": "Y"], // z ohne Hash
+            hashes: [icloud: "H", local: "H", "/y.pdf": "Y"], // z ohne Hash
             maxDocuments: 2
         )
-        // Kopien zählen nicht gegen die Obergrenze; der bestplatzierte Pfad steht vorn.
-        #expect(merged.map(\.path) == ["/Documents/x.md", "/y.pdf"])
-        #expect(merged[0].copies == ["/iCloud/x.md"])
+        // Kopien zählen nicht gegen die Obergrenze; vorn steht die lokale Kopie, auch wenn die aus iCloud
+        // Drive zuerst gefunden wurde.
+        #expect(merged.map(\.path) == [local, "/y.pdf"])
+        #expect(merged[0].copies == [icloud])
         #expect(merged[1].copies.isEmpty)
     }
 

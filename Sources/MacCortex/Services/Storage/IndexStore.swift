@@ -457,6 +457,27 @@ actor IndexStore {
         return result
     }
 
+    /// Alle Dateien je Prüfwert (ohne Steckbriefe der Mediatheken) – die identischen Kopien zu Treffern.
+    func paths(withHashes hashes: [String]) throws -> [String: [String]] {
+        guard !hashes.isEmpty else { return [:] }
+        let statement = try database.prepare("""
+            SELECT hash, path FROM files
+            WHERE hash IN (SELECT value FROM json_each(?)) AND media_kind IS NULL ORDER BY path
+            """)
+        try statement.bind([.text(Self.jsonArray(Array(Set(hashes))))])
+        var result: [String: [String]] = [:]
+        while try statement.step() {
+            if let hash = statement.text(0), let path = statement.text(1) { result[hash, default: []].append(path) }
+        }
+        return result
+    }
+
+    /// Prüfwerte zu Pfaden und alle Kopien dazu – für `CopyPreference.collapse`.
+    func copies(of paths: [String]) throws -> (hashes: [String: String], copies: [String: [String]]) {
+        let hashes = try fileHashes(paths: paths)
+        return (hashes, try self.paths(withHashes: Array(hashes.values)))
+    }
+
     /// SHA-256 der Datei je Pfad – erkennt identische Kopien an verschiedenen Orten.
     func fileHashes(paths: [String]) throws -> [String: String] {
         guard !paths.isEmpty else { return [:] }

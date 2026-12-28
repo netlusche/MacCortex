@@ -26,7 +26,8 @@ struct DocumentResult: Sendable, Identifiable, Equatable {
     /// Gesetzt, wenn der Inhalt nicht durchsucht wird (z. B. ein Bild oder eine Datei nur in der Cloud) –
     /// gefunden wurde sie über ihren Namen. Dann gibt es keine Fundstelle und keine Relevanz.
     var unsearchedContent: FileStatus? = nil
-    /// Identische Kopien (gleicher Name und gleiche Größe) an anderen Orten.
+    /// Identische Kopien an anderen Orten (gleicher Prüfwert; ohne Inhalt: gleicher Name und gleiche Größe),
+    /// in bevorzugter Reihenfolge (siehe `CopyPreference`).
     var otherLocations: [String] = []
 
     var id: String { path }
@@ -86,6 +87,9 @@ struct SearchService: Sendable {
             keywords: KeywordQuery(trimmed)
         )
         results = try await mergingFileNames(trimmed, into: results, ranked: ranked, details: details, index: index)
+        // Identische Kopien als ein Eintrag, die lokale Kopie vorne – erst danach auf die Höchstzahl kürzen.
+        let known = try await store.copies(of: results.map(\.path))
+        results = Array(CopyPreference.collapse(results, hashes: known.hashes, copies: known.copies).prefix(maxDocuments))
         // „Control deutsch“: Titel-Treffer über „Control“, deutsche Fassung zuerst – nur für diese Suche.
         let language = MediaQueryLanguage.extract(trimmed)
         results = try await pinningTitleMatches(language.remaining, language: language.preference, in: results, index: index)
@@ -109,7 +113,7 @@ struct SearchService: Sendable {
     ) async throws -> [DocumentResult] {
         let words = FileNameMatch.queryWords(query)
         let hits = FileNameMatch.ranked(try await store.fileNameHits(query: words, filter: filter))
-        guard !hits.isEmpty else { return Array(results.prefix(maxDocuments)) }
+        guard !hits.isEmpty else { return results }
 
         // Treffer im Namen, die noch nicht in der Liste stehen: Dokumente mit ihrem ersten Abschnitt,
         // alle anderen ohne Fundstelle.
@@ -140,7 +144,7 @@ struct SearchService: Sendable {
         }
         return Self.mergeFileNames(
             results: results + added, fusedScores: fused, hits: hits,
-            fusionConstant: HybridRetriever(store: store, embedder: embedder).fusionConstant, maxDocuments: maxDocuments
+            fusionConstant: HybridRetriever(store: store, embedder: embedder).fusionConstant, maxDocuments: .max
         )
     }
 
