@@ -24,7 +24,7 @@ Dokumente indexieren, nach Bedeutung durchsuchen und mit ihnen chatten – ohne 
 ---
 
 > [!NOTE]
-> MacCortex ist in früher Entwicklung (**v0.12.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
+> MacCortex ist in früher Entwicklung (**v0.13.0**). Die Oberfläche gibt es auf **Deutsch** und **Englisch** – sie folgt der Systemsprache und lässt sich unter **Einstellungen → Allgemein → Sprache** umstellen.
 
 https://github.com/user-attachments/assets/65b47a20-3fa7-41e1-9ea3-c88fac68d7bb
 
@@ -601,7 +601,7 @@ _Medien überall_ 📀
 - [x] TMDb findet mehr Filme (Titel mit Umlauten, Zusätze im Dateinamen); *Filme prüfen* zeigt auch Filme ohne Treffer
 - [x] Neue Screenshots und Demo-Video (16:9)
 
-**v0.13 – in Arbeit**
+**v0.13** ✅
 
 _Alles finden_ 🔎
 - [x] Suche über Dateinamen – auch für Bilder, Archive, E-Books und Dateien nur in der Cloud; klare Namenstreffer ganz oben
@@ -612,6 +612,11 @@ _Alles finden_ 🔎
 
 _Unter der Haube_
 - [x] Signierung mit Apple-Development-Zertifikat – keine Schlüsselbund-Abfrage nach jedem Neubau
+
+_Kleinere Verbesserungen_
+- [x] Handlung und Genres von TMDb in der Sprache der App (bisher immer deutsch)
+- [x] Hinweis, dass ein Sprachwechsel die Steckbriefe der Mediatheken neu schreibt
+- [x] Kopfzeile der Alben-, Film- und Songlisten im Chat bricht in schmalen Spalten nicht mehr um
 
 **Mediatheken – als Nächstes** 🎬
 - [ ] Lokales Modell ergänzt fehlende und feinere Musik-Genres und Stimmungen („ruhig“) sowie Filme ohne TMDb-Treffer

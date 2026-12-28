@@ -24,7 +24,7 @@ Index your documents, search them by meaning and chat with them — without a si
 ---
 
 > [!NOTE]
-> MacCortex is in early development (**v0.12.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
+> MacCortex is in early development (**v0.13.0**). The user interface is available in **English** and **German** — it follows your system language and can be switched under **Settings → General → Language**.
 
 https://github.com/user-attachments/assets/33ec591c-f380-47fa-8b95-6e99341594ba
 
@@ -601,7 +601,7 @@ _Media everywhere_ 📀
 - [x] TMDb finds more films (titles with umlauts, extras in file names); *Check Films* also lists films without a match
 - [x] New screenshots and demo video (16:9)
 
-**v0.13 — in progress**
+**v0.13** ✅
 
 _Find everything_ 🔎
 - [x] Search by file name — also for images, archives, e-books and cloud-only files; clear name matches right at the top
@@ -612,6 +612,11 @@ _Find everything_ 🔎
 
 _Under the hood_
 - [x] Signing with an Apple Development certificate — no keychain prompt after every rebuild
+
+_Smaller improvements_
+- [x] TMDb plot and genres in the app’s language (previously always German)
+- [x] Notice that switching the language rewrites the media profiles
+- [x] The header of album, film and song lists in the chat no longer wraps in narrow columns
 
 **Media libraries — next** 🎬
 - [ ] Local model adds missing and finer music genres and moods (“calm”) and fills in films without a TMDb match
