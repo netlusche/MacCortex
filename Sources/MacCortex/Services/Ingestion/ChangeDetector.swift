@@ -57,6 +57,25 @@ enum ChangeDetector {
         return changes
     }
 
+    /// Abgleich der Dateien, die nur über ihren Namen auffindbar sind. `existing` enthält nur solche Einträge.
+    /// Neu oder geändert (Größe, Datum) → `upserts`; verschwunden (außer unter unlesbaren Wurzeln) → `deletedPaths`.
+    static func nameDiff(
+        otherFiles: [NamedFile], existing: [String: FileRecord], unreadableRoots: [URL]
+    ) -> (upserts: [NamedFile], deletedPaths: [String]) {
+        var upserts: [NamedFile] = []
+        var seen = Set<String>()
+        for file in otherFiles {
+            seen.insert(file.path)
+            if let record = existing[file.path], record.size == file.size, abs(record.mtime - file.mtime) < 0.001 { continue }
+            upserts.append(file)
+        }
+        let protectedRoots = unreadableRoots.map { $0.path.hasSuffix("/") ? $0.path : $0.path + "/" }
+        let deleted = existing.keys
+            .filter { path in !seen.contains(path) && !protectedRoots.contains { path.hasPrefix($0) } }
+            .sorted()
+        return (upserts, deleted)
+    }
+
     static func isSameVersion(_ file: ScannedFile, _ record: FileRecord) -> Bool {
         file.size == record.size && abs(file.mtime - record.mtime) < 0.001
     }

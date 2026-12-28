@@ -21,6 +21,13 @@ struct DocumentResult: Sendable, Identifiable, Equatable {
     var media: MediaHit? = nil
     /// Steht oben, weil die Suche genau Titel, Künstler oder einen Liedtitel trifft.
     var isTitleMatch = false
+    /// Steht oben, weil die Suche den Dateinamen klar trifft (siehe `FileNameMatch`).
+    var isNameMatch = false
+    /// Gesetzt, wenn der Inhalt nicht durchsucht wird (z. B. ein Bild oder eine Datei nur in der Cloud) –
+    /// gefunden wurde sie über ihren Namen. Dann gibt es keine Fundstelle und keine Relevanz.
+    var unsearchedContent: FileStatus? = nil
+    /// Identische Kopien (gleicher Name und gleiche Größe) an anderen Orten.
+    var otherLocations: [String] = []
 
     var id: String { path }
     var score: Float { best.score }
@@ -75,9 +82,10 @@ struct SearchService: Sendable {
         let details = try await store.chunkDetails(ids: ranked.map(\.id))
         var results = Self.group(
             ranked: ranked, details: details,
-            maxDocuments: maxDocuments, extraPassages: extraPassagesPerDocument,
+            maxDocuments: .max, extraPassages: extraPassagesPerDocument,
             keywords: KeywordQuery(trimmed)
         )
+        results = try await mergingFileNames(trimmed, into: results, ranked: ranked, details: details, index: index)
         // „Control deutsch“: Titel-Treffer über „Control“, deutsche Fassung zuerst – nur für diese Suche.
         let language = MediaQueryLanguage.extract(trimmed)
         results = try await pinningTitleMatches(language.remaining, language: language.preference, in: results, index: index)
@@ -88,6 +96,104 @@ struct SearchService: Sendable {
         return try await Self.attachMedia(
             to: results, store: store, preference: language.preference ?? mediaPreference, query: language.remaining
         )
+    }
+
+    // MARK: Dateinamen
+
+    /// Der Dateiname als dritte Rangliste: Jede Datei, deren Name passt, bekommt Pluspunkte wie ein Rang in der
+    /// Fusion (pro Datei, nicht pro Abschnitt). Dateien ohne durchsuchten Inhalt kommen nur so in die Liste.
+    /// Bei einer klaren Namenssuche rücken bis zu `FileNameMatch.maxPinned` Dateien ganz nach oben.
+    private func mergingFileNames(
+        _ query: String, into results: [DocumentResult], ranked: [RetrievedChunk],
+        details: [Int64: ChunkDetail], index: VectorIndex
+    ) async throws -> [DocumentResult] {
+        let words = FileNameMatch.queryWords(query)
+        let hits = FileNameMatch.ranked(try await store.fileNameHits(query: words, filter: filter))
+        guard !hits.isEmpty else { return Array(results.prefix(maxDocuments)) }
+
+        // Treffer im Namen, die noch nicht in der Liste stehen: Dokumente mit ihrem ersten Abschnitt,
+        // alle anderen ohne Fundstelle.
+        let listed = Set(results.map(\.path))
+        var added: [DocumentResult] = []
+        for hit in hits where !listed.contains(hit.path) {
+            if hit.hasChunks, hit.status == .indexed {
+                let ids = try await store.chunkIDs(forFiles: [hit.path]).sorted()
+                guard let first = ids.first(where: { !index.isRestricted || index.allows($0) }),
+                      let detail = try await store.chunkDetails(ids: [first])[first] else { continue }
+                added.append(DocumentResult(
+                    path: hit.path,
+                    best: SearchPassage(id: first, location: detail.location, text: detail.text, score: 0),
+                    more: []
+                ))
+            } else {
+                added.append(DocumentResult(
+                    path: hit.path, best: SearchPassage(id: -Int64(added.count + 1), location: nil, text: "", score: 0),
+                    more: [], unsearchedContent: hit.status == .indexed ? .noText : hit.status
+                ))
+            }
+        }
+
+        var fused: [String: Double] = [:]
+        for chunk in ranked {
+            guard let path = details[chunk.id]?.path, fused[path] == nil else { continue }
+            fused[path] = chunk.fusedScore
+        }
+        return Self.mergeFileNames(
+            results: results + added, fusedScores: fused, hits: hits,
+            fusionConstant: HybridRetriever(store: store, embedder: embedder).fusionConstant, maxDocuments: maxDocuments
+        )
+    }
+
+    /// Reine Zusammenführung (testbar): Rangpunkte nach Dateinamen addieren, nach Punkten sortieren, klare
+    /// Namenstreffer nach oben, identische Kopien ohne durchsuchten Inhalt zu einer Zeile zusammenfassen.
+    static func mergeFileNames(
+        results: [DocumentResult], fusedScores: [String: Double], hits: [FileNameMatch.Hit],
+        fusionConstant: Double, maxDocuments: Int
+    ) -> [DocumentResult] {
+        var scores = fusedScores
+        for (rank, hit) in hits.enumerated() {
+            scores[hit.path, default: 0] += 1 / (fusionConstant + Double(rank + 1))
+        }
+        let position = Dictionary(results.enumerated().map { ($1.path, $0) }, uniquingKeysWith: { first, _ in first })
+        var ordered = results.sorted { a, b in
+            let scoreA = scores[a.path] ?? 0, scoreB = scores[b.path] ?? 0
+            if scoreA != scoreB { return scoreA > scoreB }
+            return position[a.path, default: .max] < position[b.path, default: .max]
+        }
+
+        // Klare Namenstreffer (in der Reihenfolge der Namens-Rangliste) ganz nach oben.
+        let pinnedPaths = hits.filter(\.score.isPinned).map(\.path)
+        var pinned: [DocumentResult] = []
+        for path in pinnedPaths where pinned.count < FileNameMatch.maxPinned {
+            guard let index = ordered.firstIndex(where: { $0.path == path }) else { continue }
+            var result = ordered.remove(at: index)
+            // Eine identische Kopie eines schon oben stehenden Treffers zählt nicht doppelt.
+            if pinned.contains(where: { Self.isCopy($0, of: result, sizes: hits) }) {
+                ordered.insert(result, at: index)
+                continue
+            }
+            result.isNameMatch = true
+            pinned.append(result)
+        }
+        ordered = pinned + ordered
+
+        // Kopien ohne durchsuchten Inhalt (gleicher Name und gleiche Größe) in die erste Zeile.
+        var merged: [DocumentResult] = []
+        for result in ordered {
+            if result.unsearchedContent != nil,
+               let index = merged.firstIndex(where: { $0.unsearchedContent != nil && Self.isCopy($0, of: result, sizes: hits) }) {
+                merged[index].otherLocations.append(result.path)
+            } else {
+                merged.append(result)
+            }
+        }
+        return Array(merged.prefix(maxDocuments))
+    }
+
+    private static func isCopy(_ a: DocumentResult, of b: DocumentResult, sizes hits: [FileNameMatch.Hit]) -> Bool {
+        guard a.fileName.lowercased() == b.fileName.lowercased() else { return false }
+        let sizeA = hits.first { $0.path == a.path }?.size, sizeB = hits.first { $0.path == b.path }?.size
+        return sizeA != nil && sizeA == sizeB
     }
 
     // MARK: Mediatheken

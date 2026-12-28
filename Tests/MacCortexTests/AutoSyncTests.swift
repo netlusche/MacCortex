@@ -20,8 +20,15 @@ struct AutoSyncTests {
         #expect(relevant(FolderChange(path: "/Users/test/Library/Mobile Documents/com~apple~CloudDocs/Plan.docx", itemKind: .file)))
     }
 
-    @Test func unsupportedHiddenAndJunkFilesDoNotCount() {
-        #expect(!relevant(FolderChange(path: "/Users/test/Documents/Foto.jpg", itemKind: .file)))
+    @Test func otherFilesCountBecauseTheyAreFoundByName() {
+        #expect(relevant(FolderChange(path: "/Users/test/Documents/Foto.jpg", itemKind: .file)))
+        #expect(relevant(FolderChange(path: "/Users/test/Documents/bild.png", itemKind: .unknown)))
+        // Technische Dateien und Inhalte von Paketen nicht.
+        #expect(!relevant(FolderChange(path: "/Users/test/Documents/Web/fonts/Inter.woff2", itemKind: .file)))
+        #expect(!relevant(FolderChange(path: "/Users/test/Documents/Fotos.photoslibrary/originals/A/IMG_1.jpg", itemKind: .file)))
+    }
+
+    @Test func hiddenAndJunkFilesDoNotCount() {
         #expect(!relevant(FolderChange(path: "/Users/test/Documents/.DS_Store", itemKind: .file)))
         #expect(!relevant(FolderChange(path: "/Users/test/Documents/.git/Notiz.md", itemKind: .file)))
         #expect(!relevant(FolderChange(path: "/Users/test/Documents/~$Vertrag.docx", itemKind: .file)))
@@ -37,7 +44,6 @@ struct AutoSyncTests {
         // Umbenannter oder gelöschter Ordner: einzelne Dateien meldet macOS dann nicht.
         #expect(relevant(FolderChange(path: "/Users/test/Documents/4 - Themen", itemKind: .directory)))
         #expect(relevant(FolderChange(path: "/Users/test/Documents/Ohne Endung", itemKind: .unknown)))
-        #expect(!relevant(FolderChange(path: "/Users/test/Documents/bild.png", itemKind: .unknown)))
     }
 
     @Test func changesInsideIWorkPackagesCount() {

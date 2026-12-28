@@ -79,6 +79,7 @@ private struct IssueGroup: View {
         case .cloudOnly: "icloud.and.arrow.down"
         case .tooLarge: "externaldrive.badge.exclamationmark"
         case .indexed: "checkmark.circle"
+        case .nameOnly: "textformat"
         }
     }
 
@@ -92,7 +93,7 @@ private struct IssueGroup: View {
         case .noText: String(localized: "Empty or only images/scans")
         case .cloudOnly: String(localized: "Not downloaded – skipped")
         case .tooLarge: String(localized: "Above the size limit")
-        case .indexed: ""
+        case .indexed, .nameOnly: ""
         }
     }
 }

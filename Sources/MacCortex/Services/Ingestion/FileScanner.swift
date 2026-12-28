@@ -29,11 +29,43 @@ struct ScannedFile: Sendable, Hashable {
     var path: String { url.path }
 }
 
+/// Eine Datei, die kein unterstütztes Dokument ist (z. B. ein Bild) – nur ihr Name wird durchsuchbar.
+struct NamedFile: Sendable, Hashable {
+    let path: String
+    let size: Int64
+    let mtime: Double
+}
+
 struct ScanResult: Sendable {
     var files: [ScannedFile]
     /// Wurzelordner, die nicht gelesen werden konnten (fehlend, keine Berechtigung).
     /// Deren Dateien dürfen nicht als „gelöscht“ gewertet werden.
     var unreadableRoots: [URL]
+    /// Weitere Dateien, nur über ihren Namen auffindbar (siehe `NameOnlyFiles`).
+    var otherFiles: [NamedFile] = []
+}
+
+/// Welche Dateien ohne lesbaren Inhalt über ihren Namen auffindbar werden: alle außer technischen Dateien.
+enum NameOnlyFiles {
+    /// Schriften, Datenbanken, Caches, Sperr- und Protokolldateien, Kompilate, halbe Downloads.
+    static let excludedExtensions: Set<String> = [
+        "ttf", "otf", "woff", "woff2", "eot",
+        "sqlite", "sqlite3", "sqlite-wal", "sqlite-shm", "db", "db-wal", "db-shm", "jsonlz4", "mozlz4", "lz4",
+        "cache", "tmp", "temp", "lock", "lck", "log", "plist", "ini", "map",
+        "pyc", "pyo", "o", "a", "class", "dll", "dylib", "so", "exe", "bin", "dat",
+        "download", "crdownload", "part", "partial", "icloud"
+    ]
+
+    /// Ohne Endung (z. B. „Icon\r“ von Finder) oder mit technischer Endung: nicht aufnehmen.
+    static func isIncluded(_ name: String) -> Bool {
+        let fileExtension = (name as NSString).pathExtension.lowercased()
+        return !fileExtension.isEmpty && !excludedExtensions.contains(fileExtension)
+    }
+
+    /// Liegt der Pfad in einer Mediathek? Deren Alben und Filme gleicht `MediaIndexer` ab.
+    static func isInLibrary(_ path: String, libraryRoots: [String]) -> Bool {
+        libraryRoots.contains { root in path.hasPrefix(root.hasSuffix("/") ? root : root + "/") }
+    }
 }
 
 /// Durchläuft die konfigurierten Ordner und sammelt unterstützte Dokumente.
@@ -49,6 +81,7 @@ struct FileScanner: Sendable {
     func scan(_ configuration: ScanConfiguration) throws -> ScanResult {
         let excluded = Set(configuration.excludedFolderNames.map { $0.lowercased() })
         var files: [String: ScannedFile] = [:]
+        var others: [String: NamedFile] = [:]
         var unreadable: [URL] = []
 
         for root in configuration.roots {
@@ -81,7 +114,17 @@ struct FileScanner: Sendable {
                     if excluded.contains(name.lowercased()) { enumerator.skipDescendants() }
                     continue
                 }
-                guard !Self.isJunk(name), let kind = DocumentKind(url: url) else { continue }
+                guard !Self.isJunk(name) else { continue }
+                guard let kind = DocumentKind(url: url) else {
+                    // Kein Dokument: nur den Namen merken – Pakete (z. B. Apps, Mediatheken von Fotos) nicht.
+                    if !isPackage, values.isRegularFile == true, NameOnlyFiles.isIncluded(name) {
+                        others[url.path] = NamedFile(
+                            path: url.path, size: Int64(values.fileSize ?? 0),
+                            mtime: values.contentModificationDate?.timeIntervalSince1970 ?? 0
+                        )
+                    }
+                    continue
+                }
                 // Ein Ordner-Paket nur akzeptieren, wenn es ein iWork-Dokument ist.
                 if isPackage && !kind.isIWork { continue }
 
@@ -91,7 +134,8 @@ struct FileScanner: Sendable {
         }
 
         let sorted = files.values.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
-        return ScanResult(files: sorted, unreadableRoots: unreadable)
+        let otherFiles = others.values.sorted { $0.path < $1.path }
+        return ScanResult(files: sorted, unreadableRoots: unreadable, otherFiles: otherFiles)
     }
 
     /// Office-Sperrdateien (`~$…`) und AppleDouble-Reste (`._…`).

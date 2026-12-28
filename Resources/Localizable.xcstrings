@@ -482,6 +482,16 @@
         }
       }
     },
+    "%lld other files by name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld weitere Dateien über den Namen"
+          }
+        }
+      }
+    },
     "%lld pages · A4" : {
       "localizations" : {
         "de" : {
@@ -1044,6 +1054,16 @@
         }
       }
     },
+    "Above the size limit – found by its file name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Über der Größengrenze – über den Dateinamen gefunden"
+          }
+        }
+      }
+    },
     "Accept All" : {
       "localizations" : {
         "de" : {
@@ -1460,6 +1480,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Schon in „%@“"
+          }
+        }
+      }
+    },
+    "Also in %lld other locations" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch an %lld weiteren Orten"
+          }
+        }
+      }
+    },
+    "Also in 1 other location" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auch an 1 weiteren Ort"
           }
         }
       }
@@ -2381,6 +2421,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Konnte nicht gelesen werden"
+          }
+        }
+      }
+    },
+    "Could not be read – found by its file name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konnte nicht gelesen werden – über den Dateinamen gefunden"
           }
         }
       }
@@ -3481,6 +3531,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dateiname"
+          }
+        }
+      }
+    },
+    "File Not Found" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datei nicht gefunden"
           }
         }
       }
@@ -4836,6 +4896,16 @@
     "Name" : {
       "shouldTranslate" : false
     },
+    "Name Only" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur Name"
+          }
+        }
+      }
+    },
     "Name of the category" : {
       "localizations" : {
         "de" : {
@@ -5346,6 +5416,16 @@
         }
       }
     },
+    "No readable text – found by its file name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein lesbarer Text – über den Dateinamen gefunden"
+          }
+        }
+      }
+    },
     "No similar documents found" : {
       "localizations" : {
         "de" : {
@@ -5738,6 +5818,16 @@
         }
       }
     },
+    "Only in the cloud – found by its file name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur in der Cloud – über den Dateinamen gefunden"
+          }
+        }
+      }
+    },
     "Only search certain file types." : {
       "localizations" : {
         "de" : {
@@ -5794,6 +5884,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nur bestimmte Ordner"
+          }
+        }
+      }
+    },
+    "Only the file name is searched" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nur der Dateiname wird durchsucht"
           }
         }
       }
@@ -6390,6 +6490,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Inhalt:"
+          }
+        }
+      }
+    },
+    "Plus %@ other files (such as images), searchable by name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dazu %@ weitere Dateien (etwa Bilder), über den Namen auffindbar"
           }
         }
       }
@@ -8790,6 +8900,16 @@
         }
       }
     },
+    "The search matches this file name – that’s why it’s at the top." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Suche trifft diesen Dateinamen – deshalb steht die Datei oben."
+          }
+        }
+      }
+    },
     "The shortcut could not be registered – another app is probably using it." : {
       "localizations" : {
         "de" : {
@@ -8816,6 +8936,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Zusammenfassung bezieht sich auf Dokumente, die nicht mehr in der Mappe sind ([?]). Erstelle sie neu oder passe sie an."
+          }
+        }
+      }
+    },
+    "Their content isn’t read – MacCortex finds them by their file name." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ihr Inhalt wird nicht gelesen – MacCortex findet sie über den Dateinamen."
           }
         }
       }
@@ -8888,6 +9018,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Das kann länger dauern; Suche und Chat nutzen bis dahin den bisherigen Stand."
+          }
+        }
+      }
+    },
+    "This file isn’t downloaded. MacCortex found it by its name; open it to download it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Datei ist nicht heruntergeladen. MacCortex hat sie über ihren Namen gefunden; beim Öffnen wird sie geladen."
           }
         }
       }
@@ -9723,6 +9863,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "bearbeitet"
+          }
+        }
+      }
+    },
+    "file name" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dateiname"
           }
         }
       }

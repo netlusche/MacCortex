@@ -67,8 +67,9 @@ struct SearchView: View {
             if !shown, selection != nil { focus = .results }
         }
         .inspector(isPresented: inspectorBinding) {
-            DocumentPreview(target: previewTarget, headerAccessory: previewTarget.map { target in
-                AnyView(AddToCollectionMenu(
+            DocumentPreview(target: previewTarget, headerAccessory: previewTarget.flatMap { target in
+                // Von Dateien ohne durchsuchten Inhalt gibt es nichts für eine Mappe.
+                target.unsearchedContent != nil ? nil : AnyView(AddToCollectionMenu(
                     document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
                     origin: .search, style: .icon
                 ))
@@ -113,7 +114,10 @@ struct SearchView: View {
     private var previewTarget: PreviewTarget? {
         guard let result = result(for: selection) else { return nil }
         let passage = result.more.first { $0.id == previewPassageID } ?? result.best
-        return PreviewTarget(path: result.path, location: passage.location, passageText: passage.text, terms: search.terms)
+        return PreviewTarget(
+            path: result.path, location: passage.location, passageText: passage.text, terms: search.terms,
+            unsearchedContent: result.unsearchedContent
+        )
     }
 
     /// Fokus ins Suchfeld und vorhandenen Text markieren – so kann man nach ⌥Space sofort lostippen.
@@ -313,16 +317,18 @@ struct SearchView: View {
                     Button("Reveal in Finder") { search.revealInFinder(result) }
                     Divider()
                     Button("Similar Documents") { search.showSimilar(to: result.path) }
-                        .disabled(search.isSimilarSource(result))
+                        .disabled(search.isSimilarSource(result) || result.unsearchedContent != nil)
                     Divider()
                     Button("Copy Path") { search.copyPath(result) }
                     Button("Search Only in This Folder") { search.searchOnly(inFolderOf: result) }
                         .disabled(search.filter.folders == [(result.path as NSString).deletingLastPathComponent])
-                    Divider()
-                    AddToCollectionMenu(
-                        document: CollectionDocument(path: result.path, location: result.best.location, passage: result.best.text),
-                        origin: .search
-                    )
+                    if result.unsearchedContent == nil {
+                        Divider()
+                        AddToCollectionMenu(
+                            document: CollectionDocument(path: result.path, location: result.best.location, passage: result.best.text),
+                            origin: .search
+                        )
+                    }
                 }
             } primaryAction: { ids in
                 // Doppelklick bzw. ⏎ – Medien werden abgespielt.
@@ -378,7 +384,10 @@ struct SearchView: View {
         guard let selection, let index = results.firstIndex(where: { $0.id == selection }) else { return }
         let targets = results.map { result in
             let passage = result.id == selection ? (result.more.first { $0.id == previewPassageID } ?? result.best) : result.best
-            return PreviewTarget(path: result.path, location: passage.location, passageText: passage.text, terms: search.terms)
+            return PreviewTarget(
+                path: result.path, location: passage.location, passageText: passage.text, terms: search.terms,
+                unsearchedContent: result.unsearchedContent
+            )
         }
         largePreview.present(targets, at: index, from: .search) { newIndex in
             guard results.indices.contains(newIndex) else { return }

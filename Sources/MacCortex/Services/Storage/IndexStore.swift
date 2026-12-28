@@ -271,6 +271,31 @@ actor IndexStore {
         return ids
     }
 
+    /// Alle Dateien (ohne Steckbriefe der Mediatheken), deren Name die Anfrage trifft – für die Rangliste nach
+    /// Dateinamen. Berücksichtigt Ordner, Dateityp und Zeitraum des Suchfilters; ein Filter auf Medien schließt alle aus.
+    func fileNameHits(query words: [String], filter: ResolvedSearchFilter) throws -> [FileNameMatch.Hit] {
+        guard !words.isEmpty else { return [] }
+        let clause = Self.filterClause(filter)
+        let conditions = ["f.media_kind IS NULL"] + clause.conditions
+        let statement = try database.prepare("""
+            SELECT f.path, f.size, f.mtime, f.status, f.chunk_count FROM files f
+            WHERE \(conditions.joined(separator: " AND "))
+            """)
+        try statement.bind(clause.values)
+        var hits: [FileNameMatch.Hit] = []
+        while try statement.step() {
+            guard let path = statement.text(0),
+                  let score = FileNameMatch.score(query: words, fileName: (path as NSString).lastPathComponent)
+            else { continue }
+            hits.append(FileNameMatch.Hit(
+                path: path, size: statement.int64(1), mtime: statement.double(2),
+                status: FileStatus(rawValue: statement.text(3) ?? "") ?? .failed,
+                hasChunks: statement.int(4) > 0, score: score
+            ))
+        }
+        return hits
+    }
+
     /// SQL-Bedingungen (je eine geklammert, mit UND zu verknüpfen) für Ordner, Endungen und Zeitraum über `files f`.
     private static func filterClause(_ filter: ResolvedSearchFilter) -> (conditions: [String], values: [SQLiteValue]) {
         var conditions: [String] = []
@@ -445,6 +470,36 @@ actor IndexStore {
             }
         }
         return result
+    }
+
+    /// Dateien, die nur über ihren Namen auffindbar sind, aufnehmen oder Größe und Datum aktualisieren.
+    /// Ein Dokument unter demselben Pfad bleibt unberührt.
+    func saveNameOnly(_ files: [NamedFile], indexedAt: Double) throws {
+        guard !files.isEmpty else { return }
+        try database.transaction {
+            let upsert = try database.prepare("""
+                INSERT INTO files(path, size, mtime, status, chunk_count, indexed_at) VALUES (?, ?, ?, ?, 0, ?)
+                ON CONFLICT(path) DO UPDATE SET size = excluded.size, mtime = excluded.mtime, indexed_at = excluded.indexed_at
+                WHERE files.status = excluded.status
+                """)
+            for file in files {
+                try upsert.run([
+                    .text(file.path), .int(file.size), .double(file.mtime),
+                    .text(FileStatus.nameOnly.rawValue), .double(indexedAt)
+                ])
+            }
+        }
+    }
+
+    /// Entfernt Dateien, die nur über ihren Namen auffindbar waren – nie ein Dokument unter demselben Pfad.
+    func deleteNameOnly(paths: [String]) throws {
+        guard !paths.isEmpty else { return }
+        try database.transaction {
+            let statement = try database.prepare("DELETE FROM files WHERE path = ? AND status = ?")
+            for path in paths {
+                try statement.run([.text(path), .text(FileStatus.nameOnly.rawValue)])
+            }
+        }
     }
 
     func files(withStatus status: FileStatus) throws -> [FileRecord] {
@@ -661,7 +716,10 @@ actor IndexStore {
         let byStatus = try database.prepare("SELECT status, COUNT(*) FROM files WHERE media_kind IS NULL GROUP BY status")
         try byStatus.bind([])
         while try byStatus.step() {
-            if let status = FileStatus(rawValue: byStatus.text(0) ?? "") {
+            guard let status = FileStatus(rawValue: byStatus.text(0) ?? "") else { continue }
+            if status == .nameOnly {
+                stats.nameOnlyFiles = byStatus.int(1)
+            } else {
                 stats.filesByStatus[status] = byStatus.int(1)
             }
         }

@@ -36,7 +36,7 @@ private struct LargePreviewCard: View {
             Divider()
             DocumentPreviewContent(target: target, readableWidth: true)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            if let origin = preview.additionOrigin {
+            if let origin = preview.additionOrigin, target.unsearchedContent == nil {
                 CollectionAdditionNotice(origin: origin, dismissesOnDisappear: false)
             }
         }
@@ -125,7 +125,7 @@ private struct LargePreviewCard: View {
             } label: {
                 Label("Reveal in Finder", systemImage: "folder")
             }
-            if let origin = preview.additionOrigin {
+            if let origin = preview.additionOrigin, target.unsearchedContent == nil {
                 AddToCollectionMenu(
                     document: CollectionDocument(path: target.path, location: target.location, passage: target.passageText),
                     origin: origin, style: .labeled

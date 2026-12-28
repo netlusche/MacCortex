@@ -31,7 +31,7 @@ enum AutoSyncPolicy {
     }
 
     /// Kann die Änderung den Index betreffen? Dieselben Regeln wie beim Scan: versteckte Dateien,
-    /// ausgeschlossene Ordner, Sperrdateien und nicht unterstützte Formate zählen nicht.
+    /// ausgeschlossene Ordner, Sperrdateien und technische Dateien (siehe `NameOnlyFiles`) zählen nicht.
     static func isRelevant(_ change: FolderChange, roots: [String], excludedFolderNames: Set<String>) -> Bool {
         if change.needsFullScan { return true }
         guard change.isContentChange else { return false }
@@ -57,8 +57,21 @@ enum AutoSyncPolicy {
         if DocumentKind(fileExtension: fileExtension) != nil { return true }
         // Ältere iWork-Dokumente sind Ordner-Pakete: Änderungen darin betreffen das Dokument.
         if isInsideIWorkPackage(relative) { return true }
+        // Andere Dateien (z. B. Bilder) sind über ihren Namen auffindbar – nicht aber der Inhalt von Paketen
+        // wie einer Fotos-Mediathek, die der Scan überspringt.
+        if NameOnlyFiles.isIncluded(name), !isInsidePackage(relative) { return true }
         // Art unbekannt und ohne Endung: wahrscheinlich ein Ordner – sicherheitshalber zählen.
         return change.itemKind == .unknown && fileExtension.isEmpty
+    }
+
+    /// Übliche Ordner-Pakete, deren Inhalt keine eigenen Dateien für die Suche sind.
+    static let packageExtensions: Set<String> = [
+        "app", "bundle", "framework", "plugin", "photoslibrary", "photolibrary", "musiclibrary", "tvlibrary",
+        "imovielibrary", "fcpbundle", "theater", "xcodeproj", "xcworkspace", "lrdata", "rtfd"
+    ]
+
+    private static func isInsidePackage(_ components: [String]) -> Bool {
+        components.dropLast().contains { packageExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
     }
 
     private static func isInsideIWorkPackage(_ components: [String]) -> Bool {

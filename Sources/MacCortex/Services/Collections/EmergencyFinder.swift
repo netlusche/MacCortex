@@ -63,7 +63,10 @@ struct EmergencyFinder: Sendable {
         }
         await progress?(applicable.count, applicable.count)
 
-        let files = try await store.allFiles().values.filter { $0.status != .failed && $0.status != .cloudOnly }
+        // Nur Dokumente – Dateien, die nur über ihren Namen auffindbar sind (z. B. Bilder), gehören nicht dazu.
+        let files = try await store.allFiles().values.filter {
+            $0.status != .failed && $0.status != .cloudOnly && $0.status != .nameOnly
+        }
         let nameMatches = Self.nameMatches(
             files: files.map { ($0.path, $0.mtime) }, categories: applicable, home: home, scopes: scopes
         )

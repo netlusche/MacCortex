@@ -20,6 +20,13 @@ struct IndexCard: View {
         } content: {
             metrics
 
+            if indexing.stats.nameOnlyFiles > 0 {
+                Text("Plus \(indexing.stats.nameOnlyFiles.formatted()) other files (such as images), searchable by name")
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .help("Their content isn’t read – MacCortex finds them by their file name.")
+            }
+
             if let storeError = indexing.storeError {
                 NoticeRow(systemImage: "xmark.octagon", tint: .red, text: storeError)
             }
@@ -180,6 +187,7 @@ struct IndexCard: View {
         if afterUpdate > 0 { parts.append(String(localized: "\(afterUpdate) rechecked after update (\(summary.reprocessed) re-embedded)")) }
         let problems = summary.failed + summary.noText + summary.skipped
         if problems > 0 { parts.append(String(localized: "\(problems) with notices")) }
+        if summary.namesChanged > 0 { parts.append(String(localized: "\(summary.namesChanged) other files by name")) }
         return String(localized: "Last sync: \(parts.joined(separator: ", "))")
     }
 

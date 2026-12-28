@@ -42,7 +42,7 @@ struct QuickLookPreview: View {
     }
 }
 
-private struct QuickLookView: NSViewRepresentable {
+struct QuickLookView: NSViewRepresentable {
     let url: URL
 
     func makeNSView(context: Context) -> NSView {
@@ -59,5 +59,52 @@ private struct QuickLookView: NSViewRepresentable {
 
     static func dismantleNSView(_ nsView: NSView, coordinator: ()) {
         (nsView as? QLPreviewView)?.close()
+    }
+}
+
+/// Vorschau einer Datei, von der nur der Name durchsucht wird (z. B. ein Bild): Hinweis oben, darunter die
+/// Schnellansicht von macOS. Liegt die Datei nur in der Cloud, wird nichts geladen – sonst lädt macOS sie herunter.
+struct NameOnlyPreview: View {
+    let target: PreviewTarget
+    let status: FileStatus
+
+    var body: some View {
+        if status == .cloudOnly {
+            ContentUnavailableView {
+                Label("Only in the Cloud", systemImage: "icloud")
+            } description: {
+                Text("This file isn’t downloaded. MacCortex found it by its name; open it to download it.")
+            }
+        } else if FileManager.default.fileExists(atPath: target.path) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(NameOnlyNote.text(for: status))
+                    .font(.detail)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 10)
+                Divider()
+                QuickLookView(url: target.url)
+            }
+        } else {
+            ContentUnavailableView {
+                Label("File Not Found", systemImage: "questionmark.folder")
+            } description: {
+                Text(PreviewError.missing.message)
+            }
+        }
+    }
+}
+
+/// Hinweis bei Treffern, von denen nur der Dateiname durchsucht wird.
+enum NameOnlyNote {
+    static func text(for status: FileStatus) -> String {
+        switch status {
+        case .cloudOnly: String(localized: "Only in the cloud – found by its file name")
+        case .tooLarge: String(localized: "Above the size limit – found by its file name")
+        case .noText: String(localized: "No readable text – found by its file name")
+        case .failed: String(localized: "Could not be read – found by its file name")
+        case .nameOnly, .indexed: String(localized: "Only the file name is searched")
+        }
     }
 }

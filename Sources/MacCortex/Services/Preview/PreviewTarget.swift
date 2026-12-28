@@ -9,6 +9,8 @@ struct PreviewTarget: Equatable, Sendable {
     let passageText: String
     /// Suchbegriffe zum Markieren.
     let terms: [String]
+    /// Gesetzt, wenn nur der Dateiname durchsucht wird (z. B. ein Bild) – dann gibt es keine Fundstelle.
+    var unsearchedContent: FileStatus? = nil
 
     var url: URL { URL(fileURLWithPath: path) }
     var fileName: String { url.lastPathComponent }

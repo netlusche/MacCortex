@@ -31,12 +31,15 @@ struct SyncSummary: Sendable, Equatable {
     var copied = 0
     /// Umbenannt – Text übernommen, nur unter neuem Namen neu eingebettet.
     var renamed = 0
+    /// Dateien, die nur über ihren Namen auffindbar sind: neu, geändert oder entfernt.
+    var namesChanged = 0
     /// Alter → neuer Pfad verschobener und umbenannter Dateien (für Mappen und Chats).
     var moves: [String: String] = [:]
     var duration: TimeInterval = 0
 
     var changedAnything: Bool {
-        added + updated + deleted + noText + failed + skipped + reprocessed + refreshed + moved + copied + renamed > 0
+        added + updated + deleted + noText + failed + skipped + reprocessed + refreshed + moved + copied + renamed
+            + namesChanged > 0
     }
 }
 
@@ -112,9 +115,23 @@ struct IndexingPipeline: Sendable {
         // 2. Scan und Abgleich.
         await progress(SyncProgress(phase: .scanning))
         let scan = try scanner.scan(configuration)
-        let existing = try await store.allFiles()
+        let allKnown = try await store.allFiles()
+        // Dateien, die nur über ihren Namen auffindbar sind, gleicht ein eigener, schneller Schritt ab.
+        let existing = allKnown.filter { $0.value.status != .nameOnly }
         let changes = ChangeDetector.diff(scan: scan, existing: existing, currentVersion: processingVersion)
         summary.unchanged = changes.unchangedCount
+
+        // 2b. Namen der übrigen Dateien (z. B. Bilder) – ohne Lesen und Einbetten, deshalb vor den Dokumenten.
+        //     Dateien in Mediatheken gleicht `MediaIndexer` ab. Ein Pfad, der jetzt ein Dokument ist, fällt hier weg.
+        let libraryRoots = try await store.mediaLibraries().map(\.rootPath)
+        let names = ChangeDetector.nameDiff(
+            otherFiles: scan.otherFiles.filter { !NameOnlyFiles.isInLibrary($0.path, libraryRoots: libraryRoots) },
+            existing: allKnown.filter { $0.value.status == .nameOnly },
+            unreadableRoots: scan.unreadableRoots
+        )
+        try await store.deleteNameOnly(paths: names.deletedPaths)
+        try await store.saveNameOnly(names.upserts, indexedAt: Date().timeIntervalSince1970)
+        summary.namesChanged = names.upserts.count + names.deletedPaths.count
 
         // 3. Reine Status-Vermerke. Verschwundene Dateien werden erst am Ende gelöscht –
         //    bis dahin können sie Quelle eines Umzugs sein.

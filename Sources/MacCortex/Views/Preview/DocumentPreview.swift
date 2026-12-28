@@ -76,6 +76,15 @@ struct DocumentPreviewContent: View {
     var readableWidth = false
 
     var body: some View {
+        if let status = target.unsearchedContent {
+            NameOnlyPreview(target: target, status: status)
+        } else {
+            documentContent
+        }
+    }
+
+    @ViewBuilder
+    private var documentContent: some View {
         switch target.kind {
         case .pdf:
             PDFPreview(target: target)
@@ -134,7 +143,7 @@ private struct PreviewHeader: View {
             HStack(spacing: 2) {
                 if let accessory { accessory }
 
-                if let onSimilar {
+                if let onSimilar, target.unsearchedContent == nil {
                     Button {
                         onSimilar(target)
                     } label: {

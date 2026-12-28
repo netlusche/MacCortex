@@ -4,6 +4,7 @@ import SwiftUI
 struct SearchResultRow: View {
     @Environment(SearchController.self) private var search
     @State private var showMore = false
+    @State private var showLocations = false
 
     let result: DocumentResult
     let terms: [String]
@@ -35,10 +36,15 @@ struct SearchResultRow: View {
                     if isSource {
                         SourceBadge()
                     } else {
-                        if result.best.isKeywordMatch {
+                        if result.isNameMatch {
+                            FileNameBadge()
+                        } else if result.best.isKeywordMatch {
                             KeywordBadge()
                         }
-                        RelevanceBadge(score: result.score)
+                        // Ohne durchsuchten Inhalt oder nur über den Namen gefunden: keine Relevanz zum Inhalt.
+                        if result.unsearchedContent == nil, result.score > 0 {
+                            RelevanceBadge(score: result.score)
+                        }
                     }
                 }
 
@@ -48,8 +54,19 @@ struct SearchResultRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
 
-                PassageView(passage: result.best, terms: terms, lineLimit: 3, isPreviewed: previewedPassageID == result.best.id)
-                    .padding(.top, 2)
+                if let status = result.unsearchedContent {
+                    Label(NameOnlyNote.text(for: status), systemImage: "textformat")
+                        .font(.hint)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 2)
+                } else {
+                    PassageView(passage: result.best, terms: terms, lineLimit: 3, isPreviewed: previewedPassageID == result.best.id)
+                        .padding(.top, 2)
+                }
+
+                if !result.otherLocations.isEmpty {
+                    otherLocations
+                }
 
                 if !result.more.isEmpty {
                     // Eigener Button statt DisclosureGroup: In einer Liste mit Auswahl
@@ -99,6 +116,48 @@ struct SearchResultRow: View {
             .accessibilityLabel("Reveal in Finder")
         }
         .padding(.vertical, 6)
+    }
+
+    /// Identische Kopien an anderen Orten – aufklappbar, ein Klick zeigt die Kopie im Finder.
+    @ViewBuilder
+    private var otherLocations: some View {
+        Button {
+            withAnimation(.easeInOut(duration: 0.2)) { showLocations.toggle() }
+        } label: {
+            Label(locationsTitle, systemImage: showLocations ? "chevron.down" : "chevron.right")
+                .font(.detail)
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .padding(.top, 2)
+
+        if showLocations {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(result.otherLocations, id: \.self) { path in
+                    Button {
+                        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+                    } label: {
+                        Text(((path as NSString).deletingLastPathComponent as NSString).abbreviatingWithTildeInPath)
+                            .font(.detail)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help("Reveal in Finder")
+                }
+            }
+            .padding(.leading, 14)
+            .transition(.opacity)
+        }
+    }
+
+    private var locationsTitle: String {
+        result.otherLocations.count == 1
+            ? String(localized: "Also in 1 other location")
+            : String(localized: "Also in \(result.otherLocations.count) other locations")
     }
 
     private var moreTitle: String {
@@ -156,6 +215,19 @@ struct SourceBadge: View {
             .foregroundStyle(.secondary)
             .background(.quaternary, in: Capsule())
             .help("The documents below are similar to this one.")
+    }
+}
+
+/// Kennzeichnet Treffer, die oben stehen, weil die Suche ihren Dateinamen klar trifft.
+struct FileNameBadge: View {
+    var body: some View {
+        Text("file name")
+            .font(.badge.weight(.medium))
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .foregroundStyle(.secondary)
+            .overlay(Capsule().strokeBorder(.tertiary))
+            .help("The search matches this file name – that’s why it’s at the top.")
     }
 }
 

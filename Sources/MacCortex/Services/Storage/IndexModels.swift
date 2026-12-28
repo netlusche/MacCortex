@@ -7,6 +7,8 @@ enum FileStatus: String, Sendable, CaseIterable {
     case failed
     case cloudOnly = "cloud_only"
     case tooLarge = "too_large"
+    /// Kein unterstütztes Dokument (z. B. ein Bild): nur über den Dateinamen auffindbar, ohne Text und Embeddings.
+    case nameOnly = "name_only"
 
     var title: String {
         switch self {
@@ -15,6 +17,7 @@ enum FileStatus: String, Sendable, CaseIterable {
         case .failed: String(localized: "Errors")
         case .cloudOnly: String(localized: "Only in the Cloud")
         case .tooLarge: String(localized: "Too Large")
+        case .nameOnly: String(localized: "Name Only")
         }
     }
 }
@@ -59,7 +62,10 @@ struct ChunkDetail: Sendable, Equatable {
 }
 
 struct IndexStats: Sendable, Equatable {
+    /// Dokumente je Status – ohne die Dateien, die nur über ihren Namen auffindbar sind (`nameOnlyFiles`).
     var filesByStatus: [FileStatus: Int] = [:]
+    /// Weitere Dateien in den Ordnern (z. B. Bilder), nur über den Dateinamen auffindbar.
+    var nameOnlyFiles = 0
     /// Abschnitte der Dokumente (ohne Steckbriefe der Mediatheken).
     var chunkCount = 0
     /// Steckbriefe der Mediatheken (je Album bzw. Film einer) und ihre Abschnitte.
