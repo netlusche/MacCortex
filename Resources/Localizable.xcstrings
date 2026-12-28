@@ -7136,6 +7136,32 @@
         }
       }
     },
+    "Rewriting media profiles in the new language %lld of %lld …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steckbriefe werden in der neuen Sprache geschrieben: %lld von %lld …"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Rewriting media profiles in the new language %1$lld of %2$lld …"
+          }
+        }
+      }
+    },
+    "Rewriting media profiles in the new language …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steckbriefe werden in der neuen Sprache geschrieben …"
+          }
+        }
+      }
+    },
     "Right-click a film in the search, or use the symbol in its preview: “Add to a Film Collection”." : {
       "localizations" : {
         "de" : {
@@ -8956,6 +8982,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Vorschau beginnt am Anfang des Dokuments."
+          }
+        }
+      }
+    },
+    "The profiles of your %lld albums and films will then be rewritten in the new language – this takes a few minutes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Steckbriefe deiner %lld Alben und Filme werden danach in der neuen Sprache neu geschrieben – das dauert einige Minuten."
           }
         }
       }

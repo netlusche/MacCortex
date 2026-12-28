@@ -61,9 +61,13 @@ struct MediaLibrariesCard: View {
 
             if case .profiles(let processed, let total) = media.activity {
                 MediaProgress(
-                    text: total > 0
-                        ? String(localized: "Updating media profiles \(min(processed + 1, total)) of \(total) …")
-                        : String(localized: "Updating media profiles …"),
+                    text: media.rewritesProfilesForLanguage
+                        ? (total > 0
+                            ? String(localized: "Rewriting media profiles in the new language \(min(processed + 1, total)) of \(total) …")
+                            : String(localized: "Rewriting media profiles in the new language …"))
+                        : (total > 0
+                            ? String(localized: "Updating media profiles \(min(processed + 1, total)) of \(total) …")
+                            : String(localized: "Updating media profiles …")),
                     value: total > 0 ? Double(processed) / Double(total) : nil
                 )
             }

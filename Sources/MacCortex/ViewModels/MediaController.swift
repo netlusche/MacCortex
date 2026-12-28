@@ -65,6 +65,8 @@ final class MediaController {
     private(set) var connecting: Set<Int64> = []
     /// Filme mit unsicherer TMDb-Zuordnung („Filme prüfen“).
     private(set) var filmReviewCount = 0
+    /// Die Steckbriefe werden gerade in der neuen App-Sprache neu geschrieben (nach einem Sprachwechsel).
+    private(set) var rewritesProfilesForLanguage = false
 
     /// Schlüsselbund-Eintrag für den TMDb-Schlüssel.
     static let tmdbAccount = "tmdb"
@@ -180,6 +182,9 @@ final class MediaController {
         // Einmalig nach einem Update: CDs bzw. Teile anhand der Pfade zu einem Eintrag zusammenführen.
         try await store.regroupMediaLocationsIfNeeded()
         let running = AppLanguage.running
+        if let previous = try await store.meta(.mediaProfileLanguage), previous != running {
+            rewritesProfilesForLanguage = try await store.stats().mediaProfileCount > 0
+        }
         if try await store.meta(.mediaProfileLanguage) != running {
             try await store.markAllMediaItemsNeedProfile()
             try await store.setMeta(.mediaProfileLanguage, running)
@@ -625,6 +630,7 @@ final class MediaController {
 
         do {
             let changed = try await work.value
+            if job == .rebuildProfiles { rewritesProfilesForLanguage = false }
             if job == .enrichFilms {
                 // Zusammengeführte und neu beschriebene Filme brauchen einen neuen Steckbrief.
                 await refreshFilmReviewCount()

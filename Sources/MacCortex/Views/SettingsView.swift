@@ -31,6 +31,13 @@ struct SettingsView: View {
                         Button("Restart Now") { AppLanguage.relaunch() }
                     }
                     .font(.hint)
+                    // Steckbriefe der Mediatheken stehen in der App-Sprache – nach dem Neustart werden sie neu geschrieben.
+                    if indexing.stats.mediaProfileCount > 0 {
+                        Text("The profiles of your \(indexing.stats.mediaProfileCount) albums and films will then be rewritten in the new language – this takes a few minutes.")
+                            .font(.hint)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
 
                 Picker("Search Shortcut", selection: $settings.hotKey) {
