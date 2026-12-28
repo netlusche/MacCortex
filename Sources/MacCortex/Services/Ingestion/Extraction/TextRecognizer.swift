@@ -1,4 +1,5 @@
 import AppKit
+import ImageIO
 import PDFKit
 import Vision
 
@@ -26,6 +27,48 @@ enum TextRecognizer {
         return (request.results ?? [])
             .compactMap { $0.topCandidates(1).first?.string }
             .joined(separator: "\n")
+    }
+
+    /// Bilder, deren längere Kante kleiner ist, enthalten keinen lesbaren Text (Symbole, Platzhalter).
+    static let minimumPixelDimension = 120
+
+    /// Erkennt den Text einer Bilddatei (JPEG, PNG, HEIC …). Leer, wenn das Bild zu klein ist.
+    static func recognizeText(inImageAt url: URL) throws -> String {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else {
+            throw ExtractionError.corrupt(String(localized: "Image could not be opened"))
+        }
+        return try recognizeText(in: source)
+    }
+
+    /// Wie `recognizeText(inImageAt:)`, für ein Bild in einer Datei (z. B. auf einer PowerPoint-Folie).
+    static func recognizeText(inImageData data: Data) throws -> String {
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
+            throw ExtractionError.corrupt(String(localized: "Image could not be opened"))
+        }
+        return try recognizeText(in: source)
+    }
+
+    private static func recognizeText(in source: CGImageSource) throws -> String {
+        let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any]
+        let width = properties?[kCGImagePropertyPixelWidth] as? Int ?? 0
+        let height = properties?[kCGImagePropertyPixelHeight] as? Int ?? 0
+        guard max(width, height) >= minimumPixelDimension else { return "" }
+        // Verkleinert auf höchstens `maxPixelDimension`, in der Ausrichtung aus den Bilddaten (EXIF).
+        let options: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: Int(maxPixelDimension),
+            kCGImageSourceCreateThumbnailWithTransform: true
+        ]
+        guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+            throw ExtractionError.corrupt(String(localized: "Image could not be opened"))
+        }
+        return try recognizeText(in: image)
+    }
+
+    /// Lohnt sich der erkannte Text? Fotos liefern oft nur Schnipsel („IMG“, ein Schild) – die zählen nicht.
+    static func isMeaningful(_ text: String) -> Bool {
+        let words = text.split { !$0.isLetter }.filter { $0.count >= 3 }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines).count >= 30 && words.count >= 4
     }
 
     /// Seite als Bild – inkl. Seitendrehung, weißer Hintergrund.

@@ -187,6 +187,7 @@ struct IndexCard: View {
         if afterUpdate > 0 { parts.append(String(localized: "\(afterUpdate) rechecked after update (\(summary.reprocessed) re-embedded)")) }
         let problems = summary.failed + summary.noText + summary.skipped
         if problems > 0 { parts.append(String(localized: "\(problems) with notices")) }
+        if summary.imagesWithoutText > 0 { parts.append(String(localized: "\(summary.imagesWithoutText) images without text")) }
         if summary.namesChanged > 0 { parts.append(String(localized: "\(summary.namesChanged) other files by name")) }
         return String(localized: "Last sync: \(parts.joined(separator: ", "))")
     }

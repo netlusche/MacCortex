@@ -334,8 +334,9 @@ actor IndexStore {
 
     /// Anzahl eingelesener Dateien bzw. Medien je Typgruppe – das Typ-Menü zeigt nur vorhandene Gruppen.
     func fileCountsByKindGroup() throws -> [SearchKindGroup: Int] {
-        let statement = try database.prepare("SELECT path FROM files WHERE status = ? AND media_kind IS NULL")
-        try statement.bind([.text(FileStatus.indexed.rawValue)])
+        // Auch Bilder ohne erkannten Text zählen – sie sind über ihren Namen auffindbar.
+        let statement = try database.prepare("SELECT path FROM files WHERE status IN (?, ?) AND media_kind IS NULL")
+        try statement.bind([.text(FileStatus.indexed.rawValue), .text(FileStatus.nameOnly.rawValue)])
         var counts: [SearchKindGroup: Int] = [:]
         while try statement.step() {
             if let path = statement.text(0), let group = SearchKindGroup(path: path) { counts[group, default: 0] += 1 }

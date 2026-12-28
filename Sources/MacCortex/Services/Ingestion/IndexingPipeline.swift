@@ -33,13 +33,15 @@ struct SyncSummary: Sendable, Equatable {
     var renamed = 0
     /// Dateien, die nur über ihren Namen auffindbar sind: neu, geändert oder entfernt.
     var namesChanged = 0
+    /// Gelesene Bilder ohne brauchbaren Text – bleiben über ihren Namen auffindbar.
+    var imagesWithoutText = 0
     /// Alter → neuer Pfad verschobener und umbenannter Dateien (für Mappen und Chats).
     var moves: [String: String] = [:]
     var duration: TimeInterval = 0
 
     var changedAnything: Bool {
         added + updated + deleted + noText + failed + skipped + reprocessed + refreshed + moved + copied + renamed
-            + namesChanged > 0
+            + namesChanged + imagesWithoutText > 0
     }
 }
 
@@ -114,21 +116,29 @@ struct IndexingPipeline: Sendable {
 
         // 2. Scan und Abgleich.
         await progress(SyncProgress(phase: .scanning))
-        let scan = try scanner.scan(configuration)
+        var scan = try scanner.scan(configuration)
+        // Bilder und andere Dateien in Mediatheken (Cover, Filme) gleicht `MediaIndexer` ab.
+        let libraryRoots = try await store.mediaLibraries().map(\.rootPath)
+        scan.files.removeAll { $0.kind == .image && NameOnlyFiles.isInLibrary($0.path, libraryRoots: libraryRoots) }
+        scan.otherFiles.removeAll { NameOnlyFiles.isInLibrary($0.path, libraryRoots: libraryRoots) }
+
         let allKnown = try await store.allFiles()
-        // Dateien, die nur über ihren Namen auffindbar sind, gleicht ein eigener, schneller Schritt ab.
-        let existing = allKnown.filter { $0.value.status != .nameOnly }
+        // Einträge nur mit Namen gehören zum Dokument-Abgleich, wenn ihr Pfad jetzt ein Dokument ist
+        // (ein Bild, das gelesen wird – auch eines ohne erkannten Text); alle übrigen zum Namens-Abgleich.
+        let documentPaths = Set(scan.files.map(\.path))
+        let existing = allKnown.filter { $0.value.status != .nameOnly || documentPaths.contains($0.key) }
         let changes = ChangeDetector.diff(scan: scan, existing: existing, currentVersion: processingVersion)
         summary.unchanged = changes.unchangedCount
 
         // 2b. Namen der übrigen Dateien (z. B. Bilder) – ohne Lesen und Einbetten, deshalb vor den Dokumenten.
-        //     Dateien in Mediatheken gleicht `MediaIndexer` ab. Ein Pfad, der jetzt ein Dokument ist, fällt hier weg.
-        let libraryRoots = try await store.mediaLibraries().map(\.rootPath)
+        //     War ein Pfad bisher ein Dokument (etwa ein Bild bei ausgeschalteter Texterkennung), wird er ersetzt.
         let names = ChangeDetector.nameDiff(
-            otherFiles: scan.otherFiles.filter { !NameOnlyFiles.isInLibrary($0.path, libraryRoots: libraryRoots) },
-            existing: allKnown.filter { $0.value.status == .nameOnly },
+            otherFiles: scan.otherFiles,
+            existing: allKnown.filter { $0.value.status == .nameOnly && !documentPaths.contains($0.key) },
             unreadableRoots: scan.unreadableRoots
         )
+        let formerDocuments = names.upserts.map(\.path).filter { allKnown[$0].map { $0.status != .nameOnly } ?? false }
+        try await store.delete(paths: formerDocuments)
         try await store.deleteNameOnly(paths: names.deletedPaths)
         try await store.saveNameOnly(names.upserts, indexedAt: Date().timeIntervalSince1970)
         summary.namesChanged = names.upserts.count + names.deletedPaths.count
@@ -140,7 +150,8 @@ struct IndexingPipeline: Sendable {
             try await store.save(record(for: file, hash: nil, status: status), chunks: [])
             summary.skipped += 1
         }
-        var pendingDeletes = Set(changes.deletedPaths)
+        // Schon im Namens-Abgleich ersetzt – nicht noch einmal löschen.
+        var pendingDeletes = Set(changes.deletedPaths).subtracting(formerDocuments)
         var renamedSources = Set<String>()
 
         do {
@@ -284,7 +295,7 @@ struct IndexingPipeline: Sendable {
     }
 
     private func isReusable(_ record: FileRecord) -> Bool {
-        guard record.status == .indexed || record.status == .noText,
+        guard record.status == .indexed || record.status == .noText || record.status == .nameOnly,
               let kind = DocumentKind(url: URL(fileURLWithPath: record.path)) else { return false }
         return record.processingVersion >= processingVersion(kind)
     }
@@ -336,7 +347,7 @@ struct IndexingPipeline: Sendable {
 
         let chunks: [TextChunk]
         let contentHash: String
-        if let textSource, textSource.record.status == .noText || !stored.isEmpty {
+        if let textSource, textSource.record.status == .noText || textSource.record.status == .nameOnly || !stored.isEmpty {
             chunks = stored.map { TextChunk(location: $0.location, text: $0.text) }
             contentHash = textSource.record.contentHash ?? ProcessingVersion.contentHash(of: chunks)
         } else {
@@ -369,8 +380,10 @@ struct IndexingPipeline: Sendable {
         }
 
         guard !chunks.isEmpty else {
-            try await store.save(record(for: file, hash: hash, status: .noText, version: version, contentHash: contentHash), chunks: [])
-            summary.noText += 1
+            // Ein Bild ohne brauchbaren Text (die meisten Fotos) ist kein Problem: über den Namen auffindbar.
+            let status: FileStatus = file.kind == .image ? .nameOnly : .noText
+            try await store.save(record(for: file, hash: hash, status: status, version: version, contentHash: contentHash), chunks: [])
+            if file.kind == .image { summary.imagesWithoutText += 1 } else { summary.noText += 1 }
             return
         }
 
@@ -404,7 +417,8 @@ struct IndexingPipeline: Sendable {
         try await store.save(record(for: file, hash: hash, status: .indexed, version: version, contentHash: contentHash), chunks: storedChunks)
         if let textSource {
             if textSource.isRename { summary.renamed += 1 } else { summary.copied += 1 }
-        } else if previous == nil {
+        } else if previous == nil || previous?.status == .nameOnly {
+            // Auch ein Bild, das bisher nur über den Namen bekannt war, ist neu im Index.
             summary.added += 1
         } else if isUpgrade {
             summary.reprocessed += 1

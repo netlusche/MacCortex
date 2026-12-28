@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ImageIO
 @testable import MacCortex
 
 /// Erzeugt Testdateien zur Laufzeit in einem temporären Ordner – keine Binär-Fixtures im Repo.
@@ -25,15 +26,18 @@ struct TemporaryDirectory {
     }
 
     /// ZIP über `/usr/bin/zip`; Namen in `stored` werden unkomprimiert abgelegt.
-    func makeZip(named name: String, files: [String: String], stored: Set<String> = []) throws -> URL {
+    func makeZip(
+        named name: String, files: [String: String], binary: [String: Data] = [:], stored: Set<String> = []
+    ) throws -> URL {
         let source = url.appending(path: "zip-src-\(UUID().uuidString)", directoryHint: .isDirectory)
-        for (path, content) in files {
+        let contents = files.mapValues { Data($0.utf8) }.merging(binary) { _, new in new }
+        for (path, content) in contents {
             let file = source.appending(path: path)
             try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(content.utf8).write(to: file)
+            try content.write(to: file)
         }
         let archive = url.appending(path: name)
-        let deflated = files.keys.filter { !stored.contains($0) }.sorted()
+        let deflated = contents.keys.filter { !stored.contains($0) }.sorted()
         if !deflated.isEmpty { try run("/usr/bin/zip", ["-q", "-X", archive.path] + deflated, in: source) }
         if !stored.isEmpty { try run("/usr/bin/zip", ["-q", "-X", "-0", archive.path] + stored.sorted(), in: source) }
         return archive
@@ -89,6 +93,24 @@ struct TemporaryDirectory {
         return output
     }
 
+    /// PNG mit Text (schwarz auf weiß) – leerer Text ergibt ein weißes Bild.
+    static func textPNG(_ text: String, size: CGSize = CGSize(width: 1600, height: 900)) -> Data {
+        let image = textImage(text, size: size)!
+        let data = NSMutableData()
+        let destination = CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)!
+        CGImageDestinationAddImage(destination, image, nil)
+        CGImageDestinationFinalize(destination)
+        return data as Data
+    }
+
+    @discardableResult
+    func writePNG(_ text: String, to name: String, size: CGSize = CGSize(width: 1600, height: 900)) throws -> URL {
+        let file = url.appending(path: name)
+        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Self.textPNG(text, size: size).write(to: file)
+        return file
+    }
+
     /// Text als Rastergrafik (≈ 200 dpi A4) – Grundlage für „gescannte“ Testseiten.
     private static func textImage(_ text: String, size: CGSize) -> CGImage? {
         guard let context = CGContext(
@@ -97,7 +119,8 @@ struct TemporaryDirectory {
         ) else { return nil }
         context.setFillColor(CGColor(gray: 1, alpha: 1))
         context.fill(CGRect(origin: .zero, size: size))
-        draw(text, in: context, rect: CGRect(origin: .zero, size: size).insetBy(dx: 140, dy: 140), fontSize: 44)
+        let inset = min(140, min(size.width, size.height) / 10)
+        draw(text, in: context, rect: CGRect(origin: .zero, size: size).insetBy(dx: inset, dy: inset), fontSize: 44)
         return context.makeImage()
     }
 

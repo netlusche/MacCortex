@@ -6,6 +6,7 @@ import Testing
 ///   MACCORTEX_REAL_INDEX=/pfad/zur/kopie/index.sqlite MACCORTEX_FILENAMES=1 swift test -c release --filter RealIndexFileName
 /// Liest die Ordner aus MACCORTEX_FILENAME_ROOTS („|“-getrennt, sonst ~/Documents) und trägt die Dateien,
 /// die nur über ihren Namen auffindbar sind, in die Kopie ein. Optional: MACCORTEX_FILENAME_QUERIES („|“-getrennt).
+/// Optional: MACCORTEX_FILENAME_CHAT („|“-getrennte Chatfragen) – zeigt, aus welchen Quellen der Chat antworten würde.
 /// Gibt die ersten Treffer je Suche aus – zum Abstimmen von `FileNameMatch`, prüft nichts Hartes.
 @Suite(
     "RealIndexFileName",
@@ -50,6 +51,16 @@ struct RealIndexFileNameTests {
                 marks += result.unsearchedContent != nil ? " ⓝ" : "  "
                 let copies = result.otherLocations.isEmpty ? "" : " (+\(result.otherLocations.count) Orte)"
                 print(String(format: "  %@ %.2f  %@%@", marks, result.score, result.fileName, copies))
+            }
+        }
+
+        let chat = ChatService(store: store, embedder: embedder, ollama: OllamaService())
+        for question in environment["MACCORTEX_FILENAME_CHAT"]?.split(separator: "|").map(String.init) ?? [] {
+            let retrieval = try await chat.retrieveSources(question: question, previousQuestions: [], index: index)
+            print("\n=== Chat-Quellen für „\(question)“")
+            for source in retrieval.sources {
+                print(String(format: "  [%d] %.2f  %@ %@", source.number, source.score,
+                             (source.path as NSString).lastPathComponent, source.location ?? ""))
             }
         }
     }

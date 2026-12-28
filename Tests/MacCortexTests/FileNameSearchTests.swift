@@ -102,7 +102,10 @@ struct FileNameSearchTests {
         let docs = dir.url.appending(path: "Dokumente", directoryHint: .isDirectory)
         let store = try IndexStore(url: dir.url.appending(path: "index.sqlite"))
         let pipeline = IndexingPipeline(store: store, gate: PauseGate())
-        let configuration = ScanConfiguration(roots: [docs], excludedFolderNames: [], maxFileSize: 1_000_000)
+        // Ohne Texterkennung: Bilder sind dann nur über ihren Namen auffindbar (mit ihr siehe `ImageTextTests`).
+        let configuration = ScanConfiguration(
+            roots: [docs], excludedFolderNames: [], maxFileSize: 1_000_000, recognizeImageText: false
+        )
         try dir.write("Inhalt über Scrum.", to: "Dokumente/Scrum.md")
         let image = try dir.write("png", to: "Dokumente/PSM II Cheat Sheet - 2017er Guide.png")
         try dir.write("font", to: "Dokumente/Inter.woff2")

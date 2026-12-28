@@ -9,6 +9,8 @@ import Foundation
 /// Änderungsprotokoll
 /// - Chunking 1 / Extraktion 1: Ausgangsstand (inkl. Entfernen eingebetteter Daten und RTF-Erkennung).
 /// - PDF 2: Texterkennung (OCR, Vision) für Seiten ohne Textebene.
+/// - PowerPoint 2: Texterkennung für Bilder auf Folien ohne nennenswerten eigenen Text.
+/// - Bild 2: Bilddateien werden per Texterkennung gelesen (vorher nur über den Dateinamen auffindbar).
 enum ProcessingVersion {
     /// Gilt für alle Formate. Eine Änderung erzwingt praktisch eine vollständige Neueinbettung –
     /// nur nach Absprache erhöhen.
@@ -16,7 +18,9 @@ enum ProcessingVersion {
 
     /// Extraktion je Format; nicht aufgeführte Formate haben Version 1.
     static let extraction: [DocumentKind: Int] = [
-        .pdf: 2
+        .pdf: 2,
+        .pptx: 2,
+        .image: 2
     ]
 
     /// Stand, mit dem bestehende Einträge vor Einführung der Versionierung verarbeitet wurden.

@@ -118,6 +118,13 @@ struct SettingsView: View {
                 TextField("Excluded Folders", text: $exclusionsText, prompt: Text(verbatim: "node_modules, DerivedData"))
                     .onSubmit(applyExclusions)
 
+                Toggle("Recognize text in images", isOn: $settings.recognizeImageText)
+
+                Text("Reads the text in photos of documents, screenshots and other images on this Mac (Apple Vision). Images without text, or only in the cloud, are found by their file name. Scanned PDF pages and picture-only slides are always recognized.")
+                    .font(.hint)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 Stepper(value: $settings.maxFileSizeMB, in: 5...500, step: 5) {
                     LabeledContent("Maximum File Size", value: "\(settings.maxFileSizeMB) MB")
                 }

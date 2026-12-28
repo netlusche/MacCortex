@@ -44,6 +44,7 @@ final class AppSettings {
         static let folders = "indexedFolders"
         static let excludedFolderNames = "excludedFolderNames"
         static let maxFileSizeMB = "maxFileSizeMB"
+        static let recognizeImageText = "recognizeImageText"
         static let hotKey = "hotKey"
         static let showInDock = "showInDock"
         static let saveChats = "saveChats"
@@ -81,6 +82,11 @@ final class AppSettings {
 
     var maxFileSizeMB: Int {
         didSet { defaults.set(maxFileSizeMB, forKey: Key.maxFileSizeMB) }
+    }
+
+    /// Text in Bilddateien per Texterkennung lesen; aus: Bilder sind nur über ihren Namen auffindbar.
+    var recognizeImageText: Bool {
+        didSet { defaults.set(recognizeImageText, forKey: Key.recognizeImageText) }
     }
 
     var hotKey: HotKeyShortcut {
@@ -135,6 +141,7 @@ final class AppSettings {
             ?? ScanConfiguration.defaultExcludedFolderNames.sorted()
         let storedSize = defaults.integer(forKey: Key.maxFileSizeMB)
         maxFileSizeMB = storedSize > 0 ? storedSize : Int(ScanConfiguration.defaultMaxFileSize / 1_048_576)
+        recognizeImageText = defaults.object(forKey: Key.recognizeImageText) as? Bool ?? true
         hotKey = defaults.string(forKey: Key.hotKey).flatMap(HotKeyShortcut.init(rawValue:)) ?? .default
         showInDock = defaults.object(forKey: Key.showInDock) as? Bool ?? true
         saveChats = defaults.object(forKey: Key.saveChats) as? Bool ?? true
@@ -162,7 +169,8 @@ final class AppSettings {
         ScanConfiguration(
             roots: folders.filter(\.isEnabled).map(\.url),
             excludedFolderNames: Set(excludedFolderNames),
-            maxFileSize: Int64(maxFileSizeMB) * 1_048_576
+            maxFileSize: Int64(maxFileSizeMB) * 1_048_576,
+            recognizeImageText: recognizeImageText
         )
     }
 

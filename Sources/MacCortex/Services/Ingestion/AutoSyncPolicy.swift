@@ -54,12 +54,13 @@ enum AutoSyncPolicy {
 
         let fileExtension = (name as NSString).pathExtension
         if FileScanner.isJunk(name) { return false }
+        // Inhalte von Paketen wie einer Fotos-Mediathek überspringt der Scan – auch Bilder darin.
+        if isInsidePackage(relative) { return false }
         if DocumentKind(fileExtension: fileExtension) != nil { return true }
         // Ältere iWork-Dokumente sind Ordner-Pakete: Änderungen darin betreffen das Dokument.
         if isInsideIWorkPackage(relative) { return true }
-        // Andere Dateien (z. B. Bilder) sind über ihren Namen auffindbar – nicht aber der Inhalt von Paketen
-        // wie einer Fotos-Mediathek, die der Scan überspringt.
-        if NameOnlyFiles.isIncluded(name), !isInsidePackage(relative) { return true }
+        // Andere Dateien (z. B. Archive) sind über ihren Namen auffindbar.
+        if NameOnlyFiles.isIncluded(name) { return true }
         // Art unbekannt und ohne Endung: wahrscheinlich ein Ordner – sicherheitshalber zählen.
         return change.itemKind == .unknown && fileExtension.isEmpty
     }

@@ -48,7 +48,8 @@ struct SearchFilterTests {
         #expect(SearchKindGroup(path: "/a/notiz.md") == .notes)
         #expect(SearchKindGroup(path: "/a/Vortrag.key") == .presentations)
         #expect(SearchKindGroup(path: "/a/Budget.numbers") == .spreadsheets)
-        #expect(SearchKindGroup(path: "/a/foto.png") == nil)
+        #expect(SearchKindGroup(path: "/a/foto.png") == .images)
+        #expect(SearchKindGroup(path: "/a/archiv.zip") == nil)
         // Jeder unterstützte Typ gehört zu genau einer Gruppe.
         for kind in DocumentKind.allCases {
             #expect(SearchKindGroup.allCases.filter { $0.kinds.contains(kind) }.count == 1)

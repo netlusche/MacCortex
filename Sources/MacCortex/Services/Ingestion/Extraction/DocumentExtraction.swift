@@ -28,6 +28,8 @@ struct DocumentExtraction: Sendable {
             return try withSpotlightFallback(url) { try OpenDocumentSpreadsheetExtractor().extract(from: url) }
         case .pages, .keynote, .numbers:
             return try IWorkExtractor(isPackage: isPackage).extract(from: url)
+        case .image:
+            return try ImageExtractor().extract(from: url)
         }
     }
 

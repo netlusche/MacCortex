@@ -5,6 +5,8 @@ struct ScanConfiguration: Sendable {
     /// Ordnernamen, die samt Inhalt übersprungen werden (exakter Name, ohne Groß-/Kleinschreibung).
     var excludedFolderNames: Set<String>
     var maxFileSize: Int64
+    /// Bilddateien per Texterkennung lesen. Aus – oder nur in der Cloud bzw. zu groß –: nur über den Namen auffindbar.
+    var recognizeImageText = true
 
     static let defaultExcludedFolderNames: Set<String> = ["node_modules", "DerivedData", ".Trash"]
     static let defaultMaxFileSize: Int64 = 50 * 1024 * 1024
@@ -129,6 +131,10 @@ struct FileScanner: Sendable {
                 if isPackage && !kind.isIWork { continue }
 
                 let file = Self.makeFile(url: url, kind: kind, values: values, isPackage: isPackage, maxSize: configuration.maxFileSize)
+                if kind == .image, !configuration.recognizeImageText || file.availability != .local {
+                    others[file.path] = NamedFile(path: file.path, size: file.size, mtime: file.mtime)
+                    continue
+                }
                 files[file.path] = file
             }
         }

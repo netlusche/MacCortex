@@ -3,6 +3,8 @@ import Foundation
 /// Dateitypen, zu Gruppen zusammengefasst – so bleibt das Menü kurz.
 enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
     case pdf, documents, notes, presentations, spreadsheets
+    /// Bilddateien – mit erkanntem Text oder nur über den Namen auffindbar.
+    case images
     /// Einträge der Mediatheken (Steckbriefe) – gefiltert über `media_kind`, nicht über Endungen.
     case films, music
 
@@ -13,6 +15,7 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: [.markdown, .plainText]
         case .presentations: [.pptx, .keynote]
         case .spreadsheets: [.xlsx, .ods, .numbers]
+        case .images: [.image]
         case .films, .music: []
         }
     }
@@ -35,6 +38,7 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: String(localized: "Notes & Text")
         case .presentations: String(localized: "Presentations")
         case .spreadsheets: String(localized: "Spreadsheets")
+        case .images: String(localized: "Images")
         case .films: String(localized: "Films")
         case .music: String(localized: "Music")
         }
@@ -48,6 +52,7 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: "Markdown, Text"
         case .presentations: "PowerPoint, Keynote"
         case .spreadsheets: "Excel, Numbers, OpenDocument"
+        case .images: "JPEG, PNG, HEIC"
         case .films, .music: String(localized: "Media Libraries")
         }
     }
@@ -59,6 +64,7 @@ enum SearchKindGroup: String, CaseIterable, Hashable, Sendable {
         case .notes: "note.text"
         case .presentations: "rectangle.on.rectangle"
         case .spreadsheets: "tablecells"
+        case .images: "photo"
         case .films: "film"
         case .music: "music.note"
         }

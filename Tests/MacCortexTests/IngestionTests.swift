@@ -103,7 +103,7 @@ struct FileScannerTests {
         defer { dir.remove() }
         try dir.write("a", to: "notiz.md")
         try dir.write("b", to: "Unterordner/bericht.txt")
-        try dir.write("c", to: "bild.png")
+        try dir.write("c", to: "archiv.zip")
         try dir.write("d", to: ".versteckt.txt")
         try dir.write("e", to: "~$sperre.docx")
         try dir.write("f", to: "node_modules/paket.md")
@@ -118,6 +118,8 @@ struct FileScannerTests {
         let names = Dictionary(uniqueKeysWithValues: result.files.map { ($0.url.lastPathComponent, $0) })
 
         #expect(Set(names.keys) == ["notiz.md", "bericht.txt", "gross.txt"])
+        // Kein Dokument: nur über den Namen auffindbar.
+        #expect(result.otherFiles.map { ($0.path as NSString).lastPathComponent } == ["archiv.zip"])
         #expect(names["notiz.md"]?.kind == .markdown)
         #expect(names["gross.txt"]?.availability == .tooLarge)
         #expect(result.unreadableRoots.count == 1)

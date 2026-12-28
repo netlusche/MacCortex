@@ -6,6 +6,8 @@ enum DocumentKind: String, Sendable, CaseIterable {
     case docx, doc, rtf, odt
     case pptx, xlsx, ods
     case pages, keynote, numbers
+    /// Bilddatei – ihr Text wird per Texterkennung gelesen (abschaltbar, siehe `ScanConfiguration`).
+    case image
 
     init?(fileExtension: String) {
         switch fileExtension.lowercased() {
@@ -22,6 +24,7 @@ enum DocumentKind: String, Sendable, CaseIterable {
         case "pages": self = .pages
         case "key": self = .keynote
         case "numbers": self = .numbers
+        case "jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "gif", "bmp": self = .image
         default: return nil
         }
     }
@@ -48,6 +51,7 @@ enum DocumentKind: String, Sendable, CaseIterable {
         case .pages: ["pages"]
         case .keynote: ["key"]
         case .numbers: ["numbers"]
+        case .image: ["jpg", "jpeg", "png", "heic", "heif", "tif", "tiff", "webp", "gif", "bmp"]
         }
     }
 
@@ -66,6 +70,7 @@ enum DocumentKind: String, Sendable, CaseIterable {
         case .pages: "Pages"
         case .keynote: "Keynote"
         case .numbers: "Numbers"
+        case .image: String(localized: "Image")
         }
     }
 }
